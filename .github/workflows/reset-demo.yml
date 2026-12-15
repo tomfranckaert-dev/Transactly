@@ -43,7 +43,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         if: steps.gate.outputs.run == 'true'
-        with: { node-version: 20, cache: npm }
+        with: { node-version: 22, cache: npm } # supabase-js needs native WebSocket (Node 22+)
 
       - name: Install dependencies
         if: steps.gate.outputs.run == 'true'
