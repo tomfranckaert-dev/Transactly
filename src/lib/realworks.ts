@@ -10,6 +10,11 @@ export interface RealworksProperty {
   owner_name: string;
   owner_email: string;
   owner_phone: string;
+  /** Coordinates when the address came from the BAG (PDOK); used by the market map. */
+  lat?: number | null;
+  lng?: number | null;
+  /** Where the property data came from. */
+  source?: "pdok" | "realworks-demo";
 }
 
 const MOCK_PROPERTIES: RealworksProperty[] = [

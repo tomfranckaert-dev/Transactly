@@ -4,7 +4,8 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { searchProperties, type RealworksProperty } from "@/lib/realworks";
+import type { RealworksProperty } from "@/lib/realworks";
+import type { AddressDetails, AddressSuggestion } from "@/lib/address";
 import { newDealEmail } from "@/lib/email-templates";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -96,22 +97,56 @@ function FocusInput({ style, ...props }: React.InputHTMLAttributes<HTMLInputElem
 
 // ─── Step 1 ──────────────────────────────────────────────────────────────────
 
-function Step1({ selected, onSelect }: { selected: RealworksProperty | null; onSelect: (p: RealworksProperty) => void }) {
-  const [query, setQuery] = useState(selected ? `${selected.address}, ${selected.postcode} ${selected.city}` : "");
-  const [results, setResults] = useState<RealworksProperty[]>([]);
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+const PROPERTY_TYPES = [
+  "tussenwoning", "hoekwoning", "twee-onder-een-kapwoning", "vrijstaande woning",
+  "eengezinswoning", "appartement", "bovenwoning", "benedenwoning", "overig",
+];
 
-  const search = useCallback((q: string) => {
-    if (q.length < 2) { setResults([]); setOpen(false); return; }
-    setResults(searchProperties(q));
-    setOpen(true);
+function emptyProperty(a: AddressDetails): RealworksProperty {
+  return {
+    id: a.id, address: a.address, postcode: a.postcode, city: a.city,
+    type: "", surface: 0, rooms: 0, asking_price: 0,
+    owner_name: "", owner_email: "", owner_phone: "",
+    lat: a.lat, lng: a.lng, source: "pdok",
+  };
+}
+
+function Step1({ selected, onSelect }: { selected: RealworksProperty | null; onSelect: (p: RealworksProperty | null) => void }) {
+  const [query, setQuery] = useState(selected ? `${selected.address}, ${selected.postcode} ${selected.city}` : "");
+  const [results, setResults] = useState<AddressSuggestion[]>([]);
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [lookupBusy, setLookupBusy] = useState(false);
+  const [serviceError, setServiceError] = useState<string | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const lastQuery = useRef("");
+
+  const search = useCallback(async (q: string) => {
+    const clean = q.trim();
+    if (clean.length < 2) { setResults([]); setOpen(false); return; }
+    lastQuery.current = clean;
+    setLoading(true);
+    setServiceError(null);
+    try {
+      const res = await fetch(`/api/address/suggest?q=${encodeURIComponent(clean)}`);
+      const json = (await res.json()) as { suggestions?: AddressSuggestion[]; error?: string };
+      if (lastQuery.current !== clean) return; // a newer search is running
+      setResults(json.suggestions ?? []);
+      if (json.error) setServiceError(json.error);
+    } catch {
+      setResults([]);
+      setServiceError("Adresservice niet bereikbaar");
+    } finally {
+      setLoading(false);
+      setOpen(true);
+    }
   }, []);
 
   useEffect(() => {
-    const t = setTimeout(() => search(query), 400);
+    if (selected && query === `${selected.address}, ${selected.postcode} ${selected.city}`) return;
+    const t = setTimeout(() => search(query), 300);
     return () => clearTimeout(t);
-  }, [query, search]);
+  }, [query, search, selected]);
 
   useEffect(() => {
     const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
@@ -119,10 +154,31 @@ function Step1({ selected, onSelect }: { selected: RealworksProperty | null; onS
     return () => document.removeEventListener("mousedown", h);
   }, []);
 
+  async function pick(s: AddressSuggestion) {
+    setOpen(false);
+    setLookupBusy(true);
+    setServiceError(null);
+    try {
+      const res = await fetch(`/api/address/lookup?id=${encodeURIComponent(s.id)}`);
+      const json = (await res.json()) as { address?: AddressDetails; error?: string };
+      if (!res.ok || !json.address) { setServiceError(json.error ?? "Adres kon niet worden opgehaald"); return; }
+      const p = emptyProperty(json.address);
+      setQuery(`${p.address}, ${p.postcode} ${p.city}`);
+      onSelect(p);
+    } catch {
+      setServiceError("Adres kon niet worden opgehaald");
+    } finally {
+      setLookupBusy(false);
+    }
+  }
+
+  const update = (patch: Partial<RealworksProperty>) => { if (selected) onSelect({ ...selected, ...patch }); };
+  const num = (v: string) => { const n = parseInt(v.replace(/[^0-9]/g, ""), 10); return Number.isFinite(n) ? n : 0; };
+
   return (
     <div>
       <h2 style={{ fontSize: 20, fontWeight: 700, color: "#0f172a", margin: "0 0 6px" }}>Welke woning?</h2>
-      <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 24px" }}>Zoek op adres — data wordt automatisch opgehaald</p>
+      <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 24px" }}>Zoek op straat en huisnummer of postcode. Adressen komen uit de officiële Basisregistratie Adressen (BAG).</p>
 
       <div ref={ref} style={{ position: "relative", marginBottom: 16 }}>
         <div style={{ position: "relative" }}>
@@ -131,51 +187,65 @@ function Step1({ selected, onSelect }: { selected: RealworksProperty | null; onS
           </svg>
           <input
             value={query}
-            onChange={(e) => { setQuery(e.target.value); if (selected) onSelect(null as unknown as RealworksProperty); }}
-            placeholder="Zoek op adres of postcode…"
+            onChange={(e) => { setQuery(e.target.value); if (selected) onSelect(null); }}
+            placeholder="Bijv. Godsplein 4 Hulst of 4561 AA 12"
+            aria-label="Zoek adres"
+            autoComplete="off"
             style={{ ...inputBase, paddingLeft: 42, fontSize: 14, borderRadius: 10, padding: "12px 16px 12px 42px" }}
           />
         </div>
 
         {open && (
-          <div style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, background: "#fff", border: "1px solid #e8ecf0", borderRadius: 10, boxShadow: "0 8px 24px rgba(0,0,0,0.08)", zIndex: 50, overflow: "hidden" }}>
-            {results.length === 0 ? (
-              <div style={{ padding: "14px 16px", fontSize: 13, color: "#94a3b8" }}>Geen resultaten gevonden</div>
-            ) : results.map((p, i) => (
-              <button key={p.id} type="button" onClick={() => { setQuery(`${p.address}, ${p.postcode} ${p.city}`); setOpen(false); onSelect(p); }}
-                style={{ width: "100%", textAlign: "left", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "none", border: "none", borderTop: i > 0 ? "1px solid #f1f5f9" : "none", cursor: "pointer", fontFamily: "DM Sans, Helvetica Neue, sans-serif" }}
+          <div role="listbox" style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, background: "#fff", border: "1px solid #e8ecf0", borderRadius: 10, boxShadow: "0 8px 24px rgba(0,0,0,0.08)", zIndex: 50, overflow: "hidden" }}>
+            {loading ? (
+              <div style={{ padding: "14px 16px", fontSize: 13, color: "#94a3b8" }}>Zoeken…</div>
+            ) : serviceError ? (
+              <div style={{ padding: "14px 16px", fontSize: 13, color: "#dc2626" }}>{serviceError}. Probeer het zo opnieuw.</div>
+            ) : results.length === 0 ? (
+              <div style={{ padding: "14px 16px", fontSize: 13, color: "#94a3b8" }}>Geen adres gevonden. Voeg een huisnummer of plaats toe.</div>
+            ) : results.map((s, i) => (
+              <button key={s.id} type="button" role="option" aria-selected={false} onClick={() => pick(s)}
+                style={{ width: "100%", textAlign: "left", display: "block", padding: "12px 16px", background: "none", border: "none", borderTop: i > 0 ? "1px solid #f1f5f9" : "none", cursor: "pointer", fontFamily: "DM Sans, Helvetica Neue, sans-serif", fontSize: 14, color: "#0f172a" }}
                 onMouseEnter={(e) => (e.currentTarget.style.background = "#f8fafc")}
                 onMouseLeave={(e) => (e.currentTarget.style.background = "none")}
               >
-                <div>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: "#0f172a" }}>{p.address}</div>
-                  <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 2 }}>{p.postcode} {p.city}</div>
-                </div>
-                <div style={{ fontSize: 13, fontWeight: 600, color: "#0284c7", whiteSpace: "nowrap", marginLeft: 12 }}>
-                  € {p.asking_price.toLocaleString("nl-NL")}
-                </div>
+                {s.label}
               </button>
             ))}
           </div>
         )}
       </div>
 
+      {lookupBusy && <div style={{ fontSize: 13, color: "#94a3b8", marginBottom: 12 }}>Adres ophalen…</div>}
+      {!open && serviceError && !lookupBusy && <div style={{ fontSize: 13, color: "#dc2626", marginBottom: 12 }}>{serviceError}</div>}
+
       {selected && (
         <div style={{ position: "relative", border: "1px solid #e8ecf0", borderRadius: 12, padding: "16px 20px", background: "#fff" }}>
           <span style={{ position: "absolute", top: 12, right: 14, fontSize: 10, fontWeight: 600, color: "#16a34a", background: "#f0fdf4", border: "1px solid rgba(22,163,74,0.2)", borderRadius: 20, padding: "2px 8px" }}>
-            ✓ Auto-ingevuld vanuit Realworks
+            ✓ Adres uit de BAG
           </span>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16, marginTop: 8 }}>
-            {[
-              { label: "Type", value: selected.type },
-              { label: "Oppervlakte", value: `${selected.surface} m²` },
-              { label: "Kamers", value: `${selected.rooms} kamers` },
-            ].map((item) => (
-              <div key={item.label}>
-                <div style={{ fontSize: 10, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.3px", marginBottom: 4 }}>{item.label}</div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: "#0f172a" }}>{item.value}</div>
-              </div>
-            ))}
+          <div style={{ fontSize: 15, fontWeight: 700, color: "#0f172a" }}>{selected.address}</div>
+          <div style={{ fontSize: 13, color: "#64748b", marginBottom: 14 }}>{selected.postcode} {selected.city}</div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 12 }}>
+            <label>
+              <span style={labelSt}>Type woning</span>
+              <select value={selected.type} onChange={(e) => update({ type: e.target.value })} style={{ ...inputBase, padding: "9px 10px" }}>
+                <option value="">Kies…</option>
+                {PROPERTY_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </label>
+            <label>
+              <span style={labelSt}>Woonopp. (m²)</span>
+              <FocusInput inputMode="numeric" value={selected.surface ? String(selected.surface) : ""} onChange={(e) => update({ surface: num(e.target.value) })} placeholder="bijv. 120" />
+            </label>
+            <label>
+              <span style={labelSt}>Kamers</span>
+              <FocusInput inputMode="numeric" value={selected.rooms ? String(selected.rooms) : ""} onChange={(e) => update({ rooms: num(e.target.value) })} placeholder="bijv. 5" />
+            </label>
+            <label>
+              <span style={labelSt}>Vraagprijs (€)</span>
+              <FocusInput inputMode="numeric" value={selected.asking_price ? selected.asking_price.toLocaleString("nl-NL") : ""} onChange={(e) => update({ asking_price: num(e.target.value) })} placeholder="bijv. 395.000" />
+            </label>
           </div>
         </div>
       )}
@@ -189,7 +259,7 @@ function Step2({ property, confirmed, onConfirm }: { property: RealworksProperty
   const [name, setName]   = useState(property.owner_name);
   const [email, setEmail] = useState(property.owner_email);
   const [phone, setPhone] = useState(property.owner_phone);
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(property.owner_name ? null : "name");
 
   const rows = [
     { key: "phone", icon: "📞", label: "Telefoon", value: phone, set: setPhone },
@@ -200,19 +270,19 @@ function Step2({ property, confirmed, onConfirm }: { property: RealworksProperty
   return (
     <div>
       <h2 style={{ fontSize: 20, fontWeight: 700, color: "#0f172a", margin: "0 0 6px" }}>Verkoper bevestigen</h2>
-      <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 24px" }}>Automatisch opgehaald via Realworks</p>
+      <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 24px" }}>{property.owner_name ? "Controleer de gegevens van de verkoper" : "Vul de gegevens van de verkoper in"}</p>
 
       {/* Avatar + name */}
       <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 20 }}>
         <div style={{ width: 48, height: 48, borderRadius: "50%", background: "linear-gradient(135deg, #0ea5e9, #0284c7)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 20, fontWeight: 700, flexShrink: 0 }}>
-          {name.charAt(0).toUpperCase()}
+          {(name.charAt(0) || "?").toUpperCase()}
         </div>
         {editing === "name" ? (
           <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onBlur={() => setEditing(null)}
             style={{ ...inputBase, fontSize: 18, fontWeight: 700, border: "1px solid #0284c7", boxShadow: "0 0 0 3px rgba(2,132,199,0.1)" }} />
         ) : (
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: 18, fontWeight: 700, color: "#0f172a" }}>{name}</span>
+            <span style={{ fontSize: 18, fontWeight: 700, color: name ? "#0f172a" : "#94a3b8" }}>{name || "Naam verkoper"}</span>
             <button type="button" onClick={() => setEditing("name")} style={{ background: "none", border: "none", cursor: "pointer", color: "#94a3b8", padding: 4 }}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
             </button>
@@ -433,7 +503,7 @@ export default function NewDealPage() {
   useEffect(() => {
     if (property) {
       setSeller({ name: property.owner_name, email: property.owner_email, phone: property.owner_phone });
-      setDealData((d) => ({ ...d, agreed_price: property.asking_price.toString() }));
+      setDealData((d) => ({ ...d, agreed_price: property.asking_price ? property.asking_price.toString() : d.agreed_price }));
     }
   }, [property]);
 
@@ -470,9 +540,11 @@ export default function NewDealPage() {
       city: property.city,
       postcode: property.postcode,
       property_type: property.type,
-      surface: property.surface,
-      rooms: property.rooms,
-      asking_price: property.asking_price,
+      surface: property.surface || null,
+      rooms: property.rooms || null,
+      asking_price: property.asking_price || null,
+      lat: property.lat ?? null,
+      lng: property.lng ?? null,
       agreed_price: dealData.agreed_price ? parseFloat(dealData.agreed_price) : null,
       transfer_date: dealData.transfer_date || null,
       notary_name: dealData.notary || null,
@@ -519,7 +591,7 @@ export default function NewDealPage() {
             <Step2
               property={property}
               confirmed={sellerConfirmed}
-              onConfirm={(s) => { setSeller(s); setSellerConfirmed(true); }}
+              onConfirm={(s) => { if (!s.name.trim()) return; setSeller(s); setSellerConfirmed(true); }}
             />
           )}
           {step === 2 && <Step3 buyer={buyer} onBuyer={setBuyer} />}
