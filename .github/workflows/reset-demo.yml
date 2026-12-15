@@ -1,0 +1,75 @@
+# Nightly reset of the public demo: wipes and re-seeds ONLY the demo user's fictional data.
+# scripts/seed-demo.ts refuses to run if the demo user is not flagged is_demo, and deletes nothing else.
+#
+# GitHub cron is in UTC, so it fires at 01:00 and 02:00 UTC; the "gate" step lets only the run that
+# falls at 03:xx Europe/Amsterdam continue (handles summer/winter time).
+#
+# Repository secrets needed (Settings > Secrets and variables > Actions):
+#   SUPABASE_URL                (already used by keep-supabase-awake.yml)
+#   SUPABASE_SERVICE_ROLE_KEY   (Supabase dashboard > Settings > API; server-side only, never in the app)
+#   DEMO_EMAIL, DEMO_PASSWORD   (same values as the Vercel environment variables)
+name: Reset demo data
+
+on:
+  schedule:
+    - cron: "0 1,2 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reset-demo
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Gate on 03:00 Europe/Amsterdam
+        id: gate
+        run: |
+          hour=$(TZ=Europe/Amsterdam date +%H)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$hour" != "03" ]; then
+            echo "It is $hour:xx in Amsterdam, not 03:xx. Skipping this run."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.run == 'true'
+        with: { node-version: 20, cache: npm }
+
+      - name: Install dependencies
+        if: steps.gate.outputs.run == 'true'
+        run: npm ci
+
+      - name: Check secrets are present
+        if: steps.gate.outputs.run == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          DEMO_EMAIL: ${{ secrets.DEMO_EMAIL }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+        run: |
+          for name in SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY DEMO_EMAIL DEMO_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::Secret $name is not set."; exit 1; fi
+          done
+
+      - name: Wipe and re-seed demo data
+        if: steps.gate.outputs.run == 'true'
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          DEMO_EMAIL: ${{ secrets.DEMO_EMAIL }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+        run: npx tsx scripts/seed-demo.ts
+
+      - name: Report failure
+        if: failure()
+        run: echo "::error::Demo reset failed. The demo may show stale or partial data until the next successful run."

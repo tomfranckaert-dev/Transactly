@@ -1,7 +1,21 @@
 import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { isDemoUser } from "@/lib/demo";
+
+// Fixed example texts for the shared demo user: no call to the AI provider, so a public demo cannot run up costs.
+const DEMO_MESSAGES: Record<string, string> = {
+  "daily-tip": "Bel vandaag eerst de dossiers waar een voorwaarde bijna verloopt; dat voorkomt de meeste vertraging.",
+  "funda-tekst": "Voorbeeldtekst (demo): Ruime, licht gelegen woning in een rustige straat. Royale woonkamer met openslaande deuren naar een zonnige tuin, een moderne keuken en drie slaapkamers. Op loopafstand van winkels en openbaar vervoer. Neem contact op voor een bezichtiging.",
+  default: "Hi! Leuk om je te spreken. Dit is een voorbeeldbericht in de demo: in de echte app schrijft de AI hier een persoonlijk bericht. Groet, je makelaar.",
+};
 
 export async function POST(req: Request) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
   const body = await req.json();
+  if (isDemoUser(user)) {
+    return NextResponse.json({ message: DEMO_MESSAGES[body?.type as string] ?? DEMO_MESSAGES.default, demo: true });
+  }
   const { dealAddress, dealCity, recipientName, triggerEvent, agentName, type } = body;
 
   let content = [

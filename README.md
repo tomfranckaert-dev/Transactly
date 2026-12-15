@@ -1,3 +1,10 @@
+# Transactly
+
+## Live demo
+Try it without an account: **https://transactly-demo.vercel.app** and click "Bekijk demo". You are signed in as a shared demo user with 100% fictional data (names, addresses and companies are invented). The demo runs in a restricted mode: no settings or API keys, no real emails, no AI calls, and the data is reset every night at 03:00 (Europe/Amsterdam). How it works, the isolation checks and the setup: [docs/demo.md](docs/demo.md).
+
+![Landing page with the demo button](docs/screenshots/landing-demo-button.png)
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

@@ -107,7 +107,9 @@ const NAV = [
   },
 ];
 
-export default function Sidebar({ userEmail, agentName }: { userEmail: string; agentName?: string | null }) {
+import { isBlockedForDemo } from "@/lib/demo";
+
+export default function Sidebar({ userEmail, agentName, isDemo = false }: { userEmail: string; agentName?: string | null; isDemo?: boolean }) {
   const pathname = usePathname();
 
   async function handleSignOut() {
@@ -142,7 +144,7 @@ export default function Sidebar({ userEmail, agentName }: { userEmail: string; a
 
       {/* Nav */}
       <nav style={{ flex: 1, padding: "12px 10px", overflowY: "auto" }}>
-        {NAV.map((item) => {
+        {NAV.filter((item) => !(isDemo && isBlockedForDemo(item.href))).map((item) => {
           const active = pathname === item.href;
           return (
             <Link

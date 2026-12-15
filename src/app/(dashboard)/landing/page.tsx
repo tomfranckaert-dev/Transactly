@@ -62,11 +62,13 @@ export default function LandingPage() {
             padding: "14px 28px", borderRadius: "10px", fontSize: "15px", fontWeight: "700",
             color: "#fff", background: "#0284c7", textDecoration: "none", display: "inline-block",
           }}>Gratis 60 dagen proberen</Link>
-          <Link href="/dashboard" style={{
-            padding: "14px 24px", borderRadius: "10px", fontSize: "15px", fontWeight: "600",
-            color: "#64748b", border: "1px solid #e8ecf0", background: "#fff",
-            textDecoration: "none", display: "inline-block",
-          }}>Bekijk demo</Link>
+          <form action="/api/demo-login" method="post" style={{ display: "inline-block", margin: 0 }}>
+            <button type="submit" style={{
+              padding: "14px 24px", borderRadius: "10px", fontSize: "15px", fontWeight: "600",
+              color: "#64748b", border: "1px solid #e8ecf0", background: "#fff",
+              cursor: "pointer", fontFamily: "inherit",
+            }}>Bekijk demo</button>
+          </form>
         </div>
 
         <p style={{ fontSize: "11px", color: "#94a3b8", marginTop: "12px" }}>
