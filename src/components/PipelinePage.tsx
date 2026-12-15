@@ -88,7 +88,6 @@ function buildAlerts(deals: DealWithContacts[]): Alert[] {
     Math.ceil((new Date(dateStr).getTime() - now) / 86400000);
 
   for (const deal of deals) {
-    const name = deal.address ?? deal.title ?? "Deal";
     const dealRef = { id: deal.id, address: deal.address, city: deal.city };
 
     // Voorwaarden + transfer_date deadline alerts
@@ -366,6 +365,8 @@ function DealCard({ deal, onClick }: { deal: DealWithContacts; onClick: () => vo
 }
 
 
+interface TodayViewing { id: string; scheduled_at: string; status: string; deal_id: string; deals?: { address?: string | null } | null }
+
 interface Props {
   deals: DealWithContacts[];
 }
@@ -381,7 +382,7 @@ export default function PipelinePage({ deals }: Props) {
   const [today, setToday] = useState("");
   const [tip, setTip] = useState("");
   const [tipLoading, setTipLoading] = useState(true);
-  const [viewings, setViewings] = useState<any[]>([]);
+  const [viewings, setViewings] = useState<TodayViewing[]>([]);
   useEffect(() => {
     setToday(new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
     const supabase = createClient();

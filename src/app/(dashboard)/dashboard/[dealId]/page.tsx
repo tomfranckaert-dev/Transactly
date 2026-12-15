@@ -17,13 +17,6 @@ const STAGES: { id: DealStage; label: string }[] = [
   { id: "gesloten",     label: "Gesloten" },
 ];
 
-const stageProgress: Record<DealStage, number> = {
-  lead: 5, bezichtiging: 20, bod: 35,
-  koopakte: 50, voorwaarden: 62,
-  financiering: 75, overdracht: 90,
-  gesloten: 100,
-};
-
 const STAGE_BADGE: Record<DealStage, { bg: string; text: string; dot: string }> = {
   lead:         { bg: "#f1f5f9", text: "#64748b", dot: "#94a3b8" },
   bezichtiging: { bg: "#fef9c3", text: "#854d0e", dot: "#eab308" },
@@ -1708,66 +1701,6 @@ function daysUntil(d: string) {
   return Math.ceil((new Date(d).getTime() - Date.now()) / 86400000);
 }
 
-function Avatar({ name, color }: { name: string; color: string }) {
-  const initials = name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
-  return (
-    <div style={{ width: "36px", height: "36px", borderRadius: "50%", background: color, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: "13px", fontWeight: "700", flexShrink: 0 }}>
-      {initials}
-    </div>
-  );
-}
-
-function ContactCard({ title, contact, avatarColor }: { title: string; contact: { name: string; email: string | null; phone: string | null; partner_name?: string | null; partner_email?: string | null; partner_phone?: string | null } | null; avatarColor: string }) {
-  if (!contact) return (
-    <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "16px", flex: 1 }}>
-      <div style={{ fontSize: "9px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "12px" }}>{title}</div>
-      <p style={{ fontSize: "13px", color: "#94a3b8" }}>Niet ingesteld</p>
-    </div>
-  );
-
-  return (
-    <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "16px", flex: 1 }}>
-      <div style={{ fontSize: "9px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "12px" }}>{title}</div>
-      <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "14px" }}>
-        <Avatar name={contact.name} color={avatarColor} />
-        <div>
-          <span style={{ fontSize: "15px", fontWeight: "600", color: "#0f172a" }}>{contact.name}</span>
-          {contact.partner_name && (
-            <div style={{ fontSize: 13, color: "#64748b", marginTop: 2 }}>& {contact.partner_name}</div>
-          )}
-        </div>
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginBottom: "14px" }}>
-        {contact.phone && (
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.45 2 2 0 0 1 3.6 1.27h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.96a16 16 0 0 0 6.13 6.13l.96-.96a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
-            <span style={{ fontSize: "11px", color: "#94a3b8", width: "50px" }}>Telefoon</span>
-            <span style={{ fontSize: "13px", color: "#0f172a", fontWeight: "500" }}>{contact.phone}</span>
-          </div>
-        )}
-        {contact.email && (
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" /><polyline points="22,6 12,13 2,6" /></svg>
-            <span style={{ fontSize: "11px", color: "#94a3b8", width: "50px" }}>E-mail</span>
-            <span style={{ fontSize: "13px", color: "#0f172a", fontWeight: "500" }}>{contact.email}</span>
-          </div>
-        )}
-      </div>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        {contact.phone && (
-          <button style={{ padding: "6px 12px", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "6px", color: "#16a34a", fontSize: "11px", fontWeight: "600", cursor: "pointer" }}>
-            WhatsApp
-          </button>
-        )}
-        {contact.partner_phone && (
-          <a href={`https://wa.me/${contact.partner_phone}`} target="_blank" style={{ fontSize: 11, color: "#16a34a", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 6, padding: "5px 10px", textDecoration: "none", display: "inline-block", marginTop: 0 }}>
-            WhatsApp {contact.partner_name || "partner"}
-          </a>
-        )}
-      </div>
-    </div>
-  );
-}
 
 const CATEGORY_COLORS: Record<string, { color: string; bg: string }> = {
   Fotografie:        { color: "#7c3aed", bg: "#f5f3ff" },
@@ -2572,7 +2505,6 @@ export default function DealDetailPage() {
   const stageIdx = STAGES.findIndex((s) => s.id === currentStage);
   const badge = STAGE_BADGE[currentStage] ?? STAGE_BADGE.lead;
   const days = daysSince(deal.created_at);
-  const progress = stageProgress[currentStage] ?? 0;
 
 
   return (
