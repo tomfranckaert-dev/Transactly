@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -11,6 +11,11 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("error");
+    if (code === "demo_unavailable") setError("De demo is tijdelijk niet beschikbaar. Probeer het later opnieuw.");
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -58,6 +63,14 @@ export default function LoginPage() {
             </button>
           </form>
         </div>
+
+        {/* One-click demo: signs in server-side as the shared demo user, no typing needed. */}
+        <form action="/api/demo-login" method="post" style={{ marginTop: "12px" }}>
+          <button type="submit" style={{ width: "100%", background: "#f0f9ff", color: "#0284c7", border: "1px solid #bae6fd", borderRadius: "8px", padding: "10px 14px", fontSize: "13px", fontWeight: "600", cursor: "pointer", fontFamily: "DM Sans, Helvetica Neue, sans-serif" }}>
+            Probeer de demo
+          </button>
+          <p style={{ textAlign: "center", fontSize: "11px", color: "#94a3b8", margin: "6px 0 0" }}>Geen account nodig · fictieve gegevens</p>
+        </form>
 
         <p style={{ textAlign: "center", fontSize: "13px", color: "#64748b", marginTop: "16px" }}>
           Nog geen account?{" "}
