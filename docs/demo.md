@@ -9,12 +9,12 @@ Visitors can open the dashboard with one click ("Bekijk demo" on the landing pag
 4. In demo mode: a banner is shown, settings and WhatsApp settings (API keys, integrations) are hidden and blocked in middleware, deleting a deal is hidden, `/api/send-email` sends nothing (it returns a fake success) and `/api/generate-message` returns fixed example texts instead of calling the AI provider. The Realworks integration is a mock and makes no external calls.
 
 ## Data and nightly reset
-`scripts/seed-demo.ts` creates or refreshes the demo user and seeds 26 fictional deals (all stages, with contacts, documents, conditions, viewings and prices on closed deals). `.github/workflows/reset-demo.yml` runs it every night at 03:00 Europe/Amsterdam. The script only touches rows owned by the demo user and aborts if the user is not flagged as a demo user.
+`scripts/seed-demo.ts` creates or refreshes the demo user and seeds 26 fictional deals (all stages, with contacts, documents, viewings, map coordinates and prices on closed deals). `.github/workflows/reset-demo.yml` runs it every night at 03:00 Europe/Amsterdam. The script only touches rows owned by the demo user and aborts if the user is not flagged as a demo user.
 
 Run it by hand: `npm run seed:demo` (needs `.env.local` with the variables below).
 
 ## Isolation
-Isolation depends on the row level security policies in Supabase, which are not stored in this repo. Run `supabase/demo-rls-check.sql` (read-only) and check that every policy restricts rows to `owner_id = auth.uid()`. Do not enable the demo until that is confirmed.
+Isolation depends on the row level security policies in Supabase, which are not stored in this repo. Run `supabase/demo-rls-check.sql` (read-only) and check that every policy restricts rows to `owner_id = auth.uid()`. Do not enable the demo until that is confirmed. Checked on 15 Dec 2026: `documents` and `viewings` were open to every signed-in user; `supabase/migrations/20261215_scope_documents_viewings.sql` fixes that and must be applied first.
 
 ## Setup
 Vercel (Production environment variables): `DEMO_EMAIL`, `DEMO_PASSWORD`. Redeploy afterwards.

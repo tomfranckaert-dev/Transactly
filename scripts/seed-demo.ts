@@ -45,9 +45,10 @@ const pick = <T,>(xs: T[]): T => xs[Math.floor(rnd() * xs.length)]!;
 // ---------- Fictional data ----------
 const STREETS = ["Wilgenhof", "Kruidentuin", "Bloemlaan", "Zeilmakerspad", "Boerhaavestraat", "Windroos", "Hazelaarsweg", "Meidoornlaan", "Tulpenstraat", "Kastanjepad", "Reigerlaan", "Havikstraat"];
 const CITIES = [
-  { name: "Utrecht", postcode: "3511" }, { name: "Breda", postcode: "4811" }, { name: "Zwolle", postcode: "8011" },
-  { name: "Arnhem", postcode: "6811" }, { name: "Haarlem", postcode: "2011" }, { name: "Eindhoven", postcode: "5611" },
-  { name: "Groningen", postcode: "9711" }, { name: "Amersfoort", postcode: "3811" },
+  { name: "Utrecht", postcode: "3511", lat: 52.0907, lng: 5.1214 }, { name: "Breda", postcode: "4811", lat: 51.5719, lng: 4.7683 },
+  { name: "Zwolle", postcode: "8011", lat: 52.5168, lng: 6.0830 }, { name: "Arnhem", postcode: "6811", lat: 51.9851, lng: 5.8987 },
+  { name: "Haarlem", postcode: "2011", lat: 52.3874, lng: 4.6462 }, { name: "Eindhoven", postcode: "5611", lat: 51.4416, lng: 5.4697 },
+  { name: "Groningen", postcode: "9711", lat: 53.2194, lng: 6.5665 }, { name: "Amersfoort", postcode: "3811", lat: 52.1561, lng: 5.3878 },
 ];
 const TYPES = ["appartement", "eengezinswoning", "bovenwoning", "vrijstaande woning", "twee-onder-een-kapwoning", "hoekwoning", "tussenwoning"];
 const FIRST = ["Anouk", "Bram", "Carlijn", "Daan", "Esmee", "Floris", "Gwen", "Hidde", "Iris", "Joris", "Kyra", "Luuk", "Maud", "Niels", "Olivier", "Puck", "Rutger", "Saar", "Teun", "Vera"];
@@ -108,7 +109,11 @@ async function wipe(ownerId: string): Promise<void> {
       if (e) fail(`delete ${table}`, e);
     }
   }
-  for (const table of ["messages", "bezichtigingen", "conditions", "documents", "deals", "contacts"]) {
+    if (dealIds.length) {
+    const { error: e } = await supabase.from("documents").delete().in("deal_id", dealIds);
+    if (e) fail("delete documents", e);
+  }
+  for (const table of ["messages", "deals", "contacts"]) {
     const { error: e } = await supabase.from(table).delete().eq("owner_id", ownerId);
     if (e) fail(`delete ${table}`, e);
   }
@@ -152,7 +157,8 @@ async function seed(ownerId: string): Promise<void> {
       postcode: `${city.postcode} ${String.fromCharCode(65 + int(0, 25))}${String.fromCharCode(65 + int(0, 25))}`, city: city.name,
       property_type: pick(TYPES), stage, asking_price: asking, agreed_price: agreed, surface: int(62, 240), rooms: int(2, 7),
       seller_id: seller!.id, buyer_id: buyerId, notary_name: idx >= STAGE_ORDER.indexOf("koopakte") ? pick(NOTARIES) : null,
-      transfer_date: transfer ? isoDate(transfer) : null, notes: null, company: "", value: null, contact_name: null, contact_email: null,
+      transfer_date: transfer ? isoDate(transfer) : null, notes: null,
+      lat: +(city.lat + (rnd() - 0.5) * 0.04).toFixed(5), lng: +(city.lng + (rnd() - 0.5) * 0.06).toFixed(5), company: "", value: null, contact_name: null, contact_email: null,
       created_at: daysFromToday(-createdDaysAgo).toISOString(),
     }).select("id").single();
     if (dErr) fail("insert deal", dErr);
@@ -164,27 +170,24 @@ async function seed(ownerId: string): Promise<void> {
     const { error: docErr } = await supabase.from("documents").insert(docs);
     if (docErr) fail("insert documents", docErr);
 
-    // Conditions from the voorwaarden stage on.
-    if (idx >= STAGE_ORDER.indexOf("voorwaarden")) {
-      const conds = [
-        { type: "financiering", label: "Voorbehoud financiering" }, { type: "bouwkundig", label: "Voorbehoud bouwkundige keuring" }, { type: "eigendom", label: "Eigendomsoverdracht vrij van huur" },
-      ].map((c) => ({ owner_id: ownerId, deal_id: dealId, ...c, status: idx > 4 && rnd() < 0.7 ? "vervallen" : "open" }));
-      const { error: cErr } = await supabase.from("conditions").insert(conds);
-      if (cErr) fail("insert conditions", cErr);
-    }
-
-    // Viewings with feedback for deals past the lead stage.
+    // Viewings with feedback for deals past the lead stage. Deals in the "bezichtiging" stage also get
+    // one viewing later today, so the "today" panel on the pipeline page is never empty.
     if (idx >= 1) {
+      const at = (daysAgo: number) => { const d = daysFromToday(-daysAgo); d.setHours(int(9, 17), pick([0, 30]), 0, 0); return d.toISOString(); };
       const views = Array.from({ length: int(1, 3) }, () => ({
-        owner_id: ownerId, deal_id: dealId, date: isoDate(daysFromToday(-int(3, 60))), time: `${int(9, 17)}:${pick(["00", "30"])}`,
+        deal_id: dealId, contact_id: buyerId, scheduled_at: at(int(3, 60)), status: "afgerond",
         feedback: pick(["Ruim en licht, past bij het budget.", "Mooie tuin, keuken aan de kleine kant.", "Prima staat van onderhoud, ligging is ideaal.", "Twijfel over de parkeermogelijkheden."]), rating: int(2, 5),
       }));
-      const { error: vErr } = await supabase.from("bezichtigingen").insert(views);
-      if (vErr) fail("insert bezichtigingen", vErr);
+      if (stage === "bezichtiging") {
+        const later = new Date(); later.setHours(Math.min(20, Math.max(later.getHours() + 1, 10)), 30, 0, 0);
+        views.push({ deal_id: dealId, contact_id: buyerId, scheduled_at: later.toISOString(), status: "gepland", feedback: "", rating: 0 });
+      }
+      const { error: vErr } = await supabase.from("viewings").insert(views.map((v) => (v.status === "gepland" ? { ...v, feedback: null, rating: null } : v)));
+      if (vErr) fail("insert viewings", vErr);
     }
     count++;
   }
-  console.log(`Seeded ${count} fictional deals with contacts, documents, conditions and viewings.`);
+  console.log(`Seeded ${count} fictional deals with contacts, documents and viewings.`);
 }
 
 async function main() {
