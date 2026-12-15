@@ -3,7 +3,12 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import type { DealWithContacts, DealStage } from "@/types/database";
+import type { Condition, ConditionStatus, ConditionType, Deal, DealWithContacts, DealStage } from "@/types/database";
+import { CONDITION_LABEL, conditionStatusNow, deadlineItemsForDeal, type ReminderLevel } from "@/lib/deadlines";
+import { todayISO } from "@/lib/dates";
+import { ensureDefaultConditions, onStageEntered } from "@/lib/deal-actions";
+import { stageUpdateDraft } from "@/lib/drafts";
+import DraftReview, { type DraftTarget } from "@/components/DraftReview";
 import { dealClosedEmail } from "@/lib/email-templates";
 import { COURTAGE_RATE } from "@/lib/metrics";
 
@@ -1178,17 +1183,8 @@ function DocumentenSection({ dealId, currentStage, onAdvanceStage }: { dealId: s
   async function handleAdvanceToVoorwaarden() {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      const DEFAULT_CONDITIONS = [
-        { label: "Voorbehoud financiering", type: "financiering" },
-        { label: "Voorbehoud bouwkundige keuring", type: "bouwkundig" },
-        { label: "Eigendomsoverdracht vrij van huur", type: "eigendom" },
-      ];
-      await Promise.all(DEFAULT_CONDITIONS.map(c =>
-        supabase.from("conditions").insert({ owner_id: user.id, deal_id: dealId, type: c.type, label: c.label, status: "open" })
-      ));
-    }
-    await onAdvanceStage("voorwaarden", "Fase bijgewerkt naar Voorwaarden — 3 standaardvoorwaarden aangemaakt");
+    if (user) await ensureDefaultConditions(supabase, dealId, user.id); // no-op when they already exist
+    await onAdvanceStage("voorwaarden", "Fase bijgewerkt naar Voorwaarden");
     setShowVoorwaardenBanner(false);
   }
 
@@ -1307,81 +1303,147 @@ function DocumentenSection({ dealId, currentStage, onAdvanceStage }: { dealId: s
 
 // ─── Voorwaarden ──────────────────────────────────────────────────────────────
 
-interface Condition {
-  id: string;
-  label: string;
-  type: string;
-  deadline: string | null;
-  status: "open" | "vervallen";
-}
+const LEVEL_STYLE: Record<ReminderLevel, { bg: string; color: string; text: string }> = {
+  overdue: { bg: "#fef2f2", color: "#dc2626", text: "Te laat" },
+  "1d": { bg: "#fef2f2", color: "#dc2626", text: "≤ 1 werkdag" },
+  "2d": { bg: "#fff7ed", color: "#ea580c", text: "≤ 2 werkdagen" },
+  "5d": { bg: "#fefce8", color: "#a16207", text: "≤ 5 werkdagen" },
+  later: { bg: "#f8fafc", color: "#64748b", text: "Later" },
+};
+const CONDITION_STATUSES: { value: ConditionStatus; label: string }[] = [
+  { value: "open", label: "Open" }, { value: "vervuld", label: "Vervuld" }, { value: "ingeroepen", label: "Ingeroepen (ontbonden)" }, { value: "verlopen", label: "Verlopen" },
+];
+
+type DeadlineDeal = Pick<Deal, "id" | "stage" | "koopakte_date" | "waarborgsom_deadline" | "waarborgsom_received" | "notary_date" | "transfer_date">;
 
 function VoorwaardenSection({ dealId, currentStage, onAdvanceStage }: { dealId: string; currentStage: DealStage; onAdvanceStage: (s: DealStage, msg: string) => Promise<void> }) {
   const [conditions, setConditions] = useState<Condition[]>([]);
+  const [dealDates, setDealDates] = useState<DeadlineDeal | null>(null);
   const [loadingConds, setLoadingConds] = useState(true);
   const [showFinancieringBanner, setShowFinancieringBanner] = useState(false);
+  const today = todayISO();
 
   const load = useCallback(async () => {
     const supabase = createClient();
-    const { data } = await supabase.from("conditions").select("*").eq("deal_id", dealId).order("created_at", { ascending: true });
+    const [{ data }, { data: d }] = await Promise.all([
+      supabase.from("conditions").select("*").eq("deal_id", dealId).order("created_at", { ascending: true }),
+      supabase.from("deals").select("id, stage, koopakte_date, waarborgsom_deadline, waarborgsom_received, notary_date, transfer_date").eq("id", dealId).single(),
+    ]);
     const loaded = (data ?? []) as Condition[];
     setConditions(loaded);
+    setDealDates((d as DeadlineDeal | null) ?? null);
     setLoadingConds(false);
-    if (currentStage === "voorwaarden" && loaded.length > 0 && loaded.every(c => c.status === "vervallen")) {
-      setShowFinancieringBanner(true);
-    }
+    if (currentStage === "voorwaarden" && loaded.length > 0 && loaded.every(c => c.status !== "open")) setShowFinancieringBanner(true);
   }, [dealId, currentStage]);
 
   useEffect(() => { load(); }, [load]);
 
-  async function handleToggle(condition: Condition) {
-    const newStatus = condition.status === "open" ? "vervallen" : "open";
+  async function patchCondition(id: string, patch: Partial<Condition>) {
     const supabase = createClient();
-    await supabase.from("conditions").update({ status: newStatus }).eq("id", condition.id);
-    const updated = conditions.map(c => c.id === condition.id ? { ...c, status: newStatus as "open" | "vervallen" } : c);
+    await supabase.from("conditions").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id);
+    const updated = conditions.map(c => c.id === id ? { ...c, ...patch } : c);
     setConditions(updated);
-    if (currentStage === "voorwaarden" && updated.length > 0 && updated.every(c => c.status === "vervallen")) {
-      setShowFinancieringBanner(true);
-    } else {
-      setShowFinancieringBanner(false);
-    }
+    setShowFinancieringBanner(currentStage === "voorwaarden" && updated.length > 0 && updated.every(c => c.status !== "open"));
   }
 
-  async function handleDeadlineChange(id: string, deadline: string) {
+  async function addCondition() {
     const supabase = createClient();
-    await supabase.from("conditions").update({ deadline: deadline || null }).eq("id", id);
-    setConditions(prev => prev.map(c => c.id === id ? { ...c, deadline: deadline || null } : c));
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    await supabase.from("conditions").insert({ deal_id: dealId, owner_id: user.id, type: "overig", status: "open", deadline: null, note: "Nieuwe voorwaarde" });
+    await load();
   }
+
+  async function removeCondition(id: string) {
+    if (!confirm("Voorwaarde verwijderen?")) return;
+    const supabase = createClient();
+    await supabase.from("conditions").delete().eq("id", id);
+    setConditions(prev => prev.filter(c => c.id !== id));
+  }
+
+  async function patchDeal(patch: Partial<Deal>) {
+    const supabase = createClient();
+    await supabase.from("deals").update(patch).eq("id", dealId);
+    setDealDates(prev => (prev ? { ...prev, ...patch } as DeadlineDeal : prev));
+  }
+
+  const items = dealDates ? deadlineItemsForDeal(dealDates, conditions, today) : [];
+  const dateInput = { ...sectionInp, width: "140px", fontSize: "11px", padding: "5px 8px" };
 
   return (
-    <SectionWrap title="Ontbindende Voorwaarden">
+    <SectionWrap title="Voorwaarden en deadlines">
       {showFinancieringBanner && (
         <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "10px", padding: "14px 16px", marginBottom: "12px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div>
-            <div style={{ fontSize: "13px", fontWeight: "600", color: "#15803d", marginBottom: "2px" }}>Alle voorwaarden vervallen!</div>
+            <div style={{ fontSize: "13px", fontWeight: "600", color: "#15803d", marginBottom: "2px" }}>Alle voorwaarden zijn afgehandeld</div>
             <div style={{ fontSize: "12px", color: "#16a34a" }}>De deal kan door naar de financiering fase.</div>
           </div>
           <div style={{ display: "flex", gap: "8px", flexShrink: 0 }}>
             <button onClick={() => setShowFinancieringBanner(false)} style={{ padding: "6px 12px", border: "1px solid #bbf7d0", background: "#fff", borderRadius: "6px", fontSize: "12px", color: "#15803d", cursor: "pointer" }}>Later</button>
-            <button onClick={async () => { await onAdvanceStage("financiering", "Fase bijgewerkt naar Financiering"); setShowFinancieringBanner(false); }} style={{ padding: "6px 12px", background: "#16a34a", border: "none", borderRadius: "6px", fontSize: "12px", fontWeight: "600", color: "#fff", cursor: "pointer" }}>Naar Financiering →</button>
+            <button onClick={async () => { await onAdvanceStage("financiering", "Fase bijgewerkt naar Financiering"); setShowFinancieringBanner(false); }} style={{ padding: "6px 12px", background: "#16a34a", border: "none", borderRadius: "6px", fontSize: "12px", color: "#fff", cursor: "pointer", fontWeight: 600 }}>Naar financiering →</button>
           </div>
         </div>
       )}
+
       <Card>
+        <div style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: 10 }}>Deadlines (werkdagen: ma-vr, zonder feestdagen)</div>
+        {items.length === 0 ? (
+          <div style={{ fontSize: 13, color: "#94a3b8" }}>Geen openstaande deadlines. Vul hieronder de datum van de koopakte in.</div>
+        ) : items.map(i => {
+          const st = LEVEL_STYLE[i.level];
+          return (
+            <div key={i.id} data-testid="deadline-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid #f1f5f9", fontSize: 13 }}>
+              <div>
+                <span style={{ fontWeight: 600, color: "#0f172a" }}>{i.label}</span>
+                <span style={{ color: "#94a3b8", marginLeft: 8 }}>{new Date(`${i.date}T12:00:00`).toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short" })}{i.derived ? " (afgeleid)" : ""}</span>
+              </div>
+              <span style={{ fontSize: 11, fontWeight: 700, background: st.bg, color: st.color, padding: "3px 9px", borderRadius: 20 }}>{i.workingDaysLeft < 0 ? st.text : `${st.text} · nog ${i.workingDaysLeft} werkd.`}</span>
+            </div>
+          );
+        })}
+        {dealDates && (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 10, marginTop: 14 }}>
+            <label style={sectionLbl}>Koopakte getekend<input type="date" value={dealDates.koopakte_date?.slice(0, 10) ?? ""} onChange={e => patchDeal({ koopakte_date: e.target.value || null })} style={dateInput} /></label>
+            <label style={sectionLbl}>Waarborgsom uiterlijk<input type="date" value={dealDates.waarborgsom_deadline?.slice(0, 10) ?? ""} onChange={e => patchDeal({ waarborgsom_deadline: e.target.value || null })} style={dateInput} /></label>
+            <label style={sectionLbl}>Afspraak notaris<input type="date" value={dealDates.notary_date?.slice(0, 10) ?? ""} onChange={e => patchDeal({ notary_date: e.target.value || null })} style={dateInput} /></label>
+            <label style={{ ...sectionLbl, display: "flex", alignItems: "center", gap: 6, marginTop: 18 }}><input type="checkbox" checked={!!dealDates.waarborgsom_received} onChange={e => patchDeal({ waarborgsom_received: e.target.checked })} />Waarborgsom ontvangen</label>
+          </div>
+        )}
+        <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 10 }}>Bedenktijd = 3 werkdagen na ondertekening. Waarborgsom zonder eigen datum = 10 werkdagen na ondertekening (standaardaanname).</div>
+      </Card>
+
+      <Card>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+          <div style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px" }}>Ontbindende voorwaarden</div>
+          <button onClick={addCondition} style={{ padding: "5px 10px", fontSize: 12, fontWeight: 600, color: "#0284c7", background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 6, cursor: "pointer" }}>+ Voorwaarde</button>
+        </div>
         {loadingConds ? (
           <div style={{ textAlign: "center", padding: "20px", fontSize: "13px", color: "#94a3b8" }}>Laden…</div>
         ) : conditions.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "20px", fontSize: "13px", color: "#94a3b8" }}>Geen voorwaarden gevonden. Voorwaarden worden automatisch aangemaakt bij het ondertekenen van de koopovereenkomst.</div>
+          <div style={{ textAlign: "center", padding: "20px", fontSize: "13px", color: "#94a3b8" }}>Nog geen voorwaarden. Ze worden automatisch aangemaakt zodra de deal naar Koopakte gaat; u kunt ze ook hier toevoegen.</div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-            {conditions.map(c => (
-              <div key={c.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", background: c.status === "vervallen" ? "#f0fdf4" : "#f8fafc", border: `1px solid ${c.status === "vervallen" ? "#bbf7d0" : "#e8ecf0"}`, borderRadius: "8px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "10px", cursor: "pointer" }} onClick={() => handleToggle(c)}>
-                  <input type="checkbox" checked={c.status === "vervallen"} onChange={() => {}} style={{ width: "15px", height: "15px", accentColor: "#16a34a", cursor: "pointer" }} />
-                  <span style={{ fontSize: "13px", color: c.status === "vervallen" ? "#16a34a" : "#0f172a", fontWeight: "500", textDecoration: c.status === "vervallen" ? "line-through" : "none" }}>{c.label}</span>
+            {conditions.map(c => {
+              const now = conditionStatusNow(c, today);
+              return (
+                <div key={c.id} data-testid="condition-row" style={{ display: "grid", gridTemplateColumns: "minmax(150px,1.4fr) 130px 130px 150px auto", gap: 8, alignItems: "center", padding: "10px 12px", background: c.status === "vervuld" ? "#f0fdf4" : now === "verlopen" ? "#fef2f2" : "#f8fafc", border: "1px solid #e8ecf0", borderRadius: "8px" }}>
+                  <div>
+                    <select value={c.type} onChange={e => patchCondition(c.id, { type: e.target.value as ConditionType })} style={{ ...sectionInp, fontSize: 12, padding: "5px 8px" }}>
+                      {(Object.keys(CONDITION_LABEL) as ConditionType[]).map(t => <option key={t} value={t}>{CONDITION_LABEL[t]}</option>)}
+                    </select>
+                    {c.type === "overig" && <input value={c.note ?? ""} onChange={e => setConditions(prev => prev.map(x => x.id === c.id ? { ...x, note: e.target.value } : x))} onBlur={e => patchCondition(c.id, { note: e.target.value })} placeholder="Omschrijving" style={{ ...sectionInp, fontSize: 11, padding: "4px 8px", marginTop: 4 }} />}
+                  </div>
+                  <label style={{ fontSize: 10, color: "#94a3b8" }}>Deadline<input type="date" value={c.deadline?.slice(0, 10) ?? ""} onChange={e => patchCondition(c.id, { deadline: e.target.value || null })} style={dateInput} /></label>
+                  <label style={{ fontSize: 10, color: "#94a3b8" }}>Verlengd tot<input type="date" value={c.extended_until?.slice(0, 10) ?? ""} onChange={e => patchCondition(c.id, { extended_until: e.target.value || null })} style={dateInput} /></label>
+                  <label style={{ fontSize: 10, color: "#94a3b8" }}>Status{now !== c.status ? " (verlopen)" : ""}
+                    <select value={c.status} onChange={e => patchCondition(c.id, { status: e.target.value as ConditionStatus })} style={{ ...sectionInp, fontSize: 12, padding: "5px 8px" }}>
+                      {CONDITION_STATUSES.map(st => <option key={st.value} value={st.value}>{st.label}</option>)}
+                    </select>
+                  </label>
+                  <button onClick={() => removeCondition(c.id)} aria-label="Verwijderen" style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer", fontSize: 16 }}>×</button>
                 </div>
-                <input type="date" value={c.deadline?.slice(0, 10) ?? ""} onChange={e => handleDeadlineChange(c.id, e.target.value)} style={{ ...sectionInp, width: "140px", fontSize: "11px", padding: "5px 8px" }} />
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </Card>
@@ -2396,6 +2458,7 @@ export default function DealDetailPage() {
   const [currentStage, setCurrentStage] = useState<DealStage>("lead");
   const [stageDropdownOpen, setStageDropdownOpen] = useState(false);
   const [stageToast, setStageToast] = useState("");
+  const [clientDrafts, setClientDrafts] = useState<DraftTarget[] | null>(null);
   const [closingModal, setClosingModal] = useState(false);
   const [closingLoading, setClosingLoading] = useState(false);
 
@@ -2456,10 +2519,28 @@ export default function DealDetailPage() {
     setTimeout(() => router.push("/dashboard"), 2000);
   }
 
+  /** After a stage change: create default conditions at Koopakte and offer update drafts for buyer and seller (never sent automatically). */
+  async function afterStageChange(newStage: DealStage) {
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) await onStageEntered(supabase, dealId, user.id, newStage).catch(() => {});
+    if (!deal) return;
+    const address = [deal.address ?? deal.title, deal.city].filter(Boolean).join(", ");
+    const agentName = (user?.email ?? "uw makelaar").split("@")[0] ?? "uw makelaar";
+    const drafts: DraftTarget[] = [];
+    for (const [who, c] of [["buyer", deal.buyer], ["seller", deal.seller]] as const) {
+      if (!c) continue;
+      const d = stageUpdateDraft(newStage, { recipient: who, recipientName: c.name, address, agentName, transferDate: deal.transfer_date });
+      if (d) drafts.push({ ...d, dealId, email: c.email, phone: c.phone });
+    }
+    setClientDrafts(drafts.length ? drafts : null);
+  }
+
   async function advanceStage(newStage: DealStage, msg: string) {
     const supabase = createClient();
     await supabase.from("deals").update({ stage: newStage }).eq("id", dealId);
     setCurrentStage(newStage);
+    void afterStageChange(newStage);
     setStageToast(msg);
     setTimeout(() => setStageToast(""), 3000);
   }
@@ -2469,6 +2550,7 @@ export default function DealDetailPage() {
     setStageDropdownOpen(false);
     const supabase = createClient();
     await supabase.from("deals").update({ stage: newStage }).eq("id", dealId);
+    void afterStageChange(newStage);
     if (newStage === "gesloten" && deal) {
       const { data: { user } } = await supabase.auth.getUser();
       if (user?.email) {
@@ -2511,6 +2593,7 @@ export default function DealDetailPage() {
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
       {/* Stage toast */}
+      {clientDrafts && <DraftReview drafts={clientDrafts} title="Update naar koper en verkoper (concept)" onClose={() => setClientDrafts(null)} />}
       {stageToast && (
         <div style={{ position: "fixed", bottom: "24px", right: "24px", background: "#0f172a", color: "#fff", padding: "12px 18px", borderRadius: "10px", fontSize: "13px", fontWeight: "600", zIndex: 999, boxShadow: "0 4px 16px rgba(0,0,0,0.15)" }}>
           {stageToast}
