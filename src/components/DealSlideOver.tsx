@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Deal, DealStage } from "@/types/database";
+import { useIsDemo } from "@/components/DemoProvider";
 
 const STAGES: { value: DealStage; label: string }[] = [
   { value: "lead", label: "Lead" },
@@ -23,6 +24,7 @@ interface Props {
 }
 
 export default function DealSlideOver({ deal, onClose, onUpdated, onDeleted }: Props) {
+  const isDemo = useIsDemo();
   const [form, setForm] = useState({
     title: deal.title,
     company: deal.company,
@@ -140,10 +142,10 @@ export default function DealSlideOver({ deal, onClose, onUpdated, onDeleted }: P
           </div>
 
           <div className="flex gap-3 pt-2">
-            <button type="button" onClick={handleDelete} disabled={deleting}
+            {!isDemo && <button type="button" onClick={handleDelete} disabled={deleting}
               className="rounded-lg border border-red-800 px-4 py-2 text-sm text-red-400 hover:bg-red-900/30 disabled:opacity-50 transition-colors">
               {deleting ? "Verwijderen…" : "Verwijderen"}
-            </button>
+            </button>}
             <button type="submit" disabled={loading}
               className="flex-1 rounded-lg bg-indigo-600 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50 transition-colors">
               {loading ? "Opslaan…" : "Wijzigingen opslaan"}

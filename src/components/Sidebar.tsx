@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { isBlockedForDemo } from "@/lib/demo";
 
 const NAV_ITEMS = [
   {
@@ -71,7 +72,7 @@ function isActive(pathname: string, item: { href: string; exact?: boolean }) {
   return pathname === item.href || pathname.startsWith(item.href + "/");
 }
 
-export default function Sidebar({ userEmail, agentName }: { userEmail: string; agentName?: string | null }) {
+export default function Sidebar({ userEmail, agentName, isDemo = false }: { userEmail: string; agentName?: string | null; isDemo?: boolean }) {
   const pathname = usePathname();
   const [pendingCount, setPendingCount] = useState(0);
   const [role, setRole] = useState<string>("Makelaar");
@@ -127,7 +128,7 @@ export default function Sidebar({ userEmail, agentName }: { userEmail: string; a
 
       {/* Nav */}
       <nav style={{ flex: 1, padding: "12px 8px", display: "flex", flexDirection: "column", gap: 2, overflowY: "auto" }}>
-        {NAV_ITEMS.map((item) => {
+        {NAV_ITEMS.filter((item) => !(isDemo && isBlockedForDemo(item.href))).map((item) => {
           const active = isActive(pathname, item);
           const hovered = hoveredId === item.id;
           const showBadge = "badge" in item && item.badge && pendingCount > 0;

@@ -1,0 +1,36 @@
+# Keeps the free Supabase project from pausing after a week without activity.
+# Sends one tiny read request per day. Row Level Security stays on, so it returns no data.
+# Needs two repository secrets: SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY
+# (Settings → Secrets and variables → Actions → New repository secret).
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "17 6 * * *" # every day at 06:17 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping Supabase REST API
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then
+            echo "::error::Secrets SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY are not set."
+            exit 1
+          fi
+          status=$(curl -s -o /dev/null -w "%{http_code}" --retry 3 --retry-delay 10 \
+            -H "apikey: $SUPABASE_KEY" \
+            "$SUPABASE_URL/rest/v1/deals?select=id&limit=1")
+          echo "Supabase answered with HTTP $status"
+          if [ "$status" != "200" ]; then
+            echo "::error::Unexpected status $status. Is the project paused? Restore it in the Supabase dashboard."
+            exit 1
+          fi

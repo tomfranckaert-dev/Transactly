@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isBlockedForDemo, isDemoUser } from "@/lib/demo";
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -35,6 +36,11 @@ export async function middleware(request: NextRequest) {
 
   if (!user && isDashboardRoute) {
     return NextResponse.redirect(new URL("/login", request.url));
+  }
+
+  // The shared demo user may not open settings, API keys or integrations.
+  if (isDemoUser(user) && isBlockedForDemo(pathname)) {
+    return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
   if (user && isAuthRoute) {

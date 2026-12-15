@@ -1,7 +1,16 @@
 import { Resend } from "resend";
 import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { isDemoUser } from "@/lib/demo";
 
 export async function POST(req: Request) {
+  // Demo visitors never send real email: pretend success so the UI flow still works.
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (isDemoUser(user)) {
+    return NextResponse.json({ success: true, demo: true });
+  }
+
   const { to, subject, html } = await req.json();
 
   if (!to || !subject || !html) {
