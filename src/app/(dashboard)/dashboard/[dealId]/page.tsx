@@ -5,6 +5,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { DealWithContacts, DealStage } from "@/types/database";
 import { dealClosedEmail } from "@/lib/email-templates";
+import { COURTAGE_RATE } from "@/lib/metrics";
 
 const STAGES: { id: DealStage; label: string }[] = [
   { id: "lead",         label: "Lead" },
@@ -1543,7 +1544,7 @@ function OverdrachtSection({ deal, dealId }: { deal: DealWithContacts; dealId: s
     await loadInvoice();
   }
 
-  const courtageExcl = (deal.agreed_price ?? 0) * 0.015;
+  const courtageExcl = (deal.agreed_price ?? 0) * COURTAGE_RATE;
   const courtageIncl = courtageExcl * 1.21;
   const fmt = (n: number) => "€ " + Math.round(n).toLocaleString("nl-NL");
   const fmtNl = (d: string | null) => d ? new Date(d).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" }) : null;
@@ -1753,7 +1754,7 @@ function MarketingSection({ deal, dealId }: { deal: DealWithContacts; dealId: st
   useEffect(() => { loadCosts(); }, [dealId]);
 
   const totalCosts = costs.reduce((sum, c) => sum + Number(c.amount), 0);
-  const courtage = (deal.agreed_price || 0) * 0.015;
+  const courtage = (deal.agreed_price || 0) * COURTAGE_RATE;
   const netto = courtage - totalCosts;
   const margin = courtage > 0 ? (netto / courtage * 100).toFixed(1) : "0.0";
   const fmt = (v: number) => "€ " + v.toLocaleString("nl-NL", { maximumFractionDigits: 0 });

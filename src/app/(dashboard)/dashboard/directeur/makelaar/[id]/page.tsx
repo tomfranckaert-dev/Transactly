@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Deal } from "@/types/database";
+import { COURTAGE_RATE } from "@/lib/metrics";
 
 const supabase = createClient();
 
@@ -111,7 +112,7 @@ export default function MakelaarPage() {
   ).length;
 
   const courtageDeals = deals.filter((d) => d.transfer_date);
-  const courtageTotal = courtageDeals.reduce((s, d) => s + (d.agreed_price ?? 0) * 0.015, 0);
+  const courtageTotal = courtageDeals.reduce((s, d) => s + (d.agreed_price ?? 0) * COURTAGE_RATE, 0);
   const pipelineTotal = deals.reduce((s, d) => s + (d.agreed_price ?? 0), 0);
 
   // ── Urgent conditions (within 7 days) ────────────────────────────────────
@@ -318,7 +319,7 @@ export default function MakelaarPage() {
                           {d.agreed_price ? fmt(d.agreed_price) : "—"}
                         </td>
                         <td style={{ padding: "10px 8px", color: "#16a34a", fontWeight: 700 }}>
-                          {d.agreed_price ? fmt(d.agreed_price * 0.015) : "—"}
+                          {d.agreed_price ? fmt(d.agreed_price * COURTAGE_RATE) : "—"}
                         </td>
                       </tr>
                     ))}

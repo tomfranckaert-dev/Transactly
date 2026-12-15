@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import PipelinePage from "@/components/PipelinePage";
 import type { DealWithContacts } from "@/types/database";
+import { loadDashboardExtras } from "@/lib/dashboard-data";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -17,5 +18,6 @@ export default async function DashboardPage() {
     .eq("owner_id", user.id)
     .order("created_at", { ascending: false });
 
-  return <PipelinePage deals={(deals ?? []) as DealWithContacts[]} />;
+  const extras = await loadDashboardExtras(supabase);
+  return <PipelinePage deals={(deals ?? []) as DealWithContacts[]} conditions={extras.conditions} lastActivity={extras.lastActivity} />;
 }

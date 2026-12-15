@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
+import { COURTAGE_RATE } from "@/lib/metrics";
 
 export async function POST(req: Request) {
   // Cron secret guard
@@ -65,7 +66,7 @@ export async function POST(req: Request) {
       );
 
       const courtage = (deals ?? []).reduce(
-        (s, d) => s + ((d.agreed_price ?? 0) * 0.015),
+        (s, d) => s + ((d.agreed_price ?? 0) * COURTAGE_RATE),
         0
       );
 
