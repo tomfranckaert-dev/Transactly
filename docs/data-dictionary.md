@@ -1,0 +1,39 @@
+# Data dictionary
+
+Every number on a dashboard comes from `src/lib/metrics.ts` (and, for deadlines, `src/lib/deadlines.ts`). Pipeline, Overzicht, Kantoor and the daily digest use the same functions, so they cannot disagree. Unit tests: `tests/unit`.
+
+## Metrics
+
+| Metric | Definition | Where |
+|---|---|---|
+| Actieve deals | Number of deals whose stage is not `gesloten` | `computeMetrics` |
+| Pipeline waarde | Sum over active deals of the **best known price**: agreed price, else asking price, else legacy `value`, else 0 | `dealPrice` |
+| Gesloten dit jaar | Deals in stage `gesloten` whose **closing date** is in the current calendar year. Closing date = `transfer_date`, else the creation date | `closedDate` |
+| Courtage verwacht deze maand | 1.5% of the agreed price, for active deals that **have an agreed price** and whose `transfer_date` falls in the current calendar month | `COURTAGE_RATE` |
+| Urgente deadlines | Open deadline items (below) due within 7 calendar days or already late | `isUrgent` |
+
+Courtage rate 1.5% (excl. VAT) is an **assumption**, not read from a contract. The old contradictions (4.9M vs 8.06M, closed 4 vs 0, "verwacht deze maand" summing all active deals) came from each page using its own rule (agreed price only vs. asking price included; all closed deals vs. created this year).
+
+## Deadlines
+
+All dates are `YYYY-MM-DD` strings; working days are Monday to Friday excluding Dutch public holidays (New Year, Good Friday, Easter Sunday and Monday, King's Day, Ascension, Whit Sunday and Monday, 25 and 26 December; Liberation Day counts as a working day).
+
+| Item | Date | Notes |
+|---|---|---|
+| Voorwaarde (condition) | `deadline`, or `extended_until` when that is later | Only `status = open`. Shown as "verlopen" when past its (extended) deadline |
+| Bedenktijd | `koopakte_date` + 3 working days | Shown until it has passed |
+| Waarborgsom / bankgarantie | `waarborgsom_deadline`, else `koopakte_date` + 10 working days (assumption) | Hidden once `waarborgsom_received` |
+| Notaris | `notary_date` | Future only |
+| Overdracht | `transfer_date` | Deals not yet closed |
+
+Reminder levels count working days from today: `overdue` (< 0), `1d` (0 to 1), `2d`, `5d`, `later`. The daily digest lists items at exactly 5, 2, 1 working days, today, and late ones.
+
+Default conditions created when a deal enters Koopakte (editable): financiering (15 working days), bouwkundige keuring (10), NHG (15), counted from `koopakte_date` (set to today if empty). These durations are defaults chosen for the demo, not legal values.
+
+## "Vandaag doen" (alerts)
+
+At most one alert per deal (the most important candidate: deadline in its reminder window, then a missing transfer date, then idle > 7 days). Across deals the list is ranked by 1. nearest deadline (working days), 2. courtage at stake (agreed price × 1.5%), 3. days idle. The first 5 are shown; the rest is behind "Alles tonen". Idle = days since the last message on the deal (or creation date).
+
+## Tables
+
+`conditions(deal_id, owner_id, type financiering | bouwkundige_keuring | nhg | overig, deadline, status open | vervuld | verlopen | ingeroepen, extended_until, note, created_at, updated_at)`; `deals` gets `koopakte_date`, `waarborgsom_deadline`, `waarborgsom_received`, `notary_date`. See `supabase/migrations/20261216_conditions_and_deadlines.sql` (review and apply by hand).

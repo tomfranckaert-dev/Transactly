@@ -7,7 +7,8 @@ import type { Condition, ConditionStatus, ConditionType, Deal, DealWithContacts,
 import { CONDITION_LABEL, conditionStatusNow, deadlineItemsForDeal, type ReminderLevel } from "@/lib/deadlines";
 import { todayISO } from "@/lib/dates";
 import { ensureDefaultConditions, onStageEntered } from "@/lib/deal-actions";
-import { stageUpdateDraft } from "@/lib/drafts";
+import { documentReminderDraft, stageUpdateDraft, viewingFeedbackDraft } from "@/lib/drafts";
+import { ctxFor, loadDealPeople } from "@/lib/draft-loaders";
 import DraftReview, { type DraftTarget } from "@/components/DraftReview";
 import { dealClosedEmail } from "@/lib/email-templates";
 import { COURTAGE_RATE } from "@/lib/metrics";
@@ -868,6 +869,15 @@ function BezichtigingenSection({ dealId, currentStage, onAdvanceStage }: { dealI
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(false);
   const [showBodBanner, setShowBodBanner] = useState(false);
+  const [feedbackDrafts, setFeedbackDrafts] = useState<DraftTarget[] | null>(null);
+
+  async function openFeedbackRequest() {
+    const supabase = createClient();
+    const people = await loadDealPeople(supabase, dealId);
+    const ctx = people ? ctxFor(people, "buyer") : null;
+    if (!people || !ctx || !people.buyer) { setFeedbackDrafts([]); return; }
+    setFeedbackDrafts([{ ...viewingFeedbackDraft(ctx), dealId, email: people.buyer.email, phone: people.buyer.phone, contactId: people.buyer.id }]);
+  }
 
   const load = useCallback(async () => {
     const supabase = createClient();
@@ -914,7 +924,12 @@ function BezichtigingenSection({ dealId, currentStage, onAdvanceStage }: { dealI
           </div>
         </div>
       )}
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "12px" }}>
+      {feedbackDrafts && (feedbackDrafts.length > 0
+        ? <DraftReview drafts={feedbackDrafts} title="Feedbackverzoek na bezichtiging (concept)" onClose={() => setFeedbackDrafts(null)} />
+        : <div style={{ background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 10, padding: 12, fontSize: 12, color: "#92400e", marginBottom: 12 }}>Geen koper gekoppeld aan deze deal: er is geen ontvanger voor het feedbackverzoek. <button onClick={() => setFeedbackDrafts(null)} style={{ background: "none", border: "none", color: "#0284c7", cursor: "pointer" }}>Sluiten</button></div>)}
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginBottom: "12px" }}>
+        <a href={`/dashboard/${dealId}/weekrapport`} target="_blank" rel="noopener noreferrer" style={{ padding: "7px 14px", background: "#fff", border: "1px solid #e8ecf0", borderRadius: "8px", color: "#0f172a", fontSize: "12px", fontWeight: 600, textDecoration: "none" }}>Weekrapport verkoper (printbaar)</a>
+        <button onClick={openFeedbackRequest} style={{ padding: "7px 14px", background: "#fff", border: "1px solid #bae6fd", borderRadius: "8px", color: "#0284c7", fontSize: "12px", fontWeight: 600, cursor: "pointer" }}>Feedbackverzoek opstellen</button>
         <button onClick={() => setShowForm(!showForm)} style={{ padding: "7px 14px", background: "#0284c7", border: "none", borderRadius: "8px", color: "#fff", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>+ Bezichtiging plannen</button>
       </div>
       {showForm && (
@@ -1189,6 +1204,26 @@ function DocumentenSection({ dealId, currentStage, onAdvanceStage }: { dealId: s
   }
 
   const expected = expectedDocsForStage(currentStage);
+  const [reminderDrafts, setReminderDrafts] = useState<DraftTarget[] | null>(null);
+  const missing = expected.filter(name => !docs.some(d => d.type === name));
+
+  async function openReminder() {
+    const supabase = createClient();
+    const people = await loadDealPeople(supabase, dealId);
+    if (!people) return;
+    const targets: DraftTarget[] = [];
+    // Listing documents are the seller's; mortgage and transfer documents are the buyer's.
+    const buyerDocs = missing.filter(m => ["Hypotheekakte", "Wwft verificatie"].includes(m));
+    const sellerDocs = missing.filter(m => !buyerDocs.includes(m));
+    for (const [who, list] of [["seller", sellerDocs], ["buyer", buyerDocs]] as const) {
+      const ctx = ctxFor(people, who);
+      const draft = ctx ? documentReminderDraft(ctx, list) : null;
+      const c = who === "buyer" ? people.buyer : people.seller;
+      if (draft && c) targets.push({ ...draft, dealId, email: c.email, phone: c.phone, contactId: c.id });
+    }
+    setReminderDrafts(targets);
+  }
+
   const completeCount = expected.filter(name => docs.some(d => d.type === name)).length;
   const progressPct = expected.length > 0 ? Math.round((completeCount / expected.length) * 100) : 0;
 
@@ -1232,6 +1267,8 @@ function DocumentenSection({ dealId, currentStage, onAdvanceStage }: { dealId: s
       <div style={{ marginBottom: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
           <span style={{ fontSize: 11, color: "#64748b" }}>{completeCount} van {expected.length} documenten compleet</span>
+          {missing.length > 0 && <button onClick={openReminder} style={{ marginLeft: 10, padding: "3px 9px", fontSize: 11, fontWeight: 600, color: "#0284c7", background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 6, cursor: "pointer" }}>Herinnering opstellen (concept)</button>}
+          {reminderDrafts && <DraftReview drafts={reminderDrafts} title="Documentherinnering (concept)" onClose={() => setReminderDrafts(null)} />}
           <span style={{ fontSize: 11, fontWeight: 600, color: "#0284c7" }}>{progressPct}%</span>
         </div>
         <div style={{ height: 6, background: "#f1f5f9", borderRadius: 4, overflow: "hidden" }}>
