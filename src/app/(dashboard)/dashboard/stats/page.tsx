@@ -6,14 +6,14 @@ import { createClient } from "@/lib/supabase/client";
 import type { DealStage } from "@/types/database";
 
 const STAGES: { id: DealStage; label: string; color: string }[] = [
-  { id: "lead",         label: "Lead",         color: "#94a3b8" },
-  { id: "bezichtiging", label: "Bezichtiging", color: "#eab308" },
-  { id: "bod",          label: "Bod",           color: "#3b82f6" },
-  { id: "koopakte",     label: "Koopakte",      color: "#8b5cf6" },
-  { id: "voorwaarden",  label: "Voorwaarden",   color: "#ef4444" },
-  { id: "financiering", label: "Financiering",  color: "#f97316" },
-  { id: "overdracht",   label: "Overdracht",    color: "#22c55e" },
-  { id: "gesloten",     label: "Gesloten",      color: "#0284c7" },
+  { id: "lead",         label: "Lead",         color: "var(--ink-muted)" },
+  { id: "bezichtiging", label: "Bezichtiging", color: "var(--deadline)" },
+  { id: "bod",          label: "Bod",           color: "var(--petrol)" },
+  { id: "koopakte",     label: "Koopakte",      color: "var(--petrol)" },
+  { id: "voorwaarden",  label: "Voorwaarden",   color: "var(--risk)" },
+  { id: "financiering", label: "Financiering",  color: "var(--deadline)" },
+  { id: "overdracht",   label: "Overdracht",    color: "var(--done)" },
+  { id: "gesloten",     label: "Gesloten",      color: "var(--petrol)" },
 ];
 
 type Period = "maand" | "kwartaal" | "jaar";
@@ -95,10 +95,10 @@ export default function StatsPage() {
   const allClosed = deals.filter((d) => d.stage === "gesloten");
 
   const KPIS = [
-    { label: "Deals gesloten",    value: closedInPeriod.length.toString(),                  sub: "In geselecteerde periode", accent: "#0284c7" },
-    { label: "Totale omzet",      value: totalRevenue > 0 ? formatEuro(totalRevenue) : "—", sub: "Som gesloten deals",       accent: "#16a34a" },
-    { label: "Gem. verkoopprijs", value: avgPrice > 0 ? formatEuro(avgPrice) : "—",         sub: "Gemiddelde koopsom",       accent: "#7c3aed" },
-    { label: "Gem. doorlooptijd", value: avgDays > 0 ? `${Math.round(avgDays)} dagen` : "—", sub: "Actieve deals",           accent: "#f97316" },
+    { label: "Deals gesloten",    value: closedInPeriod.length.toString(),                  sub: "In geselecteerde periode", accent: "var(--petrol)" },
+    { label: "Totale omzet",      value: totalRevenue > 0 ? formatEuro(totalRevenue) : "—", sub: "Som gesloten deals",       accent: "var(--done)" },
+    { label: "Gem. verkoopprijs", value: avgPrice > 0 ? formatEuro(avgPrice) : "—",         sub: "Gemiddelde koopsom",       accent: "var(--petrol)" },
+    { label: "Gem. doorlooptijd", value: avgDays > 0 ? `${Math.round(avgDays)} dagen` : "—", sub: "Actieve deals",           accent: "var(--deadline)" },
   ];
 
   const PERIODS: { id: Period; label: string }[] = [
@@ -109,22 +109,22 @@ export default function StatsPage() {
 
   if (loading) {
     return (
-      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", background: "#f8fafc" }}>
-        <span style={{ fontSize: "13px", color: "#94a3b8" }}>Laden…</span>
+      <div className="flex-1 flex items-center justify-center bg-surface-sunken">
+        <span className="text-[13px] text-ink-muted">Laden…</span>
       </div>
     );
   }
 
   if (deals.length === 0) {
     return (
-      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", background: "#f8fafc" }}>
-        <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: 40, marginBottom: 12 }}>📊</div>
-          <div style={{ fontSize: 16, fontWeight: 700, color: "#0f172a", marginBottom: 6 }}>Nog geen deals</div>
-          <div style={{ fontSize: 13, color: "#94a3b8", marginBottom: 20 }}>Maak je eerste deal aan om statistieken te zien</div>
+      <div className="flex-1 flex items-center justify-center bg-surface-sunken">
+        <div className="text-center">
+          <div className="text-[40px] mb-[12px]"></div>
+          <div className="text-[16px] font-bold text-ink mb-[6px]">Nog geen deals</div>
+          <div className="text-[13px] text-ink-muted mb-[20px]">Maak je eerste deal aan om statistieken te zien</div>
           <button
             onClick={() => router.push("/dashboard/new-deal")}
-            style={{ background: "#0284c7", color: "#fff", border: "none", borderRadius: 8, padding: "10px 20px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
+            className="bg-petrol text-on-petrol border-0 rounded-lg py-[10px] px-[20px] text-[13px] font-semibold cursor-pointer"
           >
             + Eerste deal aanmaken
           </button>
@@ -134,28 +134,21 @@ export default function StatsPage() {
   }
 
   return (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <div className="flex-1 flex flex-col overflow-hidden">
       {/* Top bar */}
-      <div style={{ height: "56px", background: "#fff", borderBottom: "1px solid #e8ecf0", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 24px", flexShrink: 0 }}>
+      <div className="h-[56px] bg-surface border-b border-line flex items-center justify-between py-0 px-[24px] shrink-0">
         <div>
-          <span style={{ fontSize: "20px", fontWeight: "700", color: "#0f172a", letterSpacing: "-0.5px" }}>Statistieken</span>
-          <span style={{ fontSize: "13px", color: "#94a3b8", marginLeft: "12px" }}>{deals.length} deals totaal</span>
+          <span className="text-[20px] font-bold text-ink tracking-[-0.5px]">Statistieken</span>
+          <span className="text-[13px] text-ink-muted ml-[12px]">{deals.length} deals totaal</span>
         </div>
-        <div style={{ display: "flex", gap: "6px" }}>
+        <div className="flex gap-[6px]">
           {PERIODS.map((p) => {
             const active = period === p.id;
             return (
               <button
                 key={p.id}
                 onClick={() => setPeriod(p.id)}
-                style={{
-                  padding: "6px 14px", borderRadius: "20px", fontSize: "12px",
-                  fontWeight: active ? "600" : "400",
-                  background: active ? "#0284c7" : "#fff",
-                  color: active ? "#fff" : "#64748b",
-                  border: active ? "1px solid #0284c7" : "1px solid #e8ecf0",
-                  cursor: "pointer", transition: "all 0.1s",
-                }}
+                className="py-[6px] px-[14px] rounded-lg text-[12px] cursor-pointer transition-colors" style={{ fontWeight: active ? "600" : "400", background: active ? "var(--petrol)" : "var(--surface)", color: active ? "var(--on-petrol)" : "var(--ink-muted)", border: active ? "1px solid var(--petrol)" : "1px solid var(--line)" }}
               >
                 {p.label}
               </button>
@@ -165,65 +158,58 @@ export default function StatsPage() {
       </div>
 
       {/* Scrollable content */}
-      <div style={{ flex: 1, overflowY: "auto", background: "#f8fafc", padding: "20px 24px", display: "flex", flexDirection: "column", gap: "16px" }}>
+      <div className="flex-1 overflow-y-auto bg-surface-sunken py-[20px] px-[24px] flex flex-col gap-[16px]">
 
         {/* KPI row */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "12px" }}>
+        <div className="grid grid-cols-[repeat(4,_1fr)] gap-[12px]">
           {KPIS.map((k) => (
-            <div key={k.label} style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "18px 20px" }}>
-              <div style={{ fontSize: "10px", fontWeight: "600", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: "6px" }}>{k.label}</div>
-              <div style={{ fontSize: "22px", fontWeight: "700", color: k.accent, letterSpacing: "-0.5px", marginBottom: "4px" }}>{k.value}</div>
-              <div style={{ fontSize: "11px", color: "#94a3b8" }}>{k.sub}</div>
+            <div key={k.label} className="bg-surface border border-line rounded-lg py-[18px] px-[20px]">
+              <div className="text-[10px] font-semibold text-ink-muted uppercase tracking-[0.6px] mb-[6px]">{k.label}</div>
+              <div className="text-[22px] font-bold tracking-[-0.5px] mb-[4px]" style={{ color: k.accent }}>{k.value}</div>
+              <div className="text-[11px] text-ink-muted">{k.sub}</div>
             </div>
           ))}
         </div>
 
         {/* Bar chart — ALL deals */}
-        <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "20px 24px" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-            <div style={{ fontSize: "10px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px" }}>
+        <div className="bg-surface border border-line rounded-lg py-[20px] px-[24px]">
+          <div className="flex justify-between items-center mb-[16px]">
+            <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px]">
               Deals per fase
             </div>
-            <div style={{ fontSize: 11, color: "#94a3b8" }}>{deals.length} totaal</div>
+            <div className="text-[11px] text-ink-muted">{deals.length} totaal</div>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+          <div className="flex flex-col gap-[10px]">
             {stageCounts.map((s) => (
-              <div key={s.id} style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                <span style={{ fontSize: "12px", color: "#64748b", width: "100px", flexShrink: 0 }}>{s.label}</span>
-                <div style={{ flex: 1, background: "#f1f5f9", borderRadius: "4px", height: "20px", overflow: "hidden" }}>
-                  <div style={{
-                    height: "100%",
-                    width: `${(s.count / maxCount) * 100}%`,
-                    background: s.color,
-                    borderRadius: "4px",
-                    transition: "width 0.4s ease",
-                    minWidth: s.count > 0 ? "4px" : "0",
-                  }} />
+              <div key={s.id} className="flex items-center gap-[12px]">
+                <span className="text-[12px] text-ink-muted w-[100px] shrink-0">{s.label}</span>
+                <div className="flex-1 bg-surface-sunken rounded-sm h-[20px] overflow-hidden">
+                  <div className="h-full rounded-sm transition-colors" style={{ width: `${(s.count / maxCount) * 100}%`, background: s.color, minWidth: s.count > 0 ? "4px" : "0" }} />
                 </div>
-                <span style={{ fontSize: "12px", fontWeight: "600", color: "#0f172a", width: "24px", textAlign: "right", flexShrink: 0 }}>{s.count}</span>
+                <span className="text-[12px] font-semibold text-ink w-[24px] text-right shrink-0">{s.count}</span>
               </div>
             ))}
           </div>
         </div>
 
         {/* Closed deals table — ALL closed */}
-        <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", overflow: "hidden" }}>
-          <div style={{ padding: "16px 20px", borderBottom: "1px solid #f1f5f9", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ fontSize: "10px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px" }}>
+        <div className="bg-surface border border-line rounded-lg overflow-hidden">
+          <div className="py-[16px] px-[20px] border-b border-line flex justify-between items-center">
+            <span className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px]">
               Gesloten deals
             </span>
-            <span style={{ fontSize: 11, color: "#94a3b8" }}>{allClosed.length} totaal</span>
+            <span className="text-[11px] text-ink-muted">{allClosed.length} totaal</span>
           </div>
           {allClosed.length === 0 ? (
-            <div style={{ padding: "48px 24px", textAlign: "center", fontSize: "13px", color: "#94a3b8" }}>
+            <div className="py-[48px] px-[24px] text-center text-[13px] text-ink-muted">
               Nog geen gesloten deals
             </div>
           ) : (
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <table className="w-full [border-collapse:collapse]">
               <thead>
-                <tr style={{ background: "#f8fafc" }}>
+                <tr className="bg-surface-sunken">
                   {["Adres", "Koper", "Koopsom", "Aangemaakt"].map((col) => (
-                    <th key={col} style={{ padding: "10px 16px", fontSize: "10px", fontWeight: "600", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.5px", textAlign: "left", borderBottom: "1px solid #e8ecf0" }}>
+                    <th key={col} className="py-[10px] px-[16px] text-[10px] font-semibold text-ink-muted uppercase tracking-[0.5px] text-left border-b border-line">
                       {col}
                     </th>
                   ))}
@@ -234,20 +220,20 @@ export default function StatsPage() {
                   <tr
                     key={d.id}
                     onClick={() => router.push(`/dashboard/${d.id}`)}
-                    style={{ borderBottom: i < allClosed.length - 1 ? "1px solid #f8fafc" : "none", cursor: "pointer" }}
-                    onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
+                    className="cursor-pointer" style={{ borderBottom: i < allClosed.length - 1 ? "1px solid var(--line)" : "none" }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = "var(--surface-sunken)"; }}
                     onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
                   >
-                    <td style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "500", color: "#0f172a" }}>
+                    <td className="py-[12px] px-[16px] text-[13px] font-medium text-ink">
                       {d.address ?? d.title ?? "—"}
                     </td>
-                    <td style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>
+                    <td className="py-[12px] px-[16px] text-[13px] text-ink-muted">
                       {d.contacts?.name ?? "—"}
                     </td>
-                    <td style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#16a34a" }}>
+                    <td className="py-[12px] px-[16px] text-[13px] font-semibold text-done">
                       {d.agreed_price ? formatEuro(d.agreed_price) : d.value ? formatEuro(d.value) : "—"}
                     </td>
-                    <td style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>
+                    <td className="py-[12px] px-[16px] text-[13px] text-ink-muted">
                       {formatDate(d.created_at)}
                     </td>
                   </tr>

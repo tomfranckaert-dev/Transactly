@@ -20,10 +20,10 @@ interface Sequence {
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const TONES: { key: ToneKey; icon: string; label: string; sub: string }[] = [
-  { key: "professioneel", icon: "👔", label: "Professioneel & Formeel", sub: "Geachte heer/mevrouw, zakelijke toon" },
-  { key: "vriendelijk",   icon: "😊", label: "Vriendelijk & Persoonlijk", sub: "Hi [naam], warme informele toon" },
-  { key: "direct",        icon: "⚡", label: "Direct & Kort",             sub: "Kort en bondig, geen poespas" },
-  { key: "luxe",          icon: "✨", label: "Luxe & Exclusief",          sub: "Premium uitstraling, voor high-end kantoren" },
+  { key: "professioneel", icon: "", label: "Professioneel & Formeel", sub: "Geachte heer/mevrouw, zakelijke toon" },
+  { key: "vriendelijk",   icon: "", label: "Vriendelijk & Persoonlijk", sub: "Hi [naam], warme informele toon" },
+  { key: "direct",        icon: "", label: "Direct & Kort",             sub: "Kort en bondig, geen poespas" },
+  { key: "luxe",          icon: "", label: "Luxe & Exclusief",          sub: "Premium uitstraling, voor high-end kantoren" },
 ];
 
 const VARIABLES = ["[naam]", "[adres]", "[datum]", "[prijs]", "[makelaar]", "[tijd]"];
@@ -67,7 +67,7 @@ const DEFAULTS: Omit<Sequence, "id">[] = [
   {
     trigger_key: "gefeliciteerd_overdracht",
     enabled: true, timing_value: 0, timing_unit: "uur", recipient: "koper",
-    template: "Gefeliciteerd met jullie nieuwe woning op [adres]! 🏠 Het was een plezier om jullie te begeleiden. — [makelaar]",
+    template: "Gefeliciteerd met jullie nieuwe woning op [adres]! Het was een plezier om jullie te begeleiden. — [makelaar]",
   },
 ];
 
@@ -85,12 +85,12 @@ const TRIGGER_META: Record<string, { name: string; timingLabel: string }> = {
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
 const inp: React.CSSProperties = {
-  width: "100%", padding: "9px 12px", border: "1px solid #e8ecf0", borderRadius: "8px",
-  fontSize: "13px", color: "#0f172a", background: "#fff", outline: "none",
-  boxSizing: "border-box", fontFamily: "DM Sans, Helvetica Neue, sans-serif",
+  width: "100%", padding: "9px 12px", border: "1px solid var(--line)", borderRadius: "8px",
+  fontSize: "13px", color: "var(--ink)", background: "var(--surface)", outline: "none",
+  boxSizing: "border-box", fontFamily: "inherit",
 };
 const lbl: React.CSSProperties = {
-  display: "block", fontSize: "10px", fontWeight: "600", color: "#94a3b8",
+  display: "block", fontSize: "10px", fontWeight: "600", color: "var(--ink-muted)",
   textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: "6px",
 };
 
@@ -98,12 +98,12 @@ const lbl: React.CSSProperties = {
 
 function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", overflow: "hidden", marginBottom: "16px" }}>
-      <div style={{ padding: "16px 20px", borderBottom: "1px solid #f1f5f9" }}>
-        <div style={{ fontSize: "14px", fontWeight: "600", color: "#0f172a" }}>{title}</div>
-        {subtitle && <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "2px" }}>{subtitle}</div>}
+    <div className="bg-surface border border-line rounded-lg overflow-hidden mb-[16px]">
+      <div className="py-[16px] px-[20px] border-b border-line">
+        <div className="text-[14px] font-semibold text-ink">{title}</div>
+        {subtitle && <div className="text-[12px] text-ink-muted mt-[2px]">{subtitle}</div>}
       </div>
-      <div style={{ padding: "20px" }}>{children}</div>
+      <div className="p-[20px]">{children}</div>
     </div>
   );
 }
@@ -114,16 +114,9 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
   return (
     <button
       onClick={(e) => { e.stopPropagation(); onChange(!checked); }}
-      style={{
-        width: "36px", height: "20px", borderRadius: "10px", border: "none", cursor: "pointer",
-        background: checked ? "#0284c7" : "#e2e8f0", position: "relative", transition: "background 0.2s", flexShrink: 0,
-      }}
+      className="w-[36px] h-[20px] rounded-lg border-0 cursor-pointer relative transition-colors shrink-0" style={{ background: checked ? "var(--petrol)" : "var(--line)" }}
     >
-      <span style={{
-        position: "absolute", top: "2px", left: checked ? "18px" : "2px",
-        width: "16px", height: "16px", borderRadius: "50%", background: "#fff",
-        transition: "left 0.2s", boxShadow: "0 1px 3px rgba(0,0,0,0.15)",
-      }} />
+      <span className="absolute top-[2px] w-[16px] h-[16px] rounded-full bg-surface transition-colors" style={{ left: checked ? "18px" : "2px" }} />
     </button>
   );
 }
@@ -163,22 +156,22 @@ function SequenceCard({
   }
 
   return (
-    <div style={{ border: "1px solid #e8ecf0", borderRadius: "10px", marginBottom: "8px", overflow: "hidden" }}>
+    <div className="border border-line rounded-lg mb-[8px] overflow-hidden">
       {/* Collapsed header */}
       <div
         onClick={() => setExpanded((p) => !p)}
-        style={{ display: "flex", alignItems: "center", gap: "12px", padding: "12px 14px", cursor: "pointer", background: expanded ? "#f8fafc" : "#fff" }}
+        className="flex items-center gap-[12px] py-[12px] px-[14px] cursor-pointer" style={{ background: expanded ? "var(--surface-sunken)" : "var(--surface)" }}
       >
         <Toggle checked={seq.enabled} onChange={(v) => onChange({ ...seq, enabled: v })} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: "13px", fontWeight: "600", color: seq.enabled ? "#0f172a" : "#94a3b8" }}>{meta.name}</div>
-          <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "1px" }}>
+        <div className="flex-1 min-w-0">
+          <div className="text-[13px] font-semibold" style={{ color: seq.enabled ? "var(--ink)" : "var(--ink-muted)" }}>{meta.name}</div>
+          <div className="text-[11px] text-ink-muted mt-[1px]">
             {meta.timingLabel} · {timingDisplay}
           </div>
         </div>
         <span
           onClick={(e) => { e.stopPropagation(); setExpanded((p) => !p); }}
-          style={{ fontSize: "12px", fontWeight: "500", color: "#0284c7", cursor: "pointer", flexShrink: 0 }}
+          className="text-[12px] font-medium text-petrol cursor-pointer shrink-0"
         >
           {expanded ? "Sluiten" : "Bewerken"}
         </span>
@@ -186,33 +179,33 @@ function SequenceCard({
 
       {/* Expanded body */}
       {expanded && (
-        <div style={{ padding: "16px 14px", borderTop: "1px solid #f1f5f9", background: "#fff" }}>
+        <div className="py-[16px] px-[14px] border-t border-line bg-surface">
           {/* Timing row */}
-          <div style={{ marginBottom: "14px" }}>
+          <div className="mb-[14px]">
             <label style={lbl}>Timing</label>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <span style={{ fontSize: "13px", color: "#64748b" }}>Verstuur</span>
+            <div className="flex items-center gap-[8px]">
+              <span className="text-[13px] text-ink-muted">Verstuur</span>
               <input
                 type="number"
                 min={0}
                 value={seq.timing_value}
                 onChange={(e) => onChange({ ...seq, timing_value: parseInt(e.target.value) || 0 })}
-                style={{ ...inp, width: "64px" }}
+                className="w-[64px]" style={{ ...inp }}
               />
               <select
                 value={seq.timing_unit}
                 onChange={(e) => onChange({ ...seq, timing_unit: e.target.value })}
-                style={{ ...inp, width: "90px" }}
+                className="w-[90px]" style={{ ...inp }}
               >
                 <option value="uur">uur</option>
                 <option value="dagen">dagen</option>
               </select>
-              <span style={{ fontSize: "13px", color: "#64748b" }}>na trigger</span>
+              <span className="text-[13px] text-ink-muted">na trigger</span>
             </div>
           </div>
 
           {/* Recipient */}
-          <div style={{ marginBottom: "14px" }}>
+          <div className="mb-[14px]">
             <label style={lbl}>Ontvanger</label>
             <select
               value={seq.recipient}
@@ -227,28 +220,24 @@ function SequenceCard({
           </div>
 
           {/* Template */}
-          <div style={{ marginBottom: "10px" }}>
+          <div className="mb-[10px]">
             <label style={lbl}>Berichttemplate</label>
             <textarea
               ref={textareaRef}
               value={seq.template}
               onChange={(e) => onChange({ ...seq, template: e.target.value })}
               rows={4}
-              style={{ ...inp, resize: "vertical", lineHeight: 1.5 }}
+              className="resize-y leading-[1.5]" style={{ ...inp }}
             />
           </div>
 
           {/* Variable pills */}
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "14px" }}>
+          <div className="flex flex-wrap gap-[6px] mb-[14px]">
             {VARIABLES.map((v) => (
               <button
                 key={v}
                 onClick={() => insertVariable(v)}
-                style={{
-                  padding: "3px 10px", background: "#f0f9ff", border: "1px solid #bae6fd",
-                  borderRadius: "20px", fontSize: "11px", fontWeight: "600", color: "#0284c7",
-                  cursor: "pointer", fontFamily: "DM Sans, Helvetica Neue, sans-serif",
-                }}
+                className="py-[3px] px-[10px] bg-petrol-tint border border-line rounded-lg text-[11px] font-semibold text-petrol cursor-pointer"
               >
                 {v}
               </button>
@@ -258,10 +247,7 @@ function SequenceCard({
           <button
             onClick={onSave}
             disabled={saving}
-            style={{
-              background: "#0284c7", border: "none", borderRadius: "8px", padding: "8px 16px",
-              fontSize: "12px", fontWeight: "600", color: "#fff", cursor: "pointer", opacity: saving ? 0.6 : 1,
-            }}
+            className="bg-petrol border-0 rounded-lg py-[8px] px-[16px] text-[12px] font-semibold text-on-petrol cursor-pointer" style={{ opacity: saving ? 0.6 : 1 }}
           >
             {saving ? "Opslaan…" : "Opslaan"}
           </button>
@@ -409,50 +395,44 @@ export default function WhatsAppInstellingenPage() {
   const previewTime = `${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")}`;
 
   return (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <div className="flex-1 flex flex-col overflow-hidden">
 
       {/* Toast */}
       {toast && (
-        <div style={{ position: "fixed", bottom: "24px", right: "24px", background: "#0f172a", color: "#fff", padding: "12px 18px", borderRadius: "10px", fontSize: "13px", fontWeight: "600", zIndex: 999, boxShadow: "0 4px 16px rgba(0,0,0,0.15)" }}>
+        <div className="fixed bottom-[24px] right-[24px] bg-ink text-on-petrol py-[12px] px-[18px] rounded-lg text-[13px] font-semibold z-[999]">
           {toast}
         </div>
       )}
 
       {/* Top bar */}
-      <div style={{ height: "56px", background: "#fff", borderBottom: "1px solid #e8ecf0", display: "flex", alignItems: "center", padding: "0 24px", flexShrink: 0 }}>
-        <span style={{ fontSize: "20px", fontWeight: "700", color: "#0f172a", letterSpacing: "-0.5px" }}>WhatsApp Instellingen</span>
-        <span style={{ fontSize: "13px", color: "#94a3b8", marginLeft: "12px" }}>Stel in welke berichten automatisch worden verstuurd en in welke tone of voice</span>
+      <div className="h-[56px] bg-surface border-b border-line flex items-center py-0 px-[24px] shrink-0">
+        <span className="text-[20px] font-bold text-ink tracking-[-0.5px]">WhatsApp Instellingen</span>
+        <span className="text-[13px] text-ink-muted ml-[12px]">Stel in welke berichten automatisch worden verstuurd en in welke tone of voice</span>
       </div>
 
-      <div style={{ flex: 1, overflowY: "auto", background: "#f8fafc", padding: "20px 24px" }}>
-        <div style={{ maxWidth: "680px" }}>
+      <div className="flex-1 overflow-y-auto bg-surface-sunken py-[20px] px-[24px]">
+        <div className="max-w-[680px]">
 
           {/* ── Section 1: Tone of Voice ── */}
           <Section title="Tone of Voice" subtitle="Hoe communiceert jouw kantoor?">
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "20px" }}>
+            <div className="grid grid-cols-[1fr_1fr] gap-[10px] mb-[20px]">
               {TONES.map((t) => {
                 const selected = tone === t.key;
                 return (
                   <button
                     key={t.key}
                     onClick={() => setTone(t.key)}
-                    style={{
-                      border: `1px solid ${selected ? "#0284c7" : "#e8ecf0"}`,
-                      background: selected ? "#f0f9ff" : "#fff",
-                      borderRadius: "10px", padding: "14px 16px", cursor: "pointer",
-                      textAlign: "left", transition: "border-color 0.15s, background 0.15s",
-                      fontFamily: "DM Sans, Helvetica Neue, sans-serif",
-                    }}
+                    className="rounded-lg py-[14px] px-[16px] cursor-pointer text-left transition-colors" style={{ border: `1px solid ${selected ? "var(--petrol)" : "var(--line)"}`, background: selected ? "var(--petrol-tint)" : "var(--surface)" }}
                   >
-                    <div style={{ fontSize: "20px", marginBottom: "6px" }}>{t.icon}</div>
-                    <div style={{ fontSize: "13px", fontWeight: "600", color: selected ? "#0284c7" : "#0f172a", marginBottom: "3px" }}>{t.label}</div>
-                    <div style={{ fontSize: "11px", color: "#94a3b8", lineHeight: 1.4 }}>{t.sub}</div>
+                    <div className="text-[20px] mb-[6px]">{t.icon}</div>
+                    <div className="text-[13px] font-semibold mb-[3px]" style={{ color: selected ? "var(--petrol)" : "var(--ink)" }}>{t.label}</div>
+                    <div className="text-[11px] text-ink-muted leading-[1.4]">{t.sub}</div>
                   </button>
                 );
               })}
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "16px" }}>
+            <div className="grid grid-cols-[1fr_1fr] gap-[12px] mb-[16px]">
               <div>
                 <label style={lbl}>Kantoor naam in berichten</label>
                 <input value={officeName} onChange={(e) => setOfficeName(e.target.value)} placeholder="De Boer Makelaardij" style={inp} />
@@ -466,11 +446,7 @@ export default function WhatsAppInstellingenPage() {
             <button
               onClick={handleSaveProfile}
               disabled={savingProfile}
-              style={{
-                background: "#0284c7", border: "none", borderRadius: "8px", padding: "9px 18px",
-                fontSize: "13px", fontWeight: "600", color: "#fff", cursor: "pointer",
-                opacity: savingProfile ? 0.6 : 1,
-              }}
+              className="bg-petrol border-0 rounded-lg py-[9px] px-[18px] text-[13px] font-semibold text-on-petrol cursor-pointer" style={{ opacity: savingProfile ? 0.6 : 1 }}
             >
               {savingProfile ? "Opslaan…" : "Opslaan"}
             </button>
@@ -502,29 +478,24 @@ export default function WhatsAppInstellingenPage() {
 
           {/* ── Section 3: Preview ── */}
           <Section title="Voorbeeld bericht" subtitle="Zo ziet een bericht eruit met jouw tone of voice instellingen">
-            <div style={{ background: "#f0fdf4", padding: "20px", borderRadius: "10px" }}>
-              <div style={{ display: "flex", alignItems: "flex-end", gap: "10px" }}>
+            <div className="bg-done-tint p-[20px] rounded-lg">
+              <div className="flex items-end gap-[10px]">
                 {/* Avatar */}
-                <div style={{ width: "32px", height: "32px", borderRadius: "50%", background: "#16a34a", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: "13px", fontWeight: "700", flexShrink: 0, marginBottom: "20px" }}>
+                <div className="w-[32px] h-[32px] rounded-full bg-done flex items-center justify-center text-on-petrol text-[13px] font-bold shrink-0 mb-[20px]">
                   T
                 </div>
                 <div>
                   {/* Bubble */}
-                  <div style={{
-                    background: "#fff", borderRadius: "4px 12px 12px 12px", padding: "14px 18px",
-                    maxWidth: "320px", fontSize: "13px", color: "#0f172a", lineHeight: 1.5,
-                    boxShadow: "0 1px 4px rgba(0,0,0,0.08)", whiteSpace: "pre-wrap",
-                  }}>
+                  <div className="bg-surface rounded-sm py-[14px] px-[18px] max-w-[320px] text-[13px] text-ink leading-[1.5] whitespace-pre-wrap">
                     {previewText}
                   </div>
                   {/* Timestamp */}
-                  <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "4px", paddingLeft: "4px" }}>
-                    {previewTime} ✓✓
-                  </div>
+                  <div className="text-[11px] text-ink-muted mt-[4px] pl-[4px]">
+                    {previewTime}                   </div>
                 </div>
               </div>
             </div>
-            <div style={{ marginTop: "12px", fontSize: "12px", color: "#94a3b8" }}>
+            <div className="mt-[12px] text-[12px] text-ink-muted">
               Gebaseerd op het welkomstbericht · variabelen ingevuld met voorbeelddata
             </div>
           </Section>

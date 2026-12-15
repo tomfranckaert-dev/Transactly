@@ -7,14 +7,14 @@ import { createClient } from "@/lib/supabase/client";
 import type { DealWithContacts, DealStage } from "@/types/database";
 
 const STAGES: { id: DealStage; label: string; short: string; bg: string; text: string; dot: string }[] = [
-  { id: "lead",         label: "Lead",         short: "Lead",  bg: "#f1f5f9", text: "#64748b", dot: "#94a3b8" },
-  { id: "bezichtiging", label: "Bezichtiging", short: "Bezic", bg: "#fef9c3", text: "#854d0e", dot: "#eab308" },
-  { id: "bod",          label: "Bod",           short: "Bod",   bg: "#dbeafe", text: "#1e40af", dot: "#3b82f6" },
-  { id: "koopakte",     label: "Koopakte",      short: "Koop",  bg: "#ede9fe", text: "#5b21b6", dot: "#8b5cf6" },
-  { id: "voorwaarden",  label: "Voorwaarden",   short: "Vw",    bg: "#fee2e2", text: "#991b1b", dot: "#ef4444" },
-  { id: "financiering", label: "Financiering",  short: "Fin",   bg: "#ffedd5", text: "#9a3412", dot: "#f97316" },
-  { id: "overdracht",   label: "Overdracht",    short: "Over",  bg: "#dcfce7", text: "#14532d", dot: "#22c55e" },
-  { id: "gesloten",     label: "Gesloten",      short: "Ges",   bg: "#f1f5f9", text: "#374151", dot: "#6b7280" },
+  { id: "lead",         label: "Lead",         short: "Lead",  bg: "var(--surface-sunken)", text: "var(--ink-muted)", dot: "var(--ink-muted)" },
+  { id: "bezichtiging", label: "Bezichtiging", short: "Bezic", bg: "var(--deadline-tint)", text: "var(--deadline)", dot: "var(--deadline)" },
+  { id: "bod",          label: "Bod",           short: "Bod",   bg: "var(--petrol-tint)", text: "var(--petrol-strong)", dot: "var(--petrol)" },
+  { id: "koopakte",     label: "Koopakte",      short: "Koop",  bg: "var(--petrol-tint)", text: "var(--petrol-strong)", dot: "var(--petrol)" },
+  { id: "voorwaarden",  label: "Voorwaarden",   short: "Vw",    bg: "var(--risk-tint)", text: "var(--risk)", dot: "var(--risk)" },
+  { id: "financiering", label: "Financiering",  short: "Fin",   bg: "var(--deadline-tint)", text: "var(--deadline)", dot: "var(--deadline)" },
+  { id: "overdracht",   label: "Overdracht",    short: "Over",  bg: "var(--done-tint)", text: "var(--done)", dot: "var(--done)" },
+  { id: "gesloten",     label: "Gesloten",      short: "Ges",   bg: "var(--surface-sunken)", text: "var(--ink)", dot: "var(--ink-muted)" },
 ];
 
 function stageMeta(id: DealStage) {
@@ -101,8 +101,8 @@ function buildAlerts(deals: DealWithContacts[]): Alert[] {
           title: "Voorwaarden vervallen binnenkort",
           subtitle: `Controleer en verwerk alle ontbindende voorwaarden`,
           timeAgo: timeAgo(deal.created_at),
-          borderColor: "#ef4444",
-          icon: "🔴",
+          borderColor: "var(--risk)",
+          icon: "",
           deal: dealRef,
           action: "voorwaarden",
           daysLeft,
@@ -117,8 +117,8 @@ function buildAlerts(deals: DealWithContacts[]): Alert[] {
           title: `Voorwaarden verlopen over ${daysLeft} dagen`,
           subtitle: `Zorg dat alle ontbindende voorwaarden zijn afgehandeld`,
           timeAgo: timeAgo(deal.created_at),
-          borderColor: "#f59e0b",
-          icon: "🟡",
+          borderColor: "var(--deadline)",
+          icon: "",
           deal: dealRef,
           action: "voorwaarden",
           daysLeft,
@@ -138,8 +138,8 @@ function buildAlerts(deals: DealWithContacts[]): Alert[] {
           title: "Voorwaarden al lang open",
           subtitle: `Deal staat al ${daysIn} dagen in fase Voorwaarden`,
           timeAgo: timeAgo(deal.created_at),
-          borderColor: "#f59e0b",
-          icon: "🟡",
+          borderColor: "var(--deadline)",
+          icon: "",
           deal: dealRef,
           action: "voorwaarden",
           cta: "Voorwaarden verwerken",
@@ -157,8 +157,8 @@ function buildAlerts(deals: DealWithContacts[]): Alert[] {
           title: "Geen activiteit",
           subtitle: `Laatste activiteit ${daysSinceActivity} dagen geleden — neem contact op`,
           timeAgo: timeAgo(deal.created_at),
-          borderColor: "#0284c7",
-          icon: "🔵",
+          borderColor: "var(--petrol)",
+          icon: "",
           deal: dealRef,
           action: "whatsapp",
           cta: "WhatsApp sturen",
@@ -183,8 +183,8 @@ function buildAlerts(deals: DealWithContacts[]): Alert[] {
               ? `Controleer of de waarborgsom is gestort`
               : `Verwacht over ${daysUntilWaarborgsom} dagen`,
             timeAgo: timeAgo(deal.created_at),
-            borderColor: daysUntilWaarborgsom <= 2 ? "#ef4444" : "#f97316",
-            icon: "🏦",
+            borderColor: daysUntilWaarborgsom <= 2 ? "var(--risk)" : "var(--deadline)",
+            icon: "",
             deal: dealRef,
             action: "documents",
             daysLeft: daysUntilWaarborgsom > 0 ? daysUntilWaarborgsom : 0,
@@ -206,8 +206,8 @@ function buildAlerts(deals: DealWithContacts[]): Alert[] {
             title: "Inspectie inplannen",
             subtitle: `Transport over ${days} dagen — plan de pre-oplevering in`,
             timeAgo: timeAgo(deal.created_at),
-            borderColor: "#f59e0b",
-            icon: "🔍",
+            borderColor: "var(--deadline)",
+            icon: "",
             deal: dealRef,
             action: "transfer",
             daysLeft: days,
@@ -225,8 +225,8 @@ function buildAlerts(deals: DealWithContacts[]): Alert[] {
         title: "Wwft dossier controleren",
         subtitle: `Identiteitsverificatie vereist voor koopakte fase`,
         timeAgo: timeAgo(deal.created_at),
-        borderColor: "#7c3aed",
-        icon: "🛡",
+        borderColor: "var(--petrol)",
+        icon: "",
         deal: dealRef,
         action: "wwft",
         cta: "Wwft invullen",
@@ -241,8 +241,8 @@ function buildAlerts(deals: DealWithContacts[]): Alert[] {
         title: "Overdrachtsdatum niet ingesteld",
         subtitle: `Stel datum in om de notaris te kunnen informeren`,
         timeAgo: timeAgo(deal.created_at),
-        borderColor: "#f97316",
-        icon: "📅",
+        borderColor: "var(--deadline)",
+        icon: "",
         deal: dealRef,
         action: "transfer",
         cta: "Datum instellen",
@@ -262,8 +262,8 @@ function isUrgent(deal: DealWithContacts) {
 function StageBadge({ stage }: { stage: DealStage }) {
   const m = stageMeta(stage);
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: "5px", padding: "3px 8px", borderRadius: "20px", fontSize: "11px", fontWeight: "600", background: m.bg, color: m.text }}>
-      <span style={{ width: "5px", height: "5px", borderRadius: "50%", background: m.dot, flexShrink: 0 }} />
+    <span className="inline-flex items-center gap-[5px] py-[3px] px-[8px] rounded-lg text-[11px] font-semibold" style={{ background: m.bg, color: m.text }}>
+      <span className="w-[5px] h-[5px] rounded-full shrink-0" style={{ background: m.dot }} />
       {m.label}
     </span>
   );
@@ -290,76 +290,62 @@ function DealCard({ deal, onClick }: { deal: DealWithContacts; onClick: () => vo
       onClick={onClick}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      style={{
-        background: "#ffffff",
-        border: `1px solid ${hovered ? "#cbd5e1" : "#e8ecf0"}`,
-        boxShadow: hovered ? "0 4px 12px rgba(0,0,0,0.08)" : "0 1px 3px rgba(0,0,0,0.04)",
-        borderRadius: "12px",
-        padding: "14px 16px",
-        cursor: "pointer",
-        marginBottom: "8px",
-        transition: "all 0.15s",
-        opacity: deal.stage === "gesloten" ? 0.6 : 1,
-      }}
+      className="bg-surface rounded-lg py-[14px] px-[16px] cursor-pointer mb-[8px] transition-colors" style={{ border: `1px solid ${hovered ? "var(--line-strong)" : "var(--line)"}`, opacity: deal.stage === "gesloten" ? 0.6 : 1 }}
     >
       {/* Row 1: address + price */}
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "6px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "7px", minWidth: 0, flex: 1 }}>
+      <div className="flex items-start justify-between mb-[6px]">
+        <div className="flex items-center gap-[7px] min-w-0 flex-1">
           {showUrgentDot && (
-            <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#ef4444", boxShadow: "0 0 0 2px rgba(239,68,68,0.3)", flexShrink: 0 }} />
+            <span className="w-[8px] h-[8px] rounded-full bg-risk shrink-0" />
           )}
-          <span style={{ fontSize: "14px", fontWeight: "600", color: "#0f172a", letterSpacing: "-0.3px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          <span className="text-[14px] font-semibold text-ink tracking-[-0.3px] whitespace-nowrap overflow-hidden text-ellipsis">
             {deal.address ?? deal.title}
           </span>
         </div>
         {price != null && (
-          <div style={{ flexShrink: 0, marginLeft: 12, textAlign: "right" }}>
-            <div style={{ fontSize: "14px", fontWeight: "600", color: "#0f172a", letterSpacing: "-0.3px", whiteSpace: "nowrap" }}>
+          <div className="shrink-0 ml-[12px] text-right">
+            <div className="text-[14px] font-semibold text-ink tracking-[-0.3px] whitespace-nowrap">
               {formatEuro(price)}
             </div>
             {!isAgreed && (
-              <div style={{ fontSize: 10, color: "#94a3b8" }}>Vraagprijs</div>
+              <div className="text-[10px] text-ink-muted">Vraagprijs</div>
             )}
           </div>
         )}
       </div>
 
       {/* Row 2: buyer + seller */}
-      <div style={{ marginBottom: "5px" }}>
-        <div style={{ fontSize: 13, color: "#64748b" }}>{deal.buyer?.name ?? deal.contact_name ?? "—"}</div>
+      <div className="mb-[5px]">
+        <div className="text-[13px] text-ink-muted">{deal.buyer?.name ?? deal.contact_name ?? "—"}</div>
         {deal.seller?.name && (
-          <div style={{ fontSize: 11, color: "#94a3b8" }}>Verkoper: {deal.seller.name}</div>
+          <div className="text-[11px] text-ink-muted">Verkoper: {deal.seller.name}</div>
         )}
       </div>
 
       {/* Row 3: property type + surface */}
       {(deal.property_type || deal.surface) && (
-        <div style={{ fontSize: 11, color: "#94a3b8", marginBottom: "8px" }}>
+        <div className="text-[11px] text-ink-muted mb-[8px]">
           {deal.property_type ?? ""}
           {deal.surface ? ` · ${deal.surface}m²` : ""}
         </div>
       )}
 
       {/* Row 4: stage badge + transfer date + days */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px", flexWrap: "wrap", gap: 4 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+      <div className="flex items-center justify-between mb-[8px] flex-wrap gap-[4px]">
+        <div className="flex items-center gap-[8px] flex-wrap">
           <StageBadge stage={deal.stage as DealStage} />
           {deal.transfer_date && (
-            <span style={{
-              fontSize: 11,
-              fontWeight: 500,
-              color: daysUntil(deal.transfer_date) <= 14 ? "#ef4444" : "#64748b",
-            }}>
+            <span className="text-[11px] font-medium" style={{ color: daysUntil(deal.transfer_date) <= 14 ? "var(--risk)" : "var(--ink-muted)" }}>
               Overdracht: {new Date(deal.transfer_date).toLocaleDateString("nl-NL", { day: "numeric", month: "short" })}
             </span>
           )}
         </div>
-        <span style={{ fontSize: "11px", color: "#94a3b8" }}>{days}d</span>
+        <span className="text-[11px] text-ink-muted">{days}d</span>
       </div>
 
       {/* Row 5: progress bar */}
-      <div style={{ height: "3px", background: "#f1f5f9", borderRadius: "2px" }}>
-        <div style={{ height: "100%", width: `${progress}%`, background: showUrgentDot ? "#ef4444" : "#0284c7", borderRadius: "2px", transition: "width 0.3s" }} />
+      <div className="h-[3px] bg-surface-sunken rounded-sm">
+        <div className="h-full rounded-sm transition-colors" style={{ width: `${progress}%`, background: showUrgentDot ? "var(--risk)" : "var(--petrol)" }} />
       </div>
     </div>
   );
@@ -456,78 +442,77 @@ export default function PipelinePage({ deals }: Props) {
   const greeting = getGreeting();
 
   return (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <div className="flex-1 flex flex-col overflow-hidden">
 
       {/* Page header — fixed */}
-      <div style={{ background: "#fff", borderBottom: "1px solid #e8ecf0", padding: "16px 24px", flexShrink: 0 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 }}>
+      <div className="bg-surface border-b border-line py-[16px] px-[24px] shrink-0">
+        <div className="flex justify-between items-start mb-[20px]">
           <div>
-            <div style={{ fontSize: 24, fontWeight: 700, color: "#0f172a", letterSpacing: "-0.5px" }}>
-              {greeting}, {agentName} 👋
-            </div>
-            <div style={{ fontSize: 13, color: "#94a3b8", marginTop: 4, textTransform: "capitalize" }}>
+            <div className="text-[24px] font-bold text-ink tracking-[-0.5px]">
+              {greeting}, {agentName}             </div>
+            <div className="text-[13px] text-ink-muted mt-[4px] capitalize">
               {today}
             </div>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <div style={{ background: "#f8fafc", border: "1px solid #e8ecf0", borderRadius: "8px", padding: "6px 12px", display: "flex", alignItems: "center", gap: "6px" }}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+          <div className="flex items-center gap-[8px]">
+            <div className="bg-surface-sunken border border-line rounded-lg py-[6px] px-[12px] flex items-center gap-[6px]">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ink-muted)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
               <input
                 placeholder="Zoeken..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                style={{ border: "none", background: "transparent", fontSize: "13px", color: "#0f172a", outline: "none", width: "140px" }}
+                className="border-0 bg-transparent text-[13px] text-ink outline-none w-[140px]"
               />
             </div>
             {/* Bell */}
-            <div style={{ position: "relative" }}>
+            <div className="relative">
               <button
                 onClick={() => setBellOpen((o) => !o)}
-                style={{ position: "relative", background: "none", border: "none", cursor: "pointer", padding: "6px", display: "flex", alignItems: "center", color: "#64748b" }}
+                className="relative bg-transparent border-0 cursor-pointer p-[6px] flex items-center text-ink-muted"
               >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
                   <path d="M13.73 21a2 2 0 0 1-3.46 0" />
                 </svg>
                 {hasAlerts && (
-                  <span style={{ position: "absolute", top: "4px", right: "4px", width: "8px", height: "8px", borderRadius: "50%", background: "#ef4444", border: "2px solid #fff" }} />
+                  <span className="absolute top-[4px] right-[4px] w-[8px] h-[8px] rounded-full bg-risk border-2 border-line" />
                 )}
               </button>
               {bellOpen && (
                 <>
-                  <div style={{ position: "fixed", inset: 0, zIndex: 49 }} onClick={() => setBellOpen(false)} />
-                  <div style={{ position: "absolute", right: 0, top: "calc(100% + 8px)", width: "320px", background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", boxShadow: "0 8px 24px rgba(0,0,0,0.08)", zIndex: 50, overflow: "hidden" }}>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 16px", borderBottom: "1px solid #f1f5f9" }}>
-                      <span style={{ fontSize: "13px", fontWeight: "600", color: "#0f172a" }}>Meldingen</span>
+                  <div className="fixed inset-0 z-[49]" onClick={() => setBellOpen(false)} />
+                  <div className="absolute right-0 top-[calc(100%_+_8px)] w-[320px] bg-surface border border-line rounded-lg z-[50] overflow-hidden">
+                    <div className="flex items-center justify-between py-[12px] px-[16px] border-b border-line">
+                      <span className="text-[13px] font-semibold text-ink">Meldingen</span>
                       {alerts.length > 0 && (
                         <button
                           onClick={() => { setRead(true); setBellOpen(false); }}
-                          style={{ fontSize: "11px", color: "#0284c7", background: "none", border: "none", cursor: "pointer", padding: 0 }}
+                          className="text-[11px] text-petrol bg-transparent border-0 cursor-pointer p-0"
                         >
                           Alles als gelezen markeren
                         </button>
                       )}
                     </div>
                     {alerts.length === 0 ? (
-                      <div style={{ padding: "32px 16px", textAlign: "center", fontSize: "13px", color: "#94a3b8" }}>
+                      <div className="py-[32px] px-[16px] text-center text-[13px] text-ink-muted">
                         Geen nieuwe meldingen
                       </div>
                     ) : (
-                      <div style={{ maxHeight: "340px", overflowY: "auto" }}>
+                      <div className="max-h-[340px] overflow-y-auto">
                         {alerts.map((alert) => (
                           <div
                             key={alert.id}
                             onClick={() => { router.push(getAlertUrl(alert)); setBellOpen(false); }}
-                            style={{ display: "flex", alignItems: "flex-start", gap: "10px", padding: "12px 16px", borderLeft: `3px solid ${alert.borderColor}`, borderBottom: "1px solid #f8fafc", cursor: "pointer", transition: "background 0.1s" }}
-                            onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
+                            className="flex items-start gap-[10px] py-[12px] px-[16px] border-b border-line cursor-pointer transition-colors" style={{ borderLeft: `3px solid ${alert.borderColor}` }}
+                            onMouseEnter={(e) => { e.currentTarget.style.background = "var(--surface-sunken)"; }}
                             onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
                           >
-                            <span style={{ fontSize: "14px", flexShrink: 0, marginTop: "1px" }}>{alert.icon}</span>
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              <div style={{ fontSize: "13px", fontWeight: "500", color: "#0f172a", marginBottom: "2px" }}>{alert.title}</div>
-                              <div style={{ fontSize: "11px", color: "#64748b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{alert.subtitle}</div>
+                            <span className="text-[14px] shrink-0 mt-[1px]">{alert.icon}</span>
+                            <div className="flex-1 min-w-0">
+                              <div className="text-[13px] font-medium text-ink mb-[2px]">{alert.title}</div>
+                              <div className="text-[11px] text-ink-muted whitespace-nowrap overflow-hidden text-ellipsis">{alert.subtitle}</div>
                             </div>
-                            <span style={{ fontSize: "10px", color: "#94a3b8", whiteSpace: "nowrap", flexShrink: 0, marginTop: "2px" }}>{alert.timeAgo}</span>
+                            <span className="text-[10px] text-ink-muted whitespace-nowrap shrink-0 mt-[2px]">{alert.timeAgo}</span>
                           </div>
                         ))}
                       </div>
@@ -536,34 +521,28 @@ export default function PipelinePage({ deals }: Props) {
                 </>
               )}
             </div>
-            <Link href="/dashboard/new-deal" style={{ background: "#0284c7", color: "#fff", borderRadius: "8px", padding: "8px 14px", fontSize: "13px", fontWeight: "600", textDecoration: "none", whiteSpace: "nowrap" }}>
+            <Link href="/dashboard/new-deal" style={{ background: "var(--petrol)", color: "var(--on-petrol)", borderRadius: "8px", padding: "8px 14px", fontSize: "13px", fontWeight: "600", textDecoration: "none", whiteSpace: "nowrap" }}>
               + Nieuwe deal
             </Link>
           </div>
         </div>
 
         {/* AI daily tip */}
-        <div style={{
-          background: "linear-gradient(135deg,#f0f9ff,#f5f3ff)",
-          border: "1px solid #c7d2fe",
-          borderRadius: 10, padding: "14px 18px",
-          display: "flex", justifyContent: "space-between",
-          alignItems: "center", gap: 16,
-        }}>
+        <div className="bg-surface-sunken border border-line rounded-lg py-[14px] px-[18px] flex justify-between items-center gap-[16px]">
           <div>
-            <div style={{ fontSize: 10, color: "#6366f1", letterSpacing: "0.1em", marginBottom: 4 }}>
-              ✦ AI TIP VOOR VANDAAG
+            <div className="text-[10px] text-petrol tracking-[0.1em] mb-[4px]">
+              AI TIP VOOR VANDAAG
             </div>
-            <div style={{ fontSize: 13, color: "#374151", fontStyle: "italic" }}>
+            <div className="text-[13px] text-ink italic">
               {tipLoading ? "Tip wordt geladen..." : tip}
             </div>
           </div>
-          <button onClick={fetchTip} style={{ background: "transparent", border: "none", color: "#94a3b8", fontSize: 18, cursor: "pointer" }}>↻</button>
+          <button onClick={fetchTip} className="bg-transparent border-0 text-ink-muted text-[18px] cursor-pointer">↻</button>
         </div>
       </div>
 
       {/* Stats row — fixed below topbar */}
-      <div style={{ background: "#fff", borderBottom: "1px solid #e8ecf0", display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", flexShrink: 0 }}>
+      <div className="bg-surface border-b border-line grid grid-cols-[1fr_1fr_1fr_1fr] shrink-0">
         {[
           {
             label: "Actieve deals",     value: activeCount,            sub: "In behandeling",
@@ -585,32 +564,32 @@ export default function PipelinePage({ deals }: Props) {
           <div
             key={s.label}
             onClick={s.onClick ?? undefined}
-            style={{ padding: "16px 24px", borderRight: i < 3 ? "1px solid #e8ecf0" : "none", cursor: s.onClick ? "pointer" : "default", transition: "border-color 0.15s, transform 0.15s, box-shadow 0.15s" }}
-            onMouseEnter={(e) => { if (s.onClick) { e.currentTarget.style.borderColor = "#0284c7"; e.currentTarget.style.transform = "translateY(-1px)"; e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.08)"; } }}
-            onMouseLeave={(e) => { if (s.onClick) { e.currentTarget.style.borderColor = i < 3 ? "#e8ecf0" : ""; e.currentTarget.style.transform = ""; e.currentTarget.style.boxShadow = ""; } }}
+            className="py-[16px] px-[24px] transition-colors" style={{ borderRight: i < 3 ? "1px solid var(--line)" : "none", cursor: s.onClick ? "pointer" : "default" }}
+            onMouseEnter={(e) => { if (s.onClick) { e.currentTarget.style.borderColor = "var(--petrol)"; e.currentTarget.style.transform = "translateY(-1px)"; e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.08)"; } }}
+            onMouseLeave={(e) => { if (s.onClick) { e.currentTarget.style.borderColor = i < 3 ? "var(--line)" : ""; e.currentTarget.style.transform = ""; e.currentTarget.style.boxShadow = ""; } }}
           >
-            <div style={{ fontSize: "11px", fontWeight: "500", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: "4px" }}>{s.label}</div>
-            <div style={{ fontSize: "20px", fontWeight: "700", color: "#0f172a", letterSpacing: "-0.5px", marginBottom: "2px" }}>{s.value}</div>
-            <div style={{ fontSize: "11px", color: "#94a3b8" }}>{s.sub}</div>
+            <div className="text-[11px] font-medium text-ink-muted uppercase tracking-[0.5px] mb-[4px]">{s.label}</div>
+            <div className="text-[20px] font-bold text-ink tracking-[-0.5px] mb-[2px]">{s.value}</div>
+            <div className="text-[11px] text-ink-muted">{s.sub}</div>
           </div>
         ))}
       </div>
 
       {/* Scrollable content — everything below topbar + stats row */}
-      <div style={{ flex: 1, overflowY: "auto", minHeight: 0 }}>
+      <div className="flex-1 overflow-y-auto min-h-0">
 
         {/* KRITIEK alerts */}
-        <div ref={alertsRef} style={{ background: "#f8fafc", padding: "0 24px" }}>
-          <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: 12, padding: "16px 20px", marginBottom: 16 }}>
-            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.15em", marginBottom: 12, color: alerts.length > 0 ? "#ef4444" : "#16a34a" }}>
+        <div ref={alertsRef} className="bg-surface-sunken py-0 px-[24px]">
+          <div className="bg-surface border border-line rounded-lg py-[16px] px-[20px] mb-[16px]">
+            <div className="text-[10px] font-bold tracking-[0.15em] mb-[12px]" style={{ color: alerts.length > 0 ? "var(--risk)" : "var(--done)" }}>
               {alerts.length > 0 ? `KRITIEK — ${alerts.length} ACTIE${alerts.length === 1 ? "" : "S"} VEREIST` : "KRITIEK — ALLES OP SCHEMA"}
             </div>
             {alerts.length === 0 ? (
-              <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 10, padding: "14px 20px", display: "flex", alignItems: "center", gap: 10 }}>
-                <span style={{ fontSize: 20 }}>✅</span>
+              <div className="bg-done-tint border border-line rounded-lg py-[14px] px-[20px] flex items-center gap-[10px]">
+                <span className="text-[20px]"></span>
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: "#16a34a" }}>Alles op schema</div>
-                  <div style={{ fontSize: 11, color: "#16a34a", opacity: 0.8 }}>Geen urgente acties voor vandaag</div>
+                  <div className="text-[13px] font-semibold text-done">Alles op schema</div>
+                  <div className="text-[11px] text-done opacity-[0.8]">Geen urgente acties voor vandaag</div>
                 </div>
               </div>
             ) : (
@@ -627,25 +606,25 @@ export default function PipelinePage({ deals }: Props) {
                   <div
                     key={alert.id}
                     onClick={() => router.push(href)}
-                    style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", borderLeft: `4px solid ${alert.borderColor}`, background: "#fff", border: `1px solid #e8ecf0`, borderRadius: 8, marginBottom: 6, cursor: "pointer", transition: "all 0.15s" }}
-                    onMouseEnter={(e) => { e.currentTarget.style.background = "#fafafa"; e.currentTarget.style.boxShadow = "0 2px 8px rgba(0,0,0,0.06)"; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.background = "#fff"; e.currentTarget.style.boxShadow = "none"; }}
+                    className="flex items-center gap-[12px] py-[12px] px-[16px] bg-surface border border-line rounded-lg mb-[6px] cursor-pointer transition-colors" style={{ borderLeft: `4px solid ${alert.borderColor}` }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = "var(--surface-sunken)"; e.currentTarget.style.boxShadow = "0 2px 8px rgba(0,0,0,0.06)"; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = "var(--surface)"; e.currentTarget.style.boxShadow = "none"; }}
                   >
-                    <span style={{ fontSize: 20, flexShrink: 0 }}>{alert.icon}</span>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a", marginBottom: 2 }}>{alert.title}</div>
-                      <div style={{ fontSize: 11, color: "#64748b" }}>
+                    <span className="text-[20px] shrink-0">{alert.icon}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[13px] font-semibold text-ink mb-[2px]">{alert.title}</div>
+                      <div className="text-[11px] text-ink-muted">
                         {alert.deal?.address ?? ""}{alert.deal?.city ? ` · ${alert.deal.city}` : ""}
                       </div>
-                      <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 2 }}>{alert.subtitle}</div>
+                      <div className="text-[11px] text-ink-muted mt-[2px]">{alert.subtitle}</div>
                     </div>
-                    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6, flexShrink: 0 }}>
+                    <div className="flex flex-col items-end gap-[6px] shrink-0">
                       {alert.daysLeft !== undefined && (
-                        <div style={{ fontSize: 11, fontWeight: 700, color: alert.daysLeft <= 1 ? "#ef4444" : alert.daysLeft <= 3 ? "#f97316" : "#eab308", background: alert.daysLeft <= 1 ? "#fef2f2" : alert.daysLeft <= 3 ? "#fff7ed" : "#fefce8", padding: "2px 8px", borderRadius: 20 }}>
+                        <div className="text-[11px] font-bold py-[2px] px-[8px] rounded-lg" style={{ color: alert.daysLeft <= 1 ? "var(--risk)" : alert.daysLeft <= 3 ? "var(--deadline)" : "var(--deadline)", background: alert.daysLeft <= 1 ? "var(--risk-tint)" : alert.daysLeft <= 3 ? "var(--deadline-tint)" : "var(--deadline-tint)" }}>
                           {alert.daysLeft <= 0 ? "VERLOPEN" : alert.daysLeft === 1 ? "Morgen" : `${alert.daysLeft} dagen`}
                         </div>
                       )}
-                      <div style={{ fontSize: 11, fontWeight: 600, color: alert.borderColor, background: `${alert.borderColor}18`, border: `1px solid ${alert.borderColor}30`, padding: "4px 10px", borderRadius: 6, whiteSpace: "nowrap" }}>
+                      <div className="text-[11px] font-semibold py-[4px] px-[10px] rounded-md whitespace-nowrap" style={{ color: alert.borderColor, background: `${alert.borderColor}18`, border: `1px solid ${alert.borderColor}30` }}>
                         {alert.cta} →
                       </div>
                     </div>
@@ -657,39 +636,38 @@ export default function PipelinePage({ deals }: Props) {
         </div>
 
         {/* Agenda vandaag */}
-        <div style={{ background: "#f8fafc", padding: "0 24px" }}>
-          <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: 12, padding: "16px 20px", marginBottom: 16 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-              <div style={{ fontSize: 10, fontWeight: 600, color: "#94a3b8", letterSpacing: "0.15em" }}>
+        <div className="bg-surface-sunken py-0 px-[24px]">
+          <div className="bg-surface border border-line rounded-lg py-[16px] px-[20px] mb-[16px]">
+            <div className="flex justify-between items-center mb-[12px]">
+              <div className="text-[10px] font-semibold text-ink-muted tracking-[0.15em]">
                 AGENDA VANDAAG
               </div>
-              <div style={{ fontSize: 11, color: "#94a3b8" }}>
+              <div className="text-[11px] text-ink-muted">
                 {new Date().toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short" })}
               </div>
             </div>
             {viewings.length > 0 ? (
               viewings.map((v, i) => (
-                <div key={v.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 0", borderBottom: i < viewings.length - 1 ? "1px solid #f8fafc" : "none" }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a", width: 44, flexShrink: 0 }}>
+                <div key={v.id} className="flex items-center gap-[12px] py-[8px] px-0" style={{ borderBottom: i < viewings.length - 1 ? "1px solid var(--line)" : "none" }}>
+                  <div className="text-[13px] font-bold text-ink w-[44px] shrink-0">
                     {new Date(v.scheduled_at).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })}
                   </div>
-                  <div style={{ width: 8, height: 8, borderRadius: "50%", flexShrink: 0, background: v.status === "bevestigd" ? "#16a34a" : "#f97316" }} />
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, color: "#0f172a" }}>{v.deals?.address || "Onbekend adres"}</div>
-                    <div style={{ fontSize: 11, color: "#94a3b8" }}>{v.status}</div>
+                  <div className="w-[8px] h-[8px] rounded-full shrink-0" style={{ background: v.status === "bevestigd" ? "var(--done)" : "var(--deadline)" }} />
+                  <div className="flex-1">
+                    <div className="text-[13px] text-ink">{v.deals?.address || "Onbekend adres"}</div>
+                    <div className="text-[11px] text-ink-muted">{v.status}</div>
                   </div>
                   <button
                     onClick={() => router.push(`/dashboard/${v.deal_id}`)}
-                    style={{ fontSize: 11, color: "#0284c7", background: "transparent", border: "none", cursor: "pointer" }}
+                    className="text-[11px] text-petrol bg-transparent border-0 cursor-pointer"
                   >
                     Openen →
                   </button>
                 </div>
               ))
             ) : (
-              <div style={{ fontSize: 13, color: "#94a3b8", textAlign: "center", padding: "12px 0" }}>
-                Geen afspraken vandaag 🎉
-              </div>
+              <div className="text-[13px] text-ink-muted text-center py-[12px] px-0">
+                Geen afspraken vandaag               </div>
             )}
           </div>
         </div>
@@ -704,46 +682,46 @@ export default function PipelinePage({ deals }: Props) {
           const overdrachtCourtage = overdrachtDeals.reduce((sum, d) => sum + ((d.agreed_price || 0) * courtage_pct), 0);
           const activeDeals = deals.filter((d) => d.stage?.toLowerCase() !== "gesloten");
           return (
-            <div style={{ background: "#f8fafc", padding: "0 24px" }}>
-              <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: 12, padding: "16px 20px", marginBottom: 16 }}>
-                <div style={{ fontSize: 10, fontWeight: 600, color: "#94a3b8", letterSpacing: "0.15em", marginBottom: 14 }}>
+            <div className="bg-surface-sunken py-0 px-[24px]">
+              <div className="bg-surface border border-line rounded-lg py-[16px] px-[20px] mb-[16px]">
+                <div className="text-[10px] font-semibold text-ink-muted tracking-[0.15em] mb-[14px]">
                   FINANCIEEL OVERZICHT
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10, marginBottom: 16 }}>
+                <div className="grid grid-cols-[repeat(3,1fr)] gap-[10px] mb-[16px]">
                   {[
-                    { label: "OVERDRACHTEN", value: overdrachtDeals.length.toString(), sub: "€ " + overdrachtCourtage.toLocaleString("nl-NL", { maximumFractionDigits: 0 }) + " verwacht", bg: "#f0fdf4", border: "#bbf7d0", color: "#16a34a" },
-                    { label: "OPENSTAANDE FACTUREN", value: "€ 0", sub: "Gesynchroniseerd via WeFact", bg: "#fef9c3", border: "#fde047", color: "#854d0e" },
-                    { label: "VERWACHT DEZE MAAND", value: "€ " + totalCourtage.toLocaleString("nl-NL", { maximumFractionDigits: 0 }), sub: activeDeals.length + " actieve deals", bg: "#f0f9ff", border: "#bae6fd", color: "#0284c7" },
+                    { label: "OVERDRACHTEN", value: overdrachtDeals.length.toString(), sub: "€ " + overdrachtCourtage.toLocaleString("nl-NL", { maximumFractionDigits: 0 }) + " verwacht", bg: "var(--done-tint)", border: "var(--line)", color: "var(--done)" },
+                    { label: "OPENSTAANDE FACTUREN", value: "€ 0", sub: "Gesynchroniseerd via WeFact", bg: "var(--deadline-tint)", border: "var(--deadline)", color: "var(--deadline)" },
+                    { label: "VERWACHT DEZE MAAND", value: "€ " + totalCourtage.toLocaleString("nl-NL", { maximumFractionDigits: 0 }), sub: activeDeals.length + " actieve deals", bg: "var(--petrol-tint)", border: "var(--line)", color: "var(--petrol)" },
                   ].map((card, i) => (
-                    <div key={i} style={{ background: card.bg, border: `1px solid ${card.border}`, borderRadius: 10, padding: 14 }}>
-                      <div style={{ fontSize: 9, color: card.color, fontWeight: 600, letterSpacing: "0.08em", marginBottom: 6, textTransform: "uppercase" }}>{card.label}</div>
-                      <div style={{ fontSize: 22, fontWeight: 700, color: card.color, marginBottom: 2 }}>{card.value}</div>
-                      <div style={{ fontSize: 11, color: "#94a3b8" }}>{card.sub}</div>
+                    <div key={i} className="rounded-lg p-[14px]" style={{ background: card.bg, border: `1px solid ${card.border}` }}>
+                      <div className="text-[9px] font-semibold tracking-[0.08em] mb-[6px] uppercase" style={{ color: card.color }}>{card.label}</div>
+                      <div className="text-[22px] font-bold mb-[2px]" style={{ color: card.color }}>{card.value}</div>
+                      <div className="text-[11px] text-ink-muted">{card.sub}</div>
                     </div>
                   ))}
                 </div>
                 {overdrachtDeals.length > 0 && (
                   <div>
-                    <div style={{ fontSize: 10, color: "#94a3b8", letterSpacing: "0.1em", marginBottom: 8, textTransform: "uppercase" }}>
+                    <div className="text-[10px] text-ink-muted tracking-[0.1em] mb-[8px] uppercase">
                       AANKOMENDE OVERDRACHTEN
                     </div>
                     {overdrachtDeals.map((d, i) => {
                       const days = d.transfer_date ? Math.ceil((new Date(d.transfer_date).getTime() - Date.now()) / 86400000) : null;
                       const courtage = (d.agreed_price || 0) * courtage_pct;
                       return (
-                        <div key={d.id} onClick={() => router.push(`/dashboard/${d.id}`)} style={{ display: "flex", justifyContent: "space-between", padding: "8px 6px", fontSize: 12, borderBottom: i < overdrachtDeals.length - 1 ? "1px solid #f8fafc" : "none", alignItems: "center", cursor: "pointer", borderRadius: 6, transition: "background 0.1s" }} onMouseEnter={(e) => { e.currentTarget.style.background = "#f0fdf4"; }} onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
+                        <div key={d.id} onClick={() => router.push(`/dashboard/${d.id}`)} className="flex justify-between py-[8px] px-[6px] text-[12px] items-center cursor-pointer rounded-md transition-colors" style={{ borderBottom: i < overdrachtDeals.length - 1 ? "1px solid var(--line)" : "none" }} onMouseEnter={(e) => { e.currentTarget.style.background = "var(--done-tint)"; }} onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
                           <div>
-                            <span style={{ color: "#0f172a", fontWeight: 500 }}>{d.address}</span>
+                            <span className="text-ink font-medium">{d.address}</span>
                             {d.transfer_date && (
-                              <span style={{ color: "#94a3b8", marginLeft: 8 }}>
+                              <span className="text-ink-muted ml-[8px]">
                                 {new Date(d.transfer_date).toLocaleDateString("nl-NL")}
                               </span>
                             )}
                           </div>
-                          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                            <span style={{ color: "#16a34a", fontWeight: 600 }}>{"€ " + courtage.toLocaleString("nl-NL", { maximumFractionDigits: 0 })}</span>
+                          <div className="flex gap-[12px] items-center">
+                            <span className="text-done font-semibold">{"€ " + courtage.toLocaleString("nl-NL", { maximumFractionDigits: 0 })}</span>
                             {days !== null && (
-                              <span style={{ fontSize: 11, fontWeight: 600, color: days <= 7 ? "#ef4444" : days <= 14 ? "#f97316" : "#94a3b8" }}>
+                              <span className="text-[11px] font-semibold" style={{ color: days <= 7 ? "var(--risk)" : days <= 14 ? "var(--deadline)" : "var(--ink-muted)" }}>
                                 over {days}d
                               </span>
                             )}
@@ -759,42 +737,42 @@ export default function PipelinePage({ deals }: Props) {
         })()}
 
         {/* Filter pills — sticky within scroll container */}
-        <div style={{ position: "sticky", top: 0, zIndex: 10, padding: "12px 16px", background: "#fff", borderBottom: "1px solid #e8ecf0", display: "flex", gap: "6px", overflowX: "auto" }}>
+        <div className="sticky top-0 z-[10] py-[12px] px-[16px] bg-surface border-b border-line flex gap-[6px] overflow-x-auto">
           {[{ id: "alle", label: "Alle", count: deals.length }, ...STAGES.map((s) => ({ id: s.id, label: s.label, count: deals.filter((d) => d.stage === s.id).length }))].map((f) => {
             const active = activeFilter === f.id;
             return (
               <button
                 key={f.id}
                 onClick={() => setActiveFilter(f.id as DealStage | "alle")}
-                style={{ display: "inline-flex", alignItems: "center", gap: "5px", padding: "5px 10px", borderRadius: "20px", fontSize: "12px", fontWeight: active ? "600" : "400", color: active ? "#0284c7" : "#64748b", background: active ? "#f0f9ff" : "#f8fafc", border: active ? "1px solid #0284c7" : "1px solid #e8ecf0", cursor: "pointer", whiteSpace: "nowrap", transition: "all 0.1s" }}
+                className="inline-flex items-center gap-[5px] py-[5px] px-[10px] rounded-lg text-[12px] cursor-pointer whitespace-nowrap transition-colors" style={{ fontWeight: active ? "600" : "400", color: active ? "var(--petrol)" : "var(--ink-muted)", background: active ? "var(--petrol-tint)" : "var(--surface-sunken)", border: active ? "1px solid var(--petrol)" : "1px solid var(--line)" }}
               >
                 {f.label}
-                <span style={{ fontSize: "11px", color: active ? "#0284c7" : "#94a3b8" }}>{f.count}</span>
+                <span className="text-[11px]" style={{ color: active ? "var(--petrol)" : "var(--ink-muted)" }}>{f.count}</span>
               </button>
             );
           })}
         </div>
 
         {/* Deal list */}
-        <div style={{ padding: "12px 16px" }}>
+        <div className="py-[12px] px-[16px]">
           {filtered.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "60px 24px" }}>
+            <div className="text-center py-[60px] px-[24px]">
               {search ? (
                 <>
-                  <p style={{ fontSize: "14px", color: "#94a3b8", marginBottom: "16px" }}>
+                  <p className="text-[14px] text-ink-muted mb-[16px]">
                     Geen deals gevonden voor &lsquo;{search}&rsquo;
                   </p>
                   <button
                     onClick={() => setSearch("")}
-                    style={{ background: "#f8fafc", border: "1px solid #e8ecf0", color: "#64748b", borderRadius: "8px", padding: "8px 14px", fontSize: "13px", fontWeight: "600", cursor: "pointer" }}
+                    className="bg-surface-sunken border border-line text-ink-muted rounded-lg py-[8px] px-[14px] text-[13px] font-semibold cursor-pointer"
                   >
                     ✕ Zoekopdracht wissen
                   </button>
                 </>
               ) : (
                 <>
-                  <p style={{ fontSize: "14px", color: "#94a3b8", marginBottom: "16px" }}>Nog geen deals — maak je eerste deal aan</p>
-                  <Link href="/dashboard/new-deal" style={{ background: "#0284c7", color: "#fff", borderRadius: "8px", padding: "8px 14px", fontSize: "13px", fontWeight: "600", textDecoration: "none" }}>
+                  <p className="text-[14px] text-ink-muted mb-[16px]">Nog geen deals — maak je eerste deal aan</p>
+                  <Link href="/dashboard/new-deal" style={{ background: "var(--petrol)", color: "var(--on-petrol)", borderRadius: "8px", padding: "8px 14px", fontSize: "13px", fontWeight: "600", textDecoration: "none" }}>
                     + Nieuwe deal aanmaken
                   </Link>
                 </>
@@ -811,31 +789,31 @@ export default function PipelinePage({ deals }: Props) {
           )}
 
           {/* Match alerts */}
-          <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: 12, padding: "16px 20px", marginBottom: 16, marginTop: 16 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-              <div style={{ fontSize: 10, fontWeight: 600, color: "#94a3b8", letterSpacing: "0.15em" }}>MATCH ALERTS</div>
-              <div style={{ fontSize: 11, background: "#f5f3ff", color: "#7c3aed", border: "1px solid #ddd6fe", borderRadius: 20, padding: "2px 10px" }}>
+          <div className="bg-surface border border-line rounded-lg py-[16px] px-[20px] mb-[16px] mt-[16px]">
+            <div className="flex justify-between items-center mb-[14px]">
+              <div className="text-[10px] font-semibold text-ink-muted tracking-[0.15em]">MATCH ALERTS</div>
+              <div className="text-[11px] bg-petrol-tint text-petrol border border-line rounded-lg py-[2px] px-[10px]">
                 {matches.length} matches
               </div>
             </div>
             {matches.length > 0 ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <div className="flex flex-col gap-[8px]">
                 {matches.map((m, i) => (
-                  <div key={i} style={{ background: "#f5f3ff", border: "1px solid #ddd6fe", borderRadius: 8, padding: "12px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                  <div key={i} className="bg-petrol-tint border border-line rounded-lg py-[12px] px-[14px] flex justify-between items-center gap-[12px]">
                     <div>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a", marginBottom: 2 }}>{m.searcher.name}</div>
-                      <div style={{ fontSize: 11, color: "#94a3b8" }}>{"zoekt " + m.searcher.type + " tot € " + m.searcher.budget.toLocaleString("nl-NL")}</div>
+                      <div className="text-[13px] font-semibold text-ink mb-[2px]">{m.searcher.name}</div>
+                      <div className="text-[11px] text-ink-muted">{"zoekt " + m.searcher.type + " tot € " + m.searcher.budget.toLocaleString("nl-NL")}</div>
                     </div>
-                    <div style={{ textAlign: "right" }}>
-                      <div style={{ fontSize: 12, fontWeight: 600, color: "#7c3aed", marginBottom: 6 }}>{m.deal.address}</div>
+                    <div className="text-right">
+                      <div className="text-[12px] font-semibold text-petrol mb-[6px]">{m.deal.address}</div>
                       <button
                         onClick={() => {
                           const msg = encodeURIComponent(
-                            `Goedemorgen ${m.searcher.name.split(" ")[0]}! 👋\n\nIk heb een woning die perfect bij jou past:\n\n📍 ${m.deal.address}${m.deal.city ? `, ${m.deal.city}` : ""}\n💶 ${m.deal.agreed_price ? "€ " + m.deal.agreed_price.toLocaleString("nl-NL") : "Prijs op aanvraag"}\n🏠 ${m.deal.property_type ?? ""}\n\nHeb je interesse in een bezichtiging?`
+                            `Goedemorgen ${m.searcher.name.split(" ")[0]}! \n\nIk heb een woning die perfect bij jou past:\n\n${m.deal.address}${m.deal.city ? `, ${m.deal.city}` : ""}\n${m.deal.agreed_price ? "€ " + m.deal.agreed_price.toLocaleString("nl-NL") : "Prijs op aanvraag"}\n${m.deal.property_type ?? ""}\n\nHeb je interesse in een bezichtiging?`
                           );
                           window.open(`https://wa.me/?text=${msg}`, "_blank");
                         }}
-                        style={{ fontSize: 11, fontWeight: 600, color: "#7c3aed", background: "#fff", border: "1px solid #ddd6fe", borderRadius: 6, padding: "4px 10px", cursor: "pointer" }}
+                        className="text-[11px] font-semibold text-petrol bg-surface border border-line rounded-md py-[4px] px-[10px] cursor-pointer"
                       >
                         WhatsApp sturen
                       </button>
@@ -844,11 +822,11 @@ export default function PipelinePage({ deals }: Props) {
                 ))}
               </div>
             ) : (
-              <div style={{ fontSize: 13, color: "#94a3b8", textAlign: "center", padding: "16px 0" }}>
+              <div className="text-[13px] text-ink-muted text-center py-[16px] px-0">
                 Geen matches op dit moment
               </div>
             )}
-            <div style={{ fontSize: 10, color: "#94a3b8", fontStyle: "italic", marginTop: 12 }}>
+            <div className="text-[10px] text-ink-muted italic mt-[12px]">
               Zoekopdrachten worden gesynchroniseerd via Realworks koppeling
             </div>
           </div>

@@ -116,18 +116,18 @@ export default function Sidebar({ userEmail, agentName, isDemo = false }: { user
   const initials = displayName.charAt(0).toUpperCase();
 
   return (
-    <aside style={{ width: "220px", minWidth: "220px", background: "#0f172a", borderRight: "1px solid rgba(255,255,255,0.06)", display: "flex", flexDirection: "column", height: "100vh", position: "sticky", top: 0 }}>
+    <aside className="w-[220px] min-w-[220px] bg-ink border-r border-[rgba(255,255,255,0.06)] flex flex-col h-[100vh] sticky top-0">
 
       {/* Logo */}
-      <div style={{ height: 56, borderBottom: "1px solid rgba(255,255,255,0.06)", display: "flex", alignItems: "center", padding: "0 16px", flexShrink: 0 }}>
+      <div className="h-[56px] border-b border-[rgba(255,255,255,0.06)] flex items-center py-0 px-[16px] shrink-0">
         <Link href="/" style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none" }}>
           <Image src="/logo.png" alt="Transactly" width={28} height={28} style={{ objectFit: "contain" }} />
-          <span style={{ fontSize: 15, fontWeight: 700, color: "#ffffff", letterSpacing: "-0.3px" }}>Transactly</span>
+          <span className="text-[15px] font-bold text-on-petrol tracking-[-0.3px]">Transactly</span>
         </Link>
       </div>
 
       {/* Nav */}
-      <nav style={{ flex: 1, padding: "12px 8px", display: "flex", flexDirection: "column", gap: 2, overflowY: "auto" }}>
+      <nav className="flex-1 py-[12px] px-[8px] flex flex-col gap-[2px] overflow-y-auto">
         {NAV_ITEMS.filter((item) => !(isDemo && isBlockedForDemo(item.href))).map((item) => {
           const active = isActive(pathname, item);
           const hovered = hoveredId === item.id;
@@ -147,7 +147,7 @@ export default function Sidebar({ userEmail, agentName, isDemo = false }: { user
                 borderRadius: 8,
                 fontSize: 13,
                 fontWeight: active ? 600 : 500,
-                color: active ? "#ffffff" : hovered ? "#e2e8f0" : "#94a3b8",
+                color: active ? "var(--on-petrol)" : hovered ? "var(--ink-muted)" : "var(--ink-muted)",
                 background: active ? "rgba(255,255,255,0.08)" : hovered ? "rgba(255,255,255,0.05)" : "transparent",
                 textDecoration: "none",
                 position: "relative",
@@ -156,16 +156,7 @@ export default function Sidebar({ userEmail, agentName, isDemo = false }: { user
               }}
             >
               {active && (
-                <span style={{
-                  position: "absolute",
-                  left: 0,
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  width: 3,
-                  height: 20,
-                  background: "#0284c7",
-                  borderRadius: "0 3px 3px 0",
-                }} />
+                <span className="absolute left-0 top-[50%] [transform:translateY(-50%)] w-[3px] h-[20px] bg-petrol rounded-none" />
               )}
               <svg
                 width="18"
@@ -176,29 +167,13 @@ export default function Sidebar({ userEmail, agentName, isDemo = false }: { user
                 strokeWidth="1.8"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                style={{ flexShrink: 0 }}
+                className="shrink-0"
               >
                 <path d={item.icon} />
               </svg>
               {item.label}
               {showBadge && (
-                <span style={{
-                  position: "absolute",
-                  top: 6,
-                  right: 6,
-                  minWidth: 18,
-                  height: 18,
-                  borderRadius: "50%",
-                  background: "#ef4444",
-                  color: "#fff",
-                  fontSize: 10,
-                  fontWeight: 700,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  padding: "0 4px",
-                  border: "2px solid #0f172a",
-                }}>
+                <span className="absolute top-[6px] right-[6px] min-w-[18px] h-[18px] rounded-full bg-risk text-on-petrol text-[10px] font-bold flex items-center justify-center py-0 px-[4px] border-2 border-line-strong">
                   {pendingCount > 9 ? "9+" : pendingCount}
                 </span>
               )}
@@ -208,22 +183,22 @@ export default function Sidebar({ userEmail, agentName, isDemo = false }: { user
       </nav>
 
       {/* Bottom user card */}
-      <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", padding: "12px 8px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", borderRadius: 8, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }}>
-          <div style={{ width: 30, height: 30, borderRadius: "50%", background: "#0284c7", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 700, fontSize: 12, flexShrink: 0 }}>
+      <div className="border-t border-[rgba(255,255,255,0.06)] py-[12px] px-[8px]">
+        <div className="flex items-center gap-[10px] py-[8px] px-[10px] rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.08)]">
+          <div className="w-[30px] h-[30px] rounded-full bg-petrol flex items-center justify-center text-on-petrol font-bold text-[12px] shrink-0">
             {initials}
           </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}>
-              <div style={{ fontSize: 12, fontWeight: 600, color: "#e2e8f0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-[6px] mb-[2px]">
+              <div className="text-[12px] font-semibold text-ink-muted whitespace-nowrap overflow-hidden text-ellipsis">
                 {displayName}
               </div>
-              <span style={{ fontSize: 10, color: "rgba(255,255,255,0.6)", background: "rgba(255,255,255,0.1)", borderRadius: 20, padding: "1px 8px", flexShrink: 0, whiteSpace: "nowrap" }}>
+              <span className="text-[10px] text-[rgba(255,255,255,0.6)] bg-[rgba(255,255,255,0.1)] rounded-lg py-[1px] px-[8px] shrink-0 whitespace-nowrap">
                 {role}
               </span>
             </div>
             {agentName && (
-              <div style={{ fontSize: 11, color: "rgba(255,255,255,0.3)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              <div className="text-[11px] text-[rgba(255,255,255,0.3)] whitespace-nowrap overflow-hidden text-ellipsis">
                 {userEmail}
               </div>
             )}
@@ -233,7 +208,7 @@ export default function Sidebar({ userEmail, agentName, isDemo = false }: { user
             title="Uitloggen"
             onMouseEnter={() => setLogoutHovered(true)}
             onMouseLeave={() => setLogoutHovered(false)}
-            style={{ background: "none", border: "none", cursor: "pointer", color: logoutHovered ? "rgba(255,255,255,0.7)" : "rgba(255,255,255,0.3)", display: "flex", padding: "2px", transition: "color 0.15s" }}
+            className="bg-transparent border-0 cursor-pointer flex p-[2px] transition-colors" style={{ color: logoutHovered ? "rgba(255,255,255,0.7)" : "rgba(255,255,255,0.3)" }}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16,17 21,12 16,7" /><line x1="21" y1="12" x2="9" y2="12" />

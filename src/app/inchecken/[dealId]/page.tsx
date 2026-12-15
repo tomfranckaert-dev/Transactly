@@ -10,14 +10,14 @@ const supabase = createClient(
 );
 
 const inp: React.CSSProperties = {
-  width: "100%", boxSizing: "border-box", border: "1px solid #e8ecf0",
-  borderRadius: 10, padding: "12px 14px", fontSize: 15, color: "#0f172a",
-  outline: "none", fontFamily: "DM Sans, Helvetica Neue, sans-serif",
-  background: "#fff", marginTop: 6,
+  width: "100%", boxSizing: "border-box", border: "1px solid var(--line)",
+  borderRadius: 10, padding: "12px 14px", fontSize: 15, color: "var(--ink)",
+  outline: "none", fontFamily: "inherit",
+  background: "var(--surface)", marginTop: 6,
 };
 
 const lbl: React.CSSProperties = {
-  display: "block", fontSize: 12, fontWeight: 600, color: "#64748b",
+  display: "block", fontSize: 12, fontWeight: 600, color: "var(--ink-muted)",
   textTransform: "uppercase", letterSpacing: "0.4px",
 };
 
@@ -61,36 +61,36 @@ export default function IncheckenPage() {
 
   if (submitted) {
     return (
-      <div style={{ minHeight: "100vh", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
-        <div style={{ textAlign: "center", maxWidth: 400 }}>
-          <div style={{ width: 72, height: 72, borderRadius: "50%", background: "#0284c7", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px" }}>
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20,6 9,17 4,12" /></svg>
+      <div className="min-h-[100vh] bg-surface flex items-center justify-center p-[24px]">
+        <div className="text-center max-w-[400px]">
+          <div className="w-[72px] h-[72px] rounded-full bg-petrol flex items-center justify-center mt-0 mx-auto mb-[20px]">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--on-petrol)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20,6 9,17 4,12" /></svg>
           </div>
-          <div style={{ fontSize: 24, fontWeight: 700, color: "#0f172a", marginBottom: 8 }}>Bedankt voor je bezoek!</div>
-          <div style={{ fontSize: 15, color: "#64748b", marginBottom: 6 }}>{address}</div>
-          <div style={{ fontSize: 13, color: "#94a3b8" }}>De makelaar neemt binnenkort contact op.</div>
+          <div className="text-[24px] font-bold text-ink mb-[8px]">Bedankt voor je bezoek!</div>
+          <div className="text-[15px] text-ink-muted mb-[6px]">{address}</div>
+          <div className="text-[13px] text-ink-muted">De makelaar neemt binnenkort contact op.</div>
         </div>
       </div>
     );
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f8fafc", display: "flex", justifyContent: "center", padding: "32px 16px" }}>
-      <div style={{ width: "100%", maxWidth: 480 }}>
+    <div className="min-h-[100vh] bg-surface-sunken flex justify-center py-[32px] px-[16px]">
+      <div className="w-full max-w-[480px]">
         {/* Logo */}
-        <div style={{ textAlign: "center", marginBottom: 24 }}>
-          <img src="/logo.png" width={48} height={48} alt="Logo" style={{ borderRadius: 10 }} onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
+        <div className="text-center mb-[24px]">
+          <img src="/logo.png" width={48} height={48} alt="Logo" className="rounded-lg" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
         </div>
 
-        <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: 16, padding: "28px 24px", boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }}>
-          <h1 style={{ fontSize: 22, fontWeight: 700, color: "#0f172a", margin: "0 0 6px", textAlign: "center", fontFamily: "DM Sans, Helvetica Neue, sans-serif" }}>
+        <div className="bg-surface border border-line rounded-lg py-[28px] px-[24px]">
+          <h1 className="text-[22px] font-bold text-ink mt-0 mx-0 mb-[6px] text-center">
             {address ? `Welkom bij ${address}` : "Welkom!"}
           </h1>
-          <p style={{ fontSize: 13, color: "#64748b", textAlign: "center", margin: "0 0 24px", fontFamily: "DM Sans, Helvetica Neue, sans-serif" }}>
+          <p className="text-[13px] text-ink-muted text-center mt-0 mx-0 mb-[24px]">
             Vul je gegevens in om in te checken
           </p>
 
-          <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-[16px]">
             <div>
               <label style={lbl}>Naam *</label>
               <input required value={form.name} onChange={e => setForm({...form, name: e.target.value})} placeholder="Voor- en achternaam" style={inp} />
@@ -118,13 +118,13 @@ export default function IncheckenPage() {
                 <option value="niet_geinteresseerd">Niet geïnteresseerd</option>
               </select>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: "#374151", cursor: "pointer", fontFamily: "DM Sans, Helvetica Neue, sans-serif" }}>
-                <input type="checkbox" checked={form.has_agent} onChange={e => setForm({...form, has_agent: e.target.checked})} style={{ width: 16, height: 16 }} />
+            <div className="flex flex-col gap-[12px]">
+              <label className="flex items-center gap-[10px] text-[14px] text-ink cursor-pointer">
+                <input type="checkbox" checked={form.has_agent} onChange={e => setForm({...form, has_agent: e.target.checked})} className="w-[16px] h-[16px]" />
                 Ik heb al een aankoopmakelaar
               </label>
-              <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: "#374151", cursor: "pointer", fontFamily: "DM Sans, Helvetica Neue, sans-serif" }}>
-                <input type="checkbox" checked={form.has_mortgage} onChange={e => setForm({...form, has_mortgage: e.target.checked})} style={{ width: 16, height: 16 }} />
+              <label className="flex items-center gap-[10px] text-[14px] text-ink cursor-pointer">
+                <input type="checkbox" checked={form.has_mortgage} onChange={e => setForm({...form, has_mortgage: e.target.checked})} className="w-[16px] h-[16px]" />
                 Mijn hypotheek is al geregeld
               </label>
             </div>
@@ -132,21 +132,14 @@ export default function IncheckenPage() {
             <button
               type="submit"
               disabled={submitting || !form.name.trim()}
-              style={{
-                background: "#0284c7", color: "#fff", border: "none",
-                borderRadius: 10, padding: "14px", fontSize: 15, fontWeight: 700,
-                cursor: submitting || !form.name.trim() ? "default" : "pointer",
-                opacity: submitting || !form.name.trim() ? 0.6 : 1,
-                fontFamily: "DM Sans, Helvetica Neue, sans-serif",
-                marginTop: 4,
-              }}
+              className="bg-petrol text-on-petrol border-0 rounded-lg p-[14px] text-[15px] font-bold mt-[4px]" style={{ cursor: submitting || !form.name.trim() ? "default" : "pointer", opacity: submitting || !form.name.trim() ? 0.6 : 1 }}
             >
               {submitting ? "Inchecken..." : "Inchecken"}
             </button>
           </form>
         </div>
 
-        <p style={{ fontSize: 11, color: "#94a3b8", textAlign: "center", marginTop: 16, fontFamily: "DM Sans, Helvetica Neue, sans-serif" }}>
+        <p className="text-[11px] text-ink-muted text-center mt-[16px]">
           Je gegevens worden alleen gebruikt door de makelaar
         </p>
       </div>

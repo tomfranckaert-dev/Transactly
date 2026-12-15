@@ -15,25 +15,14 @@ function InzichtenTabs() {
   const pathname = usePathname();
   const router = useRouter();
   return (
-    <div style={{ display: "flex", borderBottom: "1px solid #e8ecf0", background: "#fff", padding: "0 24px", flexShrink: 0 }}>
+    <div className="flex border-b border-line bg-surface py-0 px-[24px] shrink-0">
       {INZICHTEN_TABS.map((tab) => {
         const active = pathname === tab.href || pathname.startsWith(tab.href + "/");
         return (
           <button
             key={tab.id}
             onClick={() => router.push(tab.href)}
-            style={{
-              fontSize: 13,
-              fontWeight: active ? 600 : 400,
-              color: active ? "#0284c7" : "#64748b",
-              padding: "10px 16px",
-              border: "none",
-              borderBottom: `2px solid ${active ? "#0284c7" : "transparent"}`,
-              background: "transparent",
-              cursor: "pointer",
-              transition: "all 0.15s",
-              marginBottom: -1,
-            }}
+            className="text-[13px] py-[10px] px-[16px] border-0 bg-transparent cursor-pointer transition-colors mb-[-1px]" style={{ fontWeight: active ? 600 : 400, color: active ? "var(--petrol)" : "var(--ink-muted)", borderBottom: `2px solid ${active ? "var(--petrol)" : "transparent"}` }}
           >
             {tab.label}
           </button>
@@ -44,14 +33,14 @@ function InzichtenTabs() {
 }
 
 const STAGES: { id: DealStage; label: string; color: string }[] = [
-  { id: "lead",         label: "Lead",         color: "#94a3b8" },
-  { id: "bezichtiging", label: "Bezichtiging", color: "#eab308" },
-  { id: "bod",          label: "Bod",          color: "#3b82f6" },
-  { id: "koopakte",     label: "Koopakte",     color: "#8b5cf6" },
-  { id: "voorwaarden",  label: "Voorwaarden",  color: "#ef4444" },
-  { id: "financiering", label: "Financiering", color: "#f97316" },
-  { id: "overdracht",   label: "Overdracht",   color: "#22c55e" },
-  { id: "gesloten",     label: "Gesloten",     color: "#0284c7" },
+  { id: "lead",         label: "Lead",         color: "var(--ink-muted)" },
+  { id: "bezichtiging", label: "Bezichtiging", color: "var(--deadline)" },
+  { id: "bod",          label: "Bod",          color: "var(--petrol)" },
+  { id: "koopakte",     label: "Koopakte",     color: "var(--petrol)" },
+  { id: "voorwaarden",  label: "Voorwaarden",  color: "var(--risk)" },
+  { id: "financiering", label: "Financiering", color: "var(--deadline)" },
+  { id: "overdracht",   label: "Overdracht",   color: "var(--done)" },
+  { id: "gesloten",     label: "Gesloten",     color: "var(--petrol)" },
 ];
 
 const COURTAGE = 0.015;
@@ -72,14 +61,14 @@ function fmt(v: number) {
 
 function KpiCard({ label, value, sub, color }: { label: string; value: string; sub: string; color: string }) {
   return (
-    <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: 12, padding: "18px 20px" }}>
-      <div style={{ fontSize: 10, fontWeight: 600, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: 6 }}>
+    <div className="bg-surface border border-line rounded-lg py-[18px] px-[20px]">
+      <div className="text-[10px] font-semibold text-ink-muted uppercase tracking-[0.6px] mb-[6px]">
         {label}
       </div>
-      <div style={{ fontSize: 22, fontWeight: 700, color, letterSpacing: "-0.5px", marginBottom: 4 }}>
+      <div className="text-[22px] font-bold tracking-[-0.5px] mb-[4px]" style={{ color }}>
         {value}
       </div>
-      <div style={{ fontSize: 11, color: "#94a3b8" }}>{sub}</div>
+      <div className="text-[11px] text-ink-muted">{sub}</div>
     </div>
   );
 }
@@ -176,13 +165,13 @@ export default function StatistiekenPage() {
 
   if (loading) {
     return (
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: "DM Sans, Helvetica Neue, sans-serif" }}>
-        <div style={{ height: 56, background: "#fff", display: "flex", alignItems: "center", padding: "0 24px", flexShrink: 0 }}>
-          <span style={{ fontSize: 20, fontWeight: 700, color: "#0f172a", letterSpacing: "-0.5px" }}>Inzichten</span>
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="h-[56px] bg-surface flex items-center py-0 px-[24px] shrink-0">
+          <span className="text-[20px] font-bold text-ink tracking-[-0.5px]">Inzichten</span>
         </div>
         <InzichtenTabs />
-        <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", background: "#f8fafc" }}>
-          <span style={{ fontSize: 13, color: "#94a3b8" }}>Laden…</span>
+        <div className="flex-1 flex items-center justify-center bg-surface-sunken">
+          <span className="text-[13px] text-ink-muted">Laden…</span>
         </div>
       </div>
     );
@@ -190,19 +179,19 @@ export default function StatistiekenPage() {
 
   if (deals.length === 0) {
     return (
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: "DM Sans, Helvetica Neue, sans-serif" }}>
-        <div style={{ height: 56, background: "#fff", display: "flex", alignItems: "center", padding: "0 24px", flexShrink: 0 }}>
-          <span style={{ fontSize: 20, fontWeight: 700, color: "#0f172a", letterSpacing: "-0.5px" }}>Inzichten</span>
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="h-[56px] bg-surface flex items-center py-0 px-[24px] shrink-0">
+          <span className="text-[20px] font-bold text-ink tracking-[-0.5px]">Inzichten</span>
         </div>
         <InzichtenTabs />
-        <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", background: "#f8fafc" }}>
-          <div style={{ textAlign: "center" }}>
-            <div style={{ fontSize: 40, marginBottom: 12 }}>📊</div>
-            <div style={{ fontSize: 16, fontWeight: 700, color: "#0f172a", marginBottom: 6 }}>Nog geen deals</div>
-            <div style={{ fontSize: 13, color: "#94a3b8", marginBottom: 20 }}>Maak je eerste deal aan om statistieken te zien</div>
+        <div className="flex-1 flex items-center justify-center bg-surface-sunken">
+          <div className="text-center">
+            <div className="text-[40px] mb-[12px]"></div>
+            <div className="text-[16px] font-bold text-ink mb-[6px]">Nog geen deals</div>
+            <div className="text-[13px] text-ink-muted mb-[20px]">Maak je eerste deal aan om statistieken te zien</div>
             <button
               onClick={() => router.push("/dashboard/new-deal")}
-              style={{ background: "#0284c7", color: "#fff", border: "none", borderRadius: 8, padding: "10px 20px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
+              className="bg-petrol text-on-petrol border-0 rounded-lg py-[10px] px-[20px] text-[13px] font-semibold cursor-pointer"
             >
               + Eerste deal aanmaken
             </button>
@@ -213,82 +202,75 @@ export default function StatistiekenPage() {
   }
 
   return (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: "DM Sans, Helvetica Neue, sans-serif" }}>
+    <div className="flex-1 flex flex-col overflow-hidden">
       {/* Top bar */}
-      <div style={{ height: 56, background: "#fff", borderBottom: "none", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 24px", flexShrink: 0 }}>
+      <div className="h-[56px] bg-surface border-b-0 flex items-center justify-between py-0 px-[24px] shrink-0">
         <div>
-          <span style={{ fontSize: 20, fontWeight: 700, color: "#0f172a", letterSpacing: "-0.5px" }}>Inzichten</span>
-          <span style={{ fontSize: 13, color: "#94a3b8", marginLeft: 12 }}>{deals.length} deals totaal</span>
+          <span className="text-[20px] font-bold text-ink tracking-[-0.5px]">Inzichten</span>
+          <span className="text-[13px] text-ink-muted ml-[12px]">{deals.length} deals totaal</span>
         </div>
       </div>
       <InzichtenTabs />
 
       {/* Scrollable content */}
-      <div style={{ flex: 1, overflowY: "auto", background: "#f8fafc", padding: "20px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
+      <div className="flex-1 overflow-y-auto bg-surface-sunken py-[20px] px-[24px] flex flex-col gap-[16px]">
 
         {/* Blok 1 — Productiviteit */}
         <div>
-          <div style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: 10 }}>
+          <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[10px]">
             Productiviteit
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
-            <KpiCard label="Deals aangemaakt" value={createdThisMonth.length.toString()} sub="deze maand" color="#0284c7" />
-            <KpiCard label="Deals gesloten"   value={closedThisMonth.length.toString()} sub="deze maand"  color="#16a34a" />
-            <KpiCard label="Conversieratio"   value={`${conversionRate}%`} sub="aangemaakt → gesloten" color="#7c3aed" />
-            <KpiCard label="Gem. doorlooptijd" value={avgDays > 0 ? `${avgDays} dagen` : "—"} sub="actieve deals" color="#f97316" />
+          <div className="grid grid-cols-[repeat(4,_1fr)] gap-[12px]">
+            <KpiCard label="Deals aangemaakt" value={createdThisMonth.length.toString()} sub="deze maand" color="var(--petrol)" />
+            <KpiCard label="Deals gesloten"   value={closedThisMonth.length.toString()} sub="deze maand"  color="var(--done)" />
+            <KpiCard label="Conversieratio"   value={`${conversionRate}%`} sub="aangemaakt → gesloten" color="var(--petrol)" />
+            <KpiCard label="Gem. doorlooptijd" value={avgDays > 0 ? `${avgDays} dagen` : "—"} sub="actieve deals" color="var(--deadline)" />
           </div>
         </div>
 
         {/* Blok 2 — Financieel */}
         <div>
-          <div style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: 10 }}>
+          <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[10px]">
             Financieel
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
-            <KpiCard label="Courtage dit jaar"      value={totalCourtage > 0 ? fmt(totalCourtage) : "—"} sub="excl. BTW" color="#16a34a" />
-            <KpiCard label="Gem. courtage per deal" value={avgCourtage > 0 ? fmt(avgCourtage) : "—"}     sub={`${closed.length} gesloten deals`} color="#0284c7" />
+          <div className="grid grid-cols-[repeat(4,_1fr)] gap-[12px]">
+            <KpiCard label="Courtage dit jaar"      value={totalCourtage > 0 ? fmt(totalCourtage) : "—"} sub="excl. BTW" color="var(--done)" />
+            <KpiCard label="Gem. courtage per deal" value={avgCourtage > 0 ? fmt(avgCourtage) : "—"}     sub={`${closed.length} gesloten deals`} color="var(--petrol)" />
             <KpiCard
               label="Hoogste deal"
               value={highestDeal?.agreed_price ? fmt(highestDeal.agreed_price) : "—"}
               sub={highestDeal?.address ?? highestDeal?.title ?? ""}
-              color="#7c3aed"
+              color="var(--petrol)"
             />
-            <KpiCard label="Pipeline verwacht" value={pipelineCourtage > 0 ? fmt(pipelineCourtage) : "—"} sub={`${active.length} actieve deals`} color="#f97316" />
+            <KpiCard label="Pipeline verwacht" value={pipelineCourtage > 0 ? fmt(pipelineCourtage) : "—"} sub={`${active.length} actieve deals`} color="var(--deadline)" />
           </div>
         </div>
 
         {/* Blok 3 — Pipeline gezondheid */}
-        <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: 12, padding: "20px 24px" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-            <div style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px" }}>
+        <div className="bg-surface border border-line rounded-lg py-[20px] px-[24px]">
+          <div className="flex justify-between items-center mb-[16px]">
+            <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px]">
               Pipeline gezondheid
             </div>
             {stuckDeals.length > 0 && (
-              <span style={{ fontSize: 11, fontWeight: 700, background: "#fee2e2", color: "#dc2626", borderRadius: 20, padding: "3px 10px" }}>
+              <span className="text-[11px] font-bold bg-risk-tint text-risk rounded-lg py-[3px] px-[10px]">
                 {stuckDeals.length} deal{stuckDeals.length === 1 ? "" : "s"} vastgelopen
               </span>
             )}
           </div>
 
           {/* Stage bars */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: stuckDeals.length > 0 ? 16 : 0 }}>
+          <div className="flex flex-col gap-[10px]" style={{ marginBottom: stuckDeals.length > 0 ? 16 : 0 }}>
             {stageCounts.map((s) => (
-              <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <span style={{ fontSize: 12, color: "#64748b", width: 100, flexShrink: 0 }}>{s.label}</span>
-                <div style={{ flex: 1, background: "#f1f5f9", borderRadius: 4, height: 20, overflow: "hidden" }}>
-                  <div style={{
-                    height: "100%",
-                    width: `${(s.count / maxCount) * 100}%`,
-                    background: s.color,
-                    borderRadius: 4,
-                    transition: "width 0.4s ease",
-                    minWidth: s.count > 0 ? 4 : 0,
-                  }} />
+              <div key={s.id} className="flex items-center gap-[12px]">
+                <span className="text-[12px] text-ink-muted w-[100px] shrink-0">{s.label}</span>
+                <div className="flex-1 bg-surface-sunken rounded-sm h-[20px] overflow-hidden">
+                  <div className="h-full rounded-sm transition-colors" style={{ width: `${(s.count / maxCount) * 100}%`, background: s.color, minWidth: s.count > 0 ? 4 : 0 }} />
                 </div>
-                <span style={{ fontSize: 12, fontWeight: 600, color: "#0f172a", width: 24, textAlign: "right", flexShrink: 0 }}>
+                <span className="text-[12px] font-semibold text-ink w-[24px] text-right shrink-0">
                   {s.count}
                 </span>
-                <span style={{ fontSize: 10, color: "#94a3b8", width: 72, flexShrink: 0 }}>
+                <span className="text-[10px] text-ink-muted w-[72px] shrink-0">
                   {s.count > 0 ? `gem. ${s.avgDays}d` : ""}
                 </span>
               </div>
@@ -297,25 +279,25 @@ export default function StatistiekenPage() {
 
           {/* Stuck deals banner */}
           {stuckDeals.length > 0 && (
-            <div style={{ background: "#fff7ed", border: "1px solid #fed7aa", borderRadius: 10, padding: "12px 16px" }}>
-              <div style={{ fontSize: 12, fontWeight: 600, color: "#ea580c", marginBottom: 10 }}>
-                ⚠️ {stuckDeals.length} deal{stuckDeals.length === 1 ? "" : "s"} {stuckDeals.length === 1 ? "staat" : "staan"} langer dan 21 dagen in dezelfde fase
+            <div className="bg-deadline-tint border border-line rounded-lg py-[12px] px-[16px]">
+              <div className="text-[12px] font-semibold text-deadline mb-[10px]">
+                {stuckDeals.length} deal{stuckDeals.length === 1 ? "" : "s"} {stuckDeals.length === 1 ? "staat" : "staan"} langer dan 21 dagen in dezelfde fase
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <div className="flex flex-col gap-[6px]">
                 {stuckDeals.map((d) => {
                   const days = Math.floor((Date.now() - new Date(d.created_at).getTime()) / 86400000);
                   return (
                     <div
                       key={d.id}
                       onClick={() => router.push(`/dashboard/${d.id}`)}
-                      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", background: "#fff", border: "1px solid #fed7aa", borderRadius: 8, cursor: "pointer" }}
+                      className="flex items-center justify-between py-[8px] px-[12px] bg-surface border border-line rounded-lg cursor-pointer"
                     >
-                      <span style={{ fontSize: 13, fontWeight: 500, color: "#0f172a" }}>
+                      <span className="text-[13px] font-medium text-ink">
                         {d.address ?? d.title ?? "Onbekend adres"}
                       </span>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <span style={{ fontSize: 11, color: "#94a3b8" }}>{d.stage}</span>
-                        <span style={{ fontSize: 11, fontWeight: 700, color: "#ea580c" }}>{days} dagen</span>
+                      <div className="flex items-center gap-[8px]">
+                        <span className="text-[11px] text-ink-muted">{d.stage}</span>
+                        <span className="text-[11px] font-bold text-deadline">{days} dagen</span>
                       </div>
                     </div>
                   );
@@ -327,14 +309,14 @@ export default function StatistiekenPage() {
 
         {/* Blok 4 — Activiteit */}
         <div>
-          <div style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: 10 }}>
+          <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[10px]">
             Activiteit
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
-            <KpiCard label="WhatsApp berichten" value={(messages.length).toString()} sub="totaal verstuurd" color="#16a34a" />
-            <KpiCard label="Bezichtigingen"     value={(viewings.length).toString()} sub="gelogd"           color="#0284c7" />
-            <KpiCard label="Gesprekken"         value={(calls.length).toString()}    sub="gelogd"           color="#7c3aed" />
-            <KpiCard label="Actieve deals"      value={active.length.toString()}     sub="in pipeline"      color="#f97316" />
+          <div className="grid grid-cols-[repeat(4,_1fr)] gap-[12px]">
+            <KpiCard label="WhatsApp berichten" value={(messages.length).toString()} sub="totaal verstuurd" color="var(--done)" />
+            <KpiCard label="Bezichtigingen"     value={(viewings.length).toString()} sub="gelogd"           color="var(--petrol)" />
+            <KpiCard label="Gesprekken"         value={(calls.length).toString()}    sub="gelogd"           color="var(--petrol)" />
+            <KpiCard label="Actieve deals"      value={active.length.toString()}     sub="in pipeline"      color="var(--deadline)" />
           </div>
         </div>
 

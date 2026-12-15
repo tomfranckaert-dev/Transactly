@@ -8,21 +8,21 @@ import { Deal } from "@/types/database";
 const supabase = createClient();
 
 const TEAM = [
-  { id: "1", name: "Marco de Boer",  initials: "MB", color: "#0284c7" },
-  { id: "2", name: "Lisa Vermeer",   initials: "LV", color: "#7c3aed" },
-  { id: "3", name: "Jeroen Smit",    initials: "JS", color: "#16a34a" },
-  { id: "4", name: "Sarah Bakker",   initials: "SB", color: "#f97316" },
-  { id: "5", name: "Thomas Klein",   initials: "TK", color: "#dc2626" },
+  { id: "1", name: "Marco de Boer",  initials: "MB", color: "var(--petrol)" },
+  { id: "2", name: "Lisa Vermeer",   initials: "LV", color: "var(--petrol)" },
+  { id: "3", name: "Jeroen Smit",    initials: "JS", color: "var(--done)" },
+  { id: "4", name: "Sarah Bakker",   initials: "SB", color: "var(--deadline)" },
+  { id: "5", name: "Thomas Klein",   initials: "TK", color: "var(--risk)" },
 ];
 
 const STAGES: { key: string; label: string; color: string }[] = [
-  { key: "lead",         label: "Lead",         color: "#94a3b8" },
-  { key: "bezichtiging", label: "Bezichtiging", color: "#f97316" },
-  { key: "bod",          label: "Bod",          color: "#eab308" },
-  { key: "koopakte",     label: "Koopakte",     color: "#0284c7" },
-  { key: "voorwaarden",  label: "Voorwaarden",  color: "#7c3aed" },
-  { key: "financiering", label: "Financiering", color: "#ec4899" },
-  { key: "overdracht",   label: "Overdracht",   color: "#059669" },
+  { key: "lead",         label: "Lead",         color: "var(--ink-muted)" },
+  { key: "bezichtiging", label: "Bezichtiging", color: "var(--deadline)" },
+  { key: "bod",          label: "Bod",          color: "var(--deadline)" },
+  { key: "koopakte",     label: "Koopakte",     color: "var(--petrol)" },
+  { key: "voorwaarden",  label: "Voorwaarden",  color: "var(--petrol)" },
+  { key: "financiering", label: "Financiering", color: "var(--petrol)" },
+  { key: "overdracht",   label: "Overdracht",   color: "var(--done)" },
 ];
 
 interface Viewing {
@@ -41,8 +41,8 @@ const fmtTime = (iso: string) =>
   new Date(iso).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
 
 const card: React.CSSProperties = {
-  background: "#fff",
-  border: "1px solid #e8ecf0",
+  background: "var(--surface)",
+  border: "1px solid var(--line)",
   borderRadius: 12,
   padding: 20,
   marginBottom: 16,
@@ -51,7 +51,7 @@ const card: React.CSSProperties = {
 const sectionLabel: React.CSSProperties = {
   fontSize: 11,
   fontWeight: 700,
-  color: "#64748b",
+  color: "var(--ink-muted)",
   textTransform: "uppercase",
   letterSpacing: "0.6px",
   marginBottom: 16,
@@ -62,18 +62,18 @@ const thStyle: React.CSSProperties = {
   textAlign: "left",
   fontSize: 11,
   fontWeight: 600,
-  color: "#94a3b8",
+  color: "var(--ink-muted)",
   textTransform: "uppercase",
   letterSpacing: "0.4px",
-  borderBottom: "1px solid #f1f5f9",
+  borderBottom: "1px solid var(--line)",
   whiteSpace: "nowrap",
 };
 
 const tdStyle: React.CSSProperties = {
   padding: "12px 14px",
   fontSize: 13,
-  color: "#374151",
-  borderBottom: "1px solid #f8fafc",
+  color: "var(--ink)",
+  borderBottom: "1px solid var(--line)",
   verticalAlign: "middle",
 };
 
@@ -112,19 +112,19 @@ export default function DirecteurPage() {
   const maxDeals      = Math.max(...memberDeals.map(m => m.length), 1);
 
   if (loading) return (
-    <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", background: "#f8fafc" }}>
-      <span style={{ color: "#94a3b8", fontSize: 14 }}>Laden…</span>
+    <div className="flex-1 flex items-center justify-center bg-surface-sunken">
+      <span className="text-ink-muted text-[14px]">Laden…</span>
     </div>
   );
 
   return (
-    <div style={{ flex: 1, overflowY: "auto", background: "#f8fafc", fontFamily: "DM Sans, Helvetica Neue, sans-serif" }}>
-      <div style={{ padding: "28px 32px", maxWidth: 1280, margin: "0 auto" }}>
+    <div className="flex-1 overflow-y-auto bg-surface-sunken">
+      <div className="py-[28px] px-[32px] max-w-[1280px] my-0 mx-auto">
 
         {/* ── Header ── */}
-        <div style={{ marginBottom: 24 }}>
-          <h1 style={{ fontSize: 24, fontWeight: 700, color: "#0f172a", margin: 0 }}>Kantoor Dashboard 🏢</h1>
-          <p style={{ fontSize: 13, color: "#94a3b8", margin: "4px 0 0" }}>
+        <div className="mb-[24px]">
+          <h1 className="text-[24px] font-bold text-ink m-0">Kantoor Dashboard </h1>
+          <p className="text-[13px] text-ink-muted mt-[4px] mx-0 mb-0">
             Transactly Makelaars · Directeur overzicht
           </p>
         </div>
@@ -132,28 +132,24 @@ export default function DirecteurPage() {
         {/* ─────────────────────────────────────────────
             SECTION 1 — KPI ROW
         ───────────────────────────────────────────── */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(5,1fr)", gap: 12, marginBottom: 16 }}>
+        <div className="grid grid-cols-[repeat(5,1fr)] gap-[12px] mb-[16px]">
           {[
-            { label: "Actieve deals",     value: deals.length,        sub: "open trajecten",       accent: "#0284c7", href: "/dashboard" },
-            { label: "Pipeline waarde",   value: fmt(totalValue),     sub: "totale verkoopwaarde", accent: "#7c3aed", href: null },
-            { label: "Courtage (1,5%)",   value: fmt(totalCourtage),  sub: "verwachte omzet",      accent: "#16a34a", href: null },
-            { label: "Voorwaarden deals", value: voorwaarden,         sub: "actiepunten vandaag",  accent: voorwaarden > 0 ? "#dc2626" : "#64748b", href: "/dashboard?filter=Voorwaarden" },
-            { label: "Gesloten deals",    value: geslotenDeals,       sub: "afgeronde trajecten",  accent: "#16a34a", href: null },
+            { label: "Actieve deals",     value: deals.length,        sub: "open trajecten",       accent: "var(--petrol)", href: "/dashboard" },
+            { label: "Pipeline waarde",   value: fmt(totalValue),     sub: "totale verkoopwaarde", accent: "var(--petrol)", href: null },
+            { label: "Courtage (1,5%)",   value: fmt(totalCourtage),  sub: "verwachte omzet",      accent: "var(--done)", href: null },
+            { label: "Voorwaarden deals", value: voorwaarden,         sub: "actiepunten vandaag",  accent: voorwaarden > 0 ? "var(--risk)" : "var(--ink-muted)", href: "/dashboard?filter=Voorwaarden" },
+            { label: "Gesloten deals",    value: geslotenDeals,       sub: "afgeronde trajecten",  accent: "var(--done)", href: null },
           ].map(({ label, value, sub, accent, href }) => (
             <div
               key={label}
               onClick={() => href && router.push(href)}
-              style={{
-                background: "#fff", border: "1px solid #e8ecf0", borderRadius: 12, padding: "16px 18px",
-                cursor: href ? "pointer" : "default",
-                transition: "box-shadow 0.15s, border-color 0.15s",
-              }}
-              onMouseEnter={(e) => { if (href) { e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.07)"; e.currentTarget.style.borderColor = "#cbd5e1"; } }}
-              onMouseLeave={(e) => { e.currentTarget.style.boxShadow = "none"; e.currentTarget.style.borderColor = "#e8ecf0"; }}
+              className="bg-surface border border-line rounded-lg py-[16px] px-[18px] transition-colors" style={{ cursor: href ? "pointer" : "default" }}
+              onMouseEnter={(e) => { if (href) { e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.07)"; e.currentTarget.style.borderColor = "var(--line-strong)"; } }}
+              onMouseLeave={(e) => { e.currentTarget.style.boxShadow = "none"; e.currentTarget.style.borderColor = "var(--line)"; }}
             >
-              <div style={{ fontSize: 22, fontWeight: 700, color: accent, lineHeight: 1 }}>{value}</div>
-              <div style={{ fontSize: 12, fontWeight: 600, color: "#0f172a", marginTop: 6 }}>{label}</div>
-              <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 2 }}>{sub}</div>
+              <div className="text-[22px] font-bold leading-[1]" style={{ color: accent }}>{value}</div>
+              <div className="text-[12px] font-semibold text-ink mt-[6px]">{label}</div>
+              <div className="text-[11px] text-ink-muted mt-[2px]">{sub}</div>
             </div>
           ))}
         </div>
@@ -163,7 +159,7 @@ export default function DirecteurPage() {
         ───────────────────────────────────────────── */}
         <div style={card}>
           <div style={sectionLabel}>Team Prestaties</div>
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <table className="w-full [border-collapse:collapse]">
             <thead>
               <tr>
                 {["Makelaar", "Deals", "Pipeline waarde", "Courtage", "Prestatie"].map(h => (
@@ -180,27 +176,27 @@ export default function DirecteurPage() {
                   <tr
                     key={member.id}
                     onClick={() => router.push(`/dashboard/directeur/makelaar/${member.id}`)}
-                    style={{ cursor: "pointer" }}
-                    onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
+                    className="cursor-pointer"
+                    onMouseEnter={(e) => { e.currentTarget.style.background = "var(--surface-sunken)"; }}
                     onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
                   >
                     <td style={tdStyle}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                        <div style={{ width: 30, height: 30, borderRadius: "50%", background: member.color, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, flexShrink: 0 }}>
+                      <div className="flex items-center gap-[10px]">
+                        <div className="w-[30px] h-[30px] rounded-full text-on-petrol flex items-center justify-center text-[11px] font-bold shrink-0" style={{ background: member.color }}>
                           {member.initials}
                         </div>
-                        <span style={{ fontWeight: 600, color: "#0f172a" }}>{member.name}</span>
+                        <span className="font-semibold text-ink">{member.name}</span>
                       </div>
                     </td>
-                    <td style={{ ...tdStyle, fontWeight: 700, color: "#0f172a" }}>{md.length}</td>
+                    <td className="font-bold text-ink" style={{ ...tdStyle }}>{md.length}</td>
                     <td style={tdStyle}>{fmt(val)}</td>
-                    <td style={{ ...tdStyle, color: "#16a34a", fontWeight: 600 }}>{fmt(val * 0.015)}</td>
-                    <td style={{ ...tdStyle, minWidth: 130 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <div style={{ flex: 1, background: "#f1f5f9", borderRadius: 4, height: 6 }}>
-                          <div style={{ width: `${pct}%`, background: member.color, borderRadius: 4, height: 6 }} />
+                    <td className="text-done font-semibold" style={{ ...tdStyle }}>{fmt(val * 0.015)}</td>
+                    <td className="min-w-[130px]" style={{ ...tdStyle }}>
+                      <div className="flex items-center gap-[8px]">
+                        <div className="flex-1 bg-surface-sunken rounded-sm h-[6px]">
+                          <div className="rounded-sm h-[6px]" style={{ width: `${pct}%`, background: member.color }} />
                         </div>
-                        <span style={{ fontSize: 11, color: "#64748b", minWidth: 30 }}>{pct}%</span>
+                        <span className="text-[11px] text-ink-muted min-w-[30px]">{pct}%</span>
                       </div>
                     </td>
                   </tr>
@@ -208,12 +204,12 @@ export default function DirecteurPage() {
               })}
             </tbody>
             <tfoot>
-              <tr style={{ background: "#f8fafc" }}>
-                <td style={{ ...tdStyle, fontWeight: 700, color: "#0f172a", borderTop: "2px solid #e8ecf0" }}>Totaal</td>
-                <td style={{ ...tdStyle, fontWeight: 700, color: "#0f172a", borderTop: "2px solid #e8ecf0" }}>{deals.length}</td>
-                <td style={{ ...tdStyle, fontWeight: 700, color: "#0f172a", borderTop: "2px solid #e8ecf0" }}>{fmt(totalValue)}</td>
-                <td style={{ ...tdStyle, fontWeight: 700, color: "#16a34a", borderTop: "2px solid #e8ecf0" }}>{fmt(totalCourtage)}</td>
-                <td style={{ borderTop: "2px solid #e8ecf0" }} />
+              <tr className="bg-surface-sunken">
+                <td className="font-bold text-ink border-t-2 border-line" style={{ ...tdStyle }}>Totaal</td>
+                <td className="font-bold text-ink border-t-2 border-line" style={{ ...tdStyle }}>{deals.length}</td>
+                <td className="font-bold text-ink border-t-2 border-line" style={{ ...tdStyle }}>{fmt(totalValue)}</td>
+                <td className="font-bold text-done border-t-2 border-line" style={{ ...tdStyle }}>{fmt(totalCourtage)}</td>
+                <td className="border-t-2 border-line" />
               </tr>
             </tfoot>
           </table>
@@ -223,35 +219,35 @@ export default function DirecteurPage() {
             SECTION 3 — TEAM AGENDA VANDAAG
         ───────────────────────────────────────────── */}
         <div style={card}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+          <div className="flex items-center justify-between mb-[16px]">
             <div style={sectionLabel}>Team Agenda Vandaag</div>
-            <span style={{ fontSize: 12, color: "#94a3b8" }}>
+            <span className="text-[12px] text-ink-muted">
               {new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" })}
             </span>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(5,1fr)", gap: 10, marginBottom: 14 }}>
+          <div className="grid grid-cols-[repeat(5,1fr)] gap-[10px] mb-[14px]">
             {TEAM.map((member, i) => {
               const mv = memberViewings[i];
               return (
-                <div key={member.id} style={{ border: "1px solid #e8ecf0", borderRadius: 10, overflow: "hidden" }}>
+                <div key={member.id} className="border border-line rounded-lg overflow-hidden">
                   {/* Column header */}
-                  <div style={{ padding: "10px 12px", background: "#f8fafc", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: 8 }}>
-                    <div style={{ width: 26, height: 26, borderRadius: "50%", background: member.color, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700, flexShrink: 0 }}>
+                  <div className="py-[10px] px-[12px] bg-surface-sunken border-b border-line flex items-center gap-[8px]">
+                    <div className="w-[26px] h-[26px] rounded-full text-on-petrol flex items-center justify-center text-[10px] font-bold shrink-0" style={{ background: member.color }}>
                       {member.initials}
                     </div>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: "#0f172a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    <div className="min-w-0">
+                      <div className="text-[12px] font-bold text-ink whitespace-nowrap overflow-hidden text-ellipsis">
                         {member.name.split(" ")[0]}
                       </div>
-                      <div style={{ fontSize: 10, color: "#94a3b8" }}>{mv.length} afspraken</div>
+                      <div className="text-[10px] text-ink-muted">{mv.length} afspraken</div>
                     </div>
                   </div>
 
                   {/* Cards */}
-                  <div style={{ padding: 8, display: "flex", flexDirection: "column", gap: 6, minHeight: 80 }}>
+                  <div className="p-[8px] flex flex-col gap-[6px] min-h-[80px]">
                     {mv.length === 0 ? (
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 64, color: "#cbd5e1", fontSize: 11 }}>
+                      <div className="flex items-center justify-center h-[64px] text-ink-muted text-[11px]">
                         Geen afspraken
                       </div>
                     ) : mv.map(v => {
@@ -259,10 +255,10 @@ export default function DirecteurPage() {
                         ? [v.deals.address, v.deals.city].filter(Boolean).join(", ")
                         : "Onbekend adres";
                       return (
-                        <div key={v.id} style={{ background: "#f8fafc", borderRadius: 8, padding: "8px 10px", borderLeft: `3px solid ${member.color}` }}>
-                          <div style={{ fontSize: 12, fontWeight: 700, color: "#0f172a" }}>{fmtTime(v.scheduled_at)}</div>
-                          <div style={{ fontSize: 11, color: "#374151", marginTop: 2, lineHeight: 1.4 }}>{addr}</div>
-                          <span style={{ display: "inline-block", marginTop: 4, fontSize: 10, fontWeight: 600, background: "#dbeafe", color: "#1d4ed8", borderRadius: 4, padding: "1px 6px" }}>
+                        <div key={v.id} className="bg-surface-sunken rounded-lg py-[8px] px-[10px]" style={{ borderLeft: `3px solid ${member.color}` }}>
+                          <div className="text-[12px] font-bold text-ink">{fmtTime(v.scheduled_at)}</div>
+                          <div className="text-[11px] text-ink mt-[2px] leading-[1.4]">{addr}</div>
+                          <span className="inline-block mt-[4px] text-[10px] font-semibold bg-petrol-tint text-petrol-strong rounded-sm py-[1px] px-[6px]">
                             Bezichtiging
                           </span>
                         </div>
@@ -274,9 +270,9 @@ export default function DirecteurPage() {
             })}
           </div>
 
-          <div style={{ fontSize: 12, color: "#94a3b8", paddingTop: 12, borderTop: "1px solid #f1f5f9" }}>
-            <strong style={{ color: "#374151" }}>{viewings.length}</strong> bezichtigingen vandaag ·{" "}
-            <strong style={{ color: "#374151" }}>{memberViewings.filter(mv => mv.length > 0).length}</strong> makelaars actief
+          <div className="text-[12px] text-ink-muted pt-[12px] border-t border-line">
+            <strong className="text-ink">{viewings.length}</strong> bezichtigingen vandaag ·{" "}
+            <strong className="text-ink">{memberViewings.filter(mv => mv.length > 0).length}</strong> makelaars actief
           </div>
         </div>
 
@@ -285,20 +281,20 @@ export default function DirecteurPage() {
         ───────────────────────────────────────────── */}
         <div style={card}>
           <div style={sectionLabel}>Pipeline Distributie</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div className="flex flex-col gap-[10px]">
             {STAGES.map(({ key, label, color }) => {
               const totalDeals = deals.length || 1;
               const count = deals.filter(d => d.stage === key).length;
               const pct   = Math.round((count / totalDeals) * 100);
               return (
-                <div key={key} style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <div style={{ width: 96, fontSize: 12, color: "#64748b", fontWeight: 500, flexShrink: 0 }}>{label}</div>
-                  <div style={{ flex: 1, background: "#f1f5f9", borderRadius: 6, height: 10, overflow: "hidden" }}>
-                    <div style={{ width: `${pct}%`, background: color, borderRadius: 6, height: 10 }} />
+                <div key={key} className="flex items-center gap-[12px]">
+                  <div className="w-[96px] text-[12px] text-ink-muted font-medium shrink-0">{label}</div>
+                  <div className="flex-1 bg-surface-sunken rounded-md h-[10px] overflow-hidden">
+                    <div className="rounded-md h-[10px]" style={{ width: `${pct}%`, background: color }} />
                   </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: "#0f172a" }}>{count}</span>
-                    <span style={{ fontSize: 11, color: "#94a3b8" }}>deals · {pct}%</span>
+                  <div className="flex items-center gap-[6px] shrink-0">
+                    <span className="text-[12px] font-bold text-ink">{count}</span>
+                    <span className="text-[11px] text-ink-muted">deals · {pct}%</span>
                   </div>
                 </div>
               );

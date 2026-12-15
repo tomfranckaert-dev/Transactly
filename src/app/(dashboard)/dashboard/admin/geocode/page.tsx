@@ -81,7 +81,7 @@ export default function GeocodePage() {
       await sleep(1100);
     }
 
-    addLog(`\n✅ Klaar — ${count}/${todo.length} deals geocoded`, true);
+    addLog(`\nKlaar — ${count}/${todo.length} deals geocoded`, true);
     setRunning(false);
     setDone(true);
   }
@@ -89,26 +89,26 @@ export default function GeocodePage() {
   const pct = total > 0 ? Math.round((current / total) * 100) : 0;
 
   return (
-    <div style={{ flex: 1, background: "#f8fafc", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "48px 24px" }}>
-      <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "16px", padding: "32px", width: "100%", maxWidth: "640px" }}>
+    <div className="flex-1 bg-surface-sunken flex items-start justify-center py-[48px] px-[24px]">
+      <div className="bg-surface border border-line rounded-lg p-[32px] w-full max-w-[640px]">
 
-        <div style={{ fontSize: "11px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: "8px" }}>Admin</div>
-        <h1 style={{ fontSize: "22px", fontWeight: "700", color: "#0f172a", margin: "0 0 6px" }}>Geocoding</h1>
-        <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 24px", lineHeight: "1.6" }}>
+        <div className="text-[11px] font-bold text-ink-muted uppercase tracking-[0.1em] mb-[8px]">Admin</div>
+        <h1 className="text-[22px] font-bold text-ink mt-0 mx-0 mb-[6px]">Geocoding</h1>
+        <p className="text-[13px] text-ink-muted mt-0 mx-0 mb-[24px] leading-[1.6]">
           Haalt coördinaten op voor alle deals zonder lat/lng via Nominatim (OpenStreetMap). Max 1 request per seconde.
         </p>
 
         {/* Progress bar */}
         {(running || done) && total > 0 && (
-          <div style={{ marginBottom: "20px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
-              <span style={{ fontSize: "13px", fontWeight: "600", color: "#0f172a" }}>
+          <div className="mb-[20px]">
+            <div className="flex justify-between items-center mb-[6px]">
+              <span className="text-[13px] font-semibold text-ink">
                 {current}/{total} geocoded
               </span>
-              <span style={{ fontSize: "12px", color: "#94a3b8" }}>{pct}%</span>
+              <span className="text-[12px] text-ink-muted">{pct}%</span>
             </div>
-            <div style={{ background: "#f1f5f9", borderRadius: "6px", height: "8px", overflow: "hidden" }}>
-              <div style={{ width: `${pct}%`, background: done ? "#16a34a" : "#0284c7", height: "8px", borderRadius: "6px", transition: "width 0.3s ease" }} />
+            <div className="bg-surface-sunken rounded-md h-[8px] overflow-hidden">
+              <div className="h-[8px] rounded-md transition-colors" style={{ width: `${pct}%`, background: done ? "var(--done)" : "var(--petrol)" }} />
             </div>
           </div>
         )}
@@ -117,26 +117,16 @@ export default function GeocodePage() {
         <button
           onClick={start}
           disabled={running}
-          style={{
-            background: running ? "#94a3b8" : done ? "#16a34a" : "#0284c7",
-            color: "#fff",
-            border: "none",
-            borderRadius: "8px",
-            padding: "10px 24px",
-            fontSize: "13px",
-            fontWeight: "600",
-            cursor: running ? "not-allowed" : "pointer",
-            marginBottom: "20px",
-          }}
+          className="text-on-petrol border-0 rounded-lg py-[10px] px-[24px] text-[13px] font-semibold mb-[20px]" style={{ background: running ? "var(--ink-muted)" : done ? "var(--done)" : "var(--petrol)", cursor: running ? "not-allowed" : "pointer" }}
         >
           {running ? `Bezig… ${current}/${total}` : done ? "Opnieuw starten" : "Start Geocoding"}
         </button>
 
         {/* Log output */}
         {log.length > 0 && (
-          <div style={{ background: "#0f172a", borderRadius: "10px", padding: "16px", maxHeight: "360px", overflowY: "auto", fontFamily: "monospace" }}>
+          <div className="bg-ink rounded-lg p-[16px] max-h-[360px] overflow-y-auto font-mono">
             {log.map((line, i) => (
-              <div key={i} style={{ fontSize: "12px", color: line.ok ? "#86efac" : "#fca5a5", lineHeight: "1.8", whiteSpace: "pre-wrap" }}>
+              <div key={i} className="text-[12px] leading-[1.8] whitespace-pre-wrap" style={{ color: line.ok ? "var(--done)" : "var(--risk)" }}>
                 {line.text}
               </div>
             ))}

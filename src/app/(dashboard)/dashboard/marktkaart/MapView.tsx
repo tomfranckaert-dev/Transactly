@@ -10,10 +10,10 @@ function formatEuro(v: number) {
 }
 
 function priceColor(eurPerM2: number): string {
-  if (eurPerM2 < 2000) return "#16a34a";
-  if (eurPerM2 < 2500) return "#eab308";
-  if (eurPerM2 < 3000) return "#f97316";
-  return "#ef4444";
+  if (eurPerM2 < 2000) return "var(--done)";
+  if (eurPerM2 < 2500) return "var(--deadline)";
+  if (eurPerM2 < 3000) return "var(--deadline)";
+  return "var(--risk)";
 }
 
 function FitBounds({ deals }: { deals: DealPin[] }) {
@@ -101,7 +101,7 @@ export default function MapView({
               }}
             >
               <Tooltip permanent direction="center" className="price-label">
-                <div style={{ fontSize: 11, fontWeight: 700, textAlign: "center", lineHeight: 1.3 }}>
+                <div className="text-[11px] font-bold text-center leading-[1.3]">
                   {city}<br />
                   €{Math.round(avg).toLocaleString("nl-NL")}/m²
                 </div>
@@ -112,7 +112,7 @@ export default function MapView({
 
         {/* Object markers */}
         {deals.map((deal) => {
-          const color = stageColors[deal.stage] ?? "#94a3b8";
+          const color = stageColors[deal.stage] ?? "var(--ink-muted)";
           const price = deal.agreed_price ?? deal.asking_price;
           const isInSelectedCity = selectedCity ? deal.city === selectedCity : true;
           return (
@@ -123,23 +123,23 @@ export default function MapView({
               pathOptions={{
                 fillColor: color,
                 fillOpacity: isInSelectedCity ? 0.9 : 0.35,
-                color: "#fff",
+                color: "var(--on-petrol)",
                 weight: 2,
               }}
               eventHandlers={{ click: () => onSelectDeal(deal) }}
             >
               <Popup>
-                <div style={{ minWidth: 152, fontFamily: "DM Sans, sans-serif" }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a", marginBottom: 4 }}>
+                <div className="min-w-[152px]">
+                  <div className="text-[13px] font-bold text-ink mb-[4px]">
                     {deal.address ?? "—"}
                   </div>
-                  {deal.city && <div style={{ fontSize: 11, color: "#64748b", marginBottom: 6 }}>{deal.city}</div>}
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                    <span style={{ width: 7, height: 7, borderRadius: "50%", background: color, display: "inline-block" }} />
-                    <span style={{ fontSize: 11, fontWeight: 600, color: "#0f172a", textTransform: "capitalize" }}>{deal.stage}</span>
+                  {deal.city && <div className="text-[11px] text-ink-muted mb-[6px]">{deal.city}</div>}
+                  <div className="flex items-center gap-[6px] mb-[4px]">
+                    <span className="w-[7px] h-[7px] rounded-full inline-block" style={{ background: color }} />
+                    <span className="text-[11px] font-semibold text-ink capitalize">{deal.stage}</span>
                   </div>
                   {price != null && (
-                    <div style={{ fontSize: 13, fontWeight: 700, color: "#0284c7" }}>{formatEuro(price)}</div>
+                    <div className="text-[13px] font-bold text-petrol">{formatEuro(price)}</div>
                   )}
                 </div>
               </Popup>

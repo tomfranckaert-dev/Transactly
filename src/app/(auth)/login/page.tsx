@@ -28,53 +28,53 @@ export default function LoginPage() {
     router.refresh();
   }
 
-  const inp: React.CSSProperties = { width: "100%", background: "#f8fafc", border: "1px solid #e8ecf0", borderRadius: "8px", padding: "10px 12px", fontSize: "13px", color: "#0f172a", outline: "none", boxSizing: "border-box", fontFamily: "DM Sans, Helvetica Neue, sans-serif" };
-  const lbl: React.CSSProperties = { display: "block", fontSize: "13px", fontWeight: "500", color: "#0f172a", marginBottom: "6px" };
+  const inp: React.CSSProperties = { width: "100%", background: "var(--surface-sunken)", border: "1px solid var(--line)", borderRadius: "8px", padding: "10px 12px", fontSize: "13px", color: "var(--ink)", outline: "none", boxSizing: "border-box", fontFamily: "inherit" };
+  const lbl: React.CSSProperties = { display: "block", fontSize: "13px", fontWeight: "500", color: "var(--ink)", marginBottom: "6px" };
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f8fafc", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px" }}>
-      <div style={{ width: "100%", maxWidth: "380px" }}>
+    <div className="min-h-[100vh] bg-surface-sunken flex items-center justify-center p-[24px]">
+      <div className="w-full max-w-[380px]">
         {/* Logo */}
-        <div style={{ textAlign: "center", marginBottom: "32px" }}>
-          <div style={{ width: "48px", height: "48px", borderRadius: "12px", background: "linear-gradient(135deg, #0ea5e9, #0284c7)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: "700", fontSize: "22px", margin: "0 auto 12px" }}>T</div>
-          <h1 style={{ fontSize: "20px", fontWeight: "700", color: "#0f172a", letterSpacing: "-0.5px", margin: "0 0 4px" }}>Welkom terug</h1>
-          <p style={{ fontSize: "13px", color: "#64748b", margin: 0 }}>Log in op je Transactly account</p>
+        <div className="text-center mb-[32px]">
+          <div className="w-[48px] h-[48px] rounded-lg bg-petrol flex items-center justify-center text-on-petrol font-bold text-[22px] mt-0 mx-auto mb-[12px]">T</div>
+          <h1 className="text-[20px] font-bold text-ink tracking-[-0.5px] mt-0 mx-0 mb-[4px]">Welkom terug</h1>
+          <p className="text-[13px] text-ink-muted m-0">Log in op je Transactly account</p>
         </div>
 
         {/* Card */}
-        <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "24px", boxShadow: "0 1px 3px rgba(0,0,0,0.04)" }}>
+        <div className="bg-surface border border-line rounded-lg p-[24px]">
           {error && (
-            <div style={{ background: "#fff1f2", border: "1px solid rgba(239,68,68,0.2)", borderRadius: "8px", padding: "10px 12px", fontSize: "13px", color: "#ef4444", marginBottom: "16px" }}>
+            <div className="bg-risk-tint border border-risk-tint rounded-lg py-[10px] px-[12px] text-[13px] text-risk mb-[16px]">
               {error}
             </div>
           )}
 
           <form onSubmit={handleSubmit}>
-            <div style={{ marginBottom: "14px" }}>
+            <div className="mb-[14px]">
               <label style={lbl}>E-mailadres</label>
               <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} style={inp} placeholder="jij@voorbeeld.nl" />
             </div>
-            <div style={{ marginBottom: "20px" }}>
+            <div className="mb-[20px]">
               <label style={lbl}>Wachtwoord</label>
               <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} style={inp} placeholder="••••••••" />
             </div>
-            <button type="submit" disabled={loading} style={{ width: "100%", background: "#0284c7", color: "#fff", border: "none", borderRadius: "8px", padding: "10px 14px", fontSize: "13px", fontWeight: "600", cursor: "pointer", opacity: loading ? 0.6 : 1, fontFamily: "DM Sans, Helvetica Neue, sans-serif" }}>
+            <button type="submit" disabled={loading} className="w-full bg-petrol text-on-petrol border-0 rounded-lg py-[10px] px-[14px] text-[13px] font-semibold cursor-pointer" style={{ opacity: loading ? 0.6 : 1 }}>
               {loading ? "Inloggen…" : "Inloggen"}
             </button>
           </form>
         </div>
 
         {/* One-click demo: signs in server-side as the shared demo user, no typing needed. */}
-        <form action="/api/demo-login" method="post" style={{ marginTop: "12px" }}>
-          <button type="submit" style={{ width: "100%", background: "#f0f9ff", color: "#0284c7", border: "1px solid #bae6fd", borderRadius: "8px", padding: "10px 14px", fontSize: "13px", fontWeight: "600", cursor: "pointer", fontFamily: "DM Sans, Helvetica Neue, sans-serif" }}>
+        <form action="/api/demo-login" method="post" className="mt-[12px]">
+          <button type="submit" className="w-full bg-petrol-tint text-petrol border border-line rounded-lg py-[10px] px-[14px] text-[13px] font-semibold cursor-pointer">
             Probeer de demo
           </button>
-          <p style={{ textAlign: "center", fontSize: "11px", color: "#94a3b8", margin: "6px 0 0" }}>Geen account nodig · fictieve gegevens</p>
+          <p className="text-center text-[11px] text-ink-muted mt-[6px] mx-0 mb-0">Geen account nodig · fictieve gegevens</p>
         </form>
 
-        <p style={{ textAlign: "center", fontSize: "13px", color: "#64748b", marginTop: "16px" }}>
+        <p className="text-center text-[13px] text-ink-muted mt-[16px]">
           Nog geen account?{" "}
-          <Link href="/signup" style={{ color: "#0284c7", fontWeight: "600", textDecoration: "none" }}>Registreren</Link>
+          <Link href="/signup" style={{ color: "var(--petrol)", fontWeight: "600", textDecoration: "none" }}>Registreren</Link>
         </p>
       </div>
     </div>

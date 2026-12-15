@@ -25,14 +25,14 @@ const stageProgress: Record<DealStage, number> = {
 };
 
 const STAGE_BADGE: Record<DealStage, { bg: string; text: string; dot: string }> = {
-  lead:         { bg: "#f1f5f9", text: "#64748b", dot: "#94a3b8" },
-  bezichtiging: { bg: "#fef9c3", text: "#854d0e", dot: "#eab308" },
-  bod:          { bg: "#dbeafe", text: "#1e40af", dot: "#3b82f6" },
-  koopakte:     { bg: "#ede9fe", text: "#5b21b6", dot: "#8b5cf6" },
-  voorwaarden:  { bg: "#fee2e2", text: "#991b1b", dot: "#ef4444" },
-  financiering: { bg: "#ffedd5", text: "#9a3412", dot: "#f97316" },
-  overdracht:   { bg: "#dcfce7", text: "#14532d", dot: "#22c55e" },
-  gesloten:     { bg: "#f1f5f9", text: "#374151", dot: "#6b7280" },
+  lead:         { bg: "var(--surface-sunken)", text: "var(--ink-muted)", dot: "var(--ink-muted)" },
+  bezichtiging: { bg: "var(--deadline-tint)", text: "var(--deadline)", dot: "var(--deadline)" },
+  bod:          { bg: "var(--petrol-tint)", text: "var(--petrol-strong)", dot: "var(--petrol)" },
+  koopakte:     { bg: "var(--petrol-tint)", text: "var(--petrol-strong)", dot: "var(--petrol)" },
+  voorwaarden:  { bg: "var(--risk-tint)", text: "var(--risk)", dot: "var(--risk)" },
+  financiering: { bg: "var(--deadline-tint)", text: "var(--deadline)", dot: "var(--deadline)" },
+  overdracht:   { bg: "var(--done-tint)", text: "var(--done)", dot: "var(--done)" },
+  gesloten:     { bg: "var(--surface-sunken)", text: "var(--ink)", dot: "var(--ink-muted)" },
 };
 
 type SubNav = "overzicht" | "documenten" | "marketing" | "voorwaarden" | "wwft" | "whatsapp" | "gesprekken" | "overdracht" | "bezichtigingen" | "verkoper" | "gastenlijst";
@@ -141,19 +141,19 @@ function fmtDate(d: string | null) {
 }
 
 const inp: React.CSSProperties = {
-  width: "100%", padding: "9px 12px", border: "1px solid #e8ecf0", borderRadius: "8px",
-  fontSize: "13px", color: "#0f172a", background: "#fff", outline: "none",
-  boxSizing: "border-box", fontFamily: "DM Sans, Helvetica Neue, sans-serif",
+  width: "100%", padding: "9px 12px", border: "1px solid var(--line)", borderRadius: "8px",
+  fontSize: "13px", color: "var(--ink)", background: "var(--surface)", outline: "none",
+  boxSizing: "border-box", fontFamily: "inherit",
 };
 const lbl: React.CSSProperties = {
-  display: "block", fontSize: "10px", fontWeight: "500", color: "#94a3b8",
+  display: "block", fontSize: "10px", fontWeight: "500", color: "var(--ink-muted)",
   textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: "6px",
 };
 
 const RISK_EXPLANATION: Record<string, { bg: string; color: string; border: string; text: string }> = {
-  laag:   { bg: "#f0fdf4", color: "#16a34a", border: "#bbf7d0", text: "Standaard transactie — geen bijzonderheden" },
-  middel: { bg: "#fef9c3", color: "#854d0e", border: "#fde047", text: "Verhoogd risico — extra documentatie vereist" },
-  hoog:   { bg: "#fee2e2", color: "#991b1b", border: "#fca5a5", text: "Hoog risico — overweeg FIU melding via fiu.nl" },
+  laag:   { bg: "var(--done-tint)", color: "var(--done)", border: "var(--line)", text: "Standaard transactie — geen bijzonderheden" },
+  middel: { bg: "var(--deadline-tint)", color: "var(--deadline)", border: "var(--deadline)", text: "Verhoogd risico — extra documentatie vereist" },
+  hoog:   { bg: "var(--risk-tint)", color: "var(--risk)", border: "var(--line)", text: "Hoog risico — overweeg FIU melding via fiu.nl" },
 };
 
 function WwftSection({ deal, dealId }: { deal: DealWithContacts; dealId: string }) {
@@ -257,43 +257,43 @@ function WwftSection({ deal, dealId }: { deal: DealWithContacts; dealId: string 
   }
 
   const avatarGradient = activeParty === "buyer"
-    ? "linear-gradient(135deg, #0ea5e9, #0284c7)"
-    : "linear-gradient(135deg, #818cf8, #6366f1)";
+    ? "var(--petrol)"
+    : "var(--petrol)";
   const initial = currentContact?.name?.charAt(0)?.toUpperCase() ?? "?";
   const risk = RISK_EXPLANATION[currentForm.risk_score];
 
   return (
-    <div style={{ padding: "20px 24px", maxWidth: "680px", position: "relative" }}>
+    <div className="py-[20px] px-[24px] max-w-[680px] relative">
 
       {/* Toast */}
       {toast && (
-        <div style={{ position: "fixed", bottom: "24px", right: "24px", background: "#0f172a", color: "#fff", padding: "12px 18px", borderRadius: "10px", fontSize: "13px", fontWeight: "600", zIndex: 999, boxShadow: "0 4px 16px rgba(0,0,0,0.15)" }}>
+        <div className="fixed bottom-[24px] right-[24px] bg-ink text-on-petrol py-[12px] px-[18px] rounded-lg text-[13px] font-semibold z-[999]">
           Opgeslagen ✓
         </div>
       )}
 
       {/* Header row */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "14px" }}>
-        <span style={{ fontSize: "10px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px" }}>Wwft Dossier</span>
-        <span style={{ padding: "4px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: "600", background: compliant ? "#dcfce7" : "#fff7ed", color: compliant ? "#16a34a" : "#c2410c" }}>
+      <div className="flex items-center justify-between mb-[14px]">
+        <span className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px]">Wwft Dossier</span>
+        <span className="py-[4px] px-[10px] rounded-lg text-[11px] font-semibold" style={{ background: compliant ? "var(--done-tint)" : "var(--deadline-tint)", color: compliant ? "var(--done)" : "var(--deadline)" }}>
           {compliant ? "✓ Compliant" : "In behandeling"}
         </span>
       </div>
 
       {/* Info banner */}
-      <div style={{ background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: "10px", padding: "12px 16px", marginBottom: "16px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "16px" }}>
-        <span style={{ fontSize: "12px", color: "#0369a1", lineHeight: "1.5" }}>
+      <div className="bg-petrol-tint border border-line rounded-lg py-[12px] px-[16px] mb-[16px] flex justify-between items-center gap-[16px]">
+        <span className="text-[12px] text-petrol-strong leading-[1.5]">
           ✓ Identiteitsverificatie verloopt via Move.nl — koper en verkoper ontvangen een verificatieverzoek via DigiD. Dealflow bewaakt de status en bewaartermijn.
         </span>
-        <span style={{ fontSize: "11px", color: "#64748b", whiteSpace: "nowrap" }}>Bewaartermijn: 5 jaar na overdracht</span>
+        <span className="text-[11px] text-ink-muted whitespace-nowrap">Bewaartermijn: 5 jaar na overdracht</span>
       </div>
 
       {/* Party tabs */}
-      <div style={{ display: "flex", border: "1px solid #e8ecf0", borderRadius: "8px", overflow: "hidden", marginBottom: "16px" }}>
+      <div className="flex border border-line rounded-lg overflow-hidden mb-[16px]">
         {(["buyer", "seller"] as const).map((p) => {
           const active = activeParty === p;
           return (
-            <button key={p} onClick={() => setActiveParty(p)} style={{ flex: 1, padding: "10px", textAlign: "center", fontSize: "13px", fontWeight: active ? "600" : "400", cursor: "pointer", border: "none", background: active ? "#0284c7" : "#fff", color: active ? "#fff" : "#64748b", transition: "all 0.1s" }}>
+            <button key={p} onClick={() => setActiveParty(p)} className="flex-1 p-[10px] text-center text-[13px] cursor-pointer border-0 transition-colors" style={{ fontWeight: active ? "600" : "400", background: active ? "var(--petrol)" : "var(--surface)", color: active ? "var(--on-petrol)" : "var(--ink-muted)" }}>
               {p === "buyer" ? "Koper" : "Verkoper"}
             </button>
           );
@@ -301,61 +301,54 @@ function WwftSection({ deal, dealId }: { deal: DealWithContacts; dealId: string 
       </div>
 
       {/* Move.nl verification status card */}
-      <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "16px", marginBottom: "14px" }}>
-        <div style={{ fontSize: "10px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "14px" }}>Move.nl Verificatiestatus</div>
+      <div className="bg-surface border border-line rounded-lg p-[16px] mb-[14px]">
+        <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[14px]">Move.nl Verificatiestatus</div>
 
         {/* Contact name row */}
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "14px" }}>
-          <div style={{ width: "40px", height: "40px", borderRadius: "50%", background: avatarGradient, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: "16px", fontWeight: "700", flexShrink: 0 }}>
+        <div className="flex items-center gap-[10px] mb-[14px]">
+          <div className="w-[40px] h-[40px] rounded-full flex items-center justify-center text-on-petrol text-[16px] font-bold shrink-0" style={{ background: avatarGradient }}>
             {initial}
           </div>
           <div>
-            <div style={{ fontSize: "14px", fontWeight: "600", color: "#0f172a" }}>{currentContact?.name ?? "Onbekend"}</div>
-            <div style={{ fontSize: "11px", color: "#94a3b8" }}>{activeParty === "buyer" ? "Koper" : "Verkoper"}</div>
+            <div className="text-[14px] font-semibold text-ink">{currentContact?.name ?? "Onbekend"}</div>
+            <div className="text-[11px] text-ink-muted">{activeParty === "buyer" ? "Koper" : "Verkoper"}</div>
           </div>
         </div>
 
         {/* Reminder toast */}
         {reminderToast && (
-          <div style={{ position: "fixed", bottom: 24, right: 24, background: "#0f172a", color: "#fff", padding: "12px 18px", borderRadius: 10, fontSize: 13, fontWeight: 600, zIndex: 999, boxShadow: "0 4px 16px rgba(0,0,0,0.15)" }}>
+          <div className="fixed bottom-[24px] right-[24px] bg-ink text-on-petrol py-[12px] px-[18px] rounded-lg text-[13px] font-semibold z-[999]">
             Herinnering aangemaakt in WhatsApp inbox ✓
           </div>
         )}
 
         {/* Verification status */}
         {!mockVerified ? (
-          <div style={{ background: "#fff7ed", border: "1px solid #fed7aa", borderRadius: "8px", padding: "12px 14px", marginBottom: "10px" }}>
-            <div style={{ fontSize: "12px", color: "#c2410c", marginBottom: "8px" }}>
-              ⏳ Verificatieverzoek verstuurd via Move.nl — wacht op DigiD verificatie van {currentContact?.name ?? "de partij"}
+          <div className="bg-deadline-tint border border-line rounded-lg py-[12px] px-[14px] mb-[10px]">
+            <div className="text-[12px] text-deadline mb-[8px]">
+              Verificatieverzoek verstuurd via Move.nl — wacht op DigiD verificatie van {currentContact?.name ?? "de partij"}
             </div>
             <button
               onClick={() => console.log("Resend Move.nl verification for", currentContactId)}
-              style={{ padding: "6px 12px", background: "#fff", border: "1px solid #e8ecf0", borderRadius: "6px", fontSize: "11px", color: "#64748b", cursor: "pointer" }}
+              className="py-[6px] px-[12px] bg-surface border border-line rounded-md text-[11px] text-ink-muted cursor-pointer"
             >
               Opnieuw versturen
             </button>
             <button
               onClick={handleReminder}
               disabled={currentContactId ? reminderSent.has(currentContactId) : false}
-              style={{
-                display: "block", marginTop: 10,
-                padding: "6px 14px", background: "#f0f9ff", border: "1px solid #bae6fd",
-                borderRadius: "6px", fontSize: "11px", color: "#0284c7",
-                cursor: currentContactId && reminderSent.has(currentContactId) ? "default" : "pointer",
-                fontWeight: 600, opacity: currentContactId && reminderSent.has(currentContactId) ? 0.6 : 1,
-                fontFamily: "DM Sans, Helvetica Neue, sans-serif",
-              }}
+              className="block mt-[10px] py-[6px] px-[14px] bg-petrol-tint border border-line rounded-md text-[11px] text-petrol font-semibold" style={{ cursor: currentContactId && reminderSent.has(currentContactId) ? "default" : "pointer", opacity: currentContactId && reminderSent.has(currentContactId) ? 0.6 : 1 }}
             >
               {currentContactId && reminderSent.has(currentContactId) ? "✓ Herinnering aangemaakt" : "Herinnering sturen"}
             </button>
-            <div style={{ marginTop: 6, fontSize: 10, color: "#94a3b8", fontStyle: "italic" }}>
+            <div className="mt-[6px] text-[10px] text-ink-muted italic">
               Automatische herinnering wordt verstuurd na 3 dagen geen actie
             </div>
           </div>
         ) : (
-          <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "8px", padding: "12px 14px", marginBottom: "10px" }}>
-            <div style={{ fontSize: "12px", color: "#16a34a", marginBottom: "10px" }}>✓ Geverifieerd via DigiD op {fmtDate(new Date().toISOString())}</div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "8px" }}>
+          <div className="bg-done-tint border border-line rounded-lg py-[12px] px-[14px] mb-[10px]">
+            <div className="text-[12px] text-done mb-[10px]">✓ Geverifieerd via DigiD op {fmtDate(new Date().toISOString())}</div>
+            <div className="grid grid-cols-[1fr_1fr] gap-[10px] mb-[8px]">
               {[
                 { label: "Naam",         value: currentContact?.name ?? "—" },
                 { label: "Geboortedatum",value: "— (via Move.nl)" },
@@ -363,20 +356,20 @@ function WwftSection({ deal, dealId }: { deal: DealWithContacts; dealId: string 
                 { label: "ID nummer",    value: "•••••• (via Move.nl)" },
               ].map((f) => (
                 <div key={f.label}>
-                  <div style={{ fontSize: "9px", fontWeight: "600", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: "2px" }}>{f.label}</div>
-                  <div style={{ fontSize: "13px", color: "#0f172a" }}>{f.value}</div>
+                  <div className="text-[9px] font-semibold text-ink-muted uppercase tracking-[0.5px] mb-[2px]">{f.label}</div>
+                  <div className="text-[13px] text-ink">{f.value}</div>
                 </div>
               ))}
             </div>
-            <div style={{ fontSize: "10px", color: "#94a3b8", fontStyle: "italic" }}>(ontvangen via Move.nl)</div>
+            <div className="text-[10px] text-ink-muted italic">(ontvangen via Move.nl)</div>
           </div>
         )}
 
         {/* Date timeline */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 10, padding: "10px 12px", background: "#f8fafc", borderRadius: 8, fontSize: 11 }}>
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <span style={{ color: "#94a3b8" }}>📤 Verificatieverzoek verstuurd</span>
-            <span style={{ color: "#0f172a", fontWeight: 500 }}>
+        <div className="flex flex-col gap-[6px] mt-[10px] py-[10px] px-[12px] bg-surface-sunken rounded-lg text-[11px]">
+          <div className="flex justify-between">
+            <span className="text-ink-muted">Verificatieverzoek verstuurd</span>
+            <span className="text-ink font-medium">
               {currentEntry?.created_at
                 ? new Date(currentEntry.created_at).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" })
                 : deal.created_at
@@ -384,13 +377,13 @@ function WwftSection({ deal, dealId }: { deal: DealWithContacts; dealId: string 
                 : "Onbekend"}
             </span>
           </div>
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <span style={{ color: "#94a3b8" }}>⏰ Deadline verificatie</span>
-            <span style={{ fontWeight: 600, color: (() => {
+          <div className="flex justify-between">
+            <span className="text-ink-muted">Deadline verificatie</span>
+            <span className="font-semibold" style={{ color: (() => {
               const deadline = new Date(deal.created_at);
               deadline.setDate(deadline.getDate() + 14);
               const days = Math.ceil((deadline.getTime() - Date.now()) / 86400000);
-              return days <= 3 ? "#ef4444" : days <= 7 ? "#f97316" : "#0f172a";
+              return days <= 3 ? "var(--risk)" : days <= 7 ? "var(--deadline)" : "var(--ink)";
             })() }}>
               {(() => {
                 const deadline = new Date(deal.created_at);
@@ -402,17 +395,17 @@ function WwftSection({ deal, dealId }: { deal: DealWithContacts; dealId: string 
             </span>
           </div>
           {currentEntry?.verified_at && (
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span style={{ color: "#94a3b8" }}>✓ Geverifieerd op</span>
-              <span style={{ color: "#16a34a", fontWeight: 600 }}>
+            <div className="flex justify-between">
+              <span className="text-ink-muted">✓ Geverifieerd op</span>
+              <span className="text-done font-semibold">
                 {new Date(currentEntry.verified_at).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" })}
               </span>
             </div>
           )}
           {currentEntry?.retention_until && (
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span style={{ color: "#94a3b8" }}>🔒 Bewaartermijn t/m</span>
-              <span style={{ color: "#64748b" }}>
+            <div className="flex justify-between">
+              <span className="text-ink-muted">Bewaartermijn t/m</span>
+              <span className="text-ink-muted">
                 {new Date(currentEntry.retention_until).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" })}
               </span>
             </div>
@@ -422,62 +415,62 @@ function WwftSection({ deal, dealId }: { deal: DealWithContacts; dealId: string 
         {/* Demo toggle */}
         <button
           onClick={() => setMockVerified(!mockVerified)}
-          style={{ fontSize: "10px", color: "#cbd5e1", background: "none", border: "none", cursor: "pointer", padding: 0 }}
+          className="text-[10px] text-ink-muted bg-transparent border-0 cursor-pointer p-0"
         >
           [Demo] Toggle verificatiestatus
         </button>
       </div>
 
       {/* Risk assessment card */}
-      <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "16px", marginBottom: "14px" }}>
-        <div style={{ fontSize: "10px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "4px" }}>Risicobeoordeling Makelaar</div>
-        <div style={{ fontSize: "11px", color: "#94a3b8", marginBottom: "14px" }}>In te vullen door de makelaar — eigen professionele beoordeling</div>
+      <div className="bg-surface border border-line rounded-lg p-[16px] mb-[14px]">
+        <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[4px]">Risicobeoordeling Makelaar</div>
+        <div className="text-[11px] text-ink-muted mb-[14px]">In te vullen door de makelaar — eigen professionele beoordeling</div>
 
-        <div style={{ marginBottom: "12px" }}>
+        <div className="mb-[12px]">
           <label style={lbl}>Risicoscore</label>
-          <select value={currentForm.risk_score} onChange={(e) => setCurrentForm((f) => ({ ...f, risk_score: e.target.value as WwftForm["risk_score"] }))} style={{ ...inp, width: "100%" }}>
+          <select value={currentForm.risk_score} onChange={(e) => setCurrentForm((f) => ({ ...f, risk_score: e.target.value as WwftForm["risk_score"] }))} className="w-full" style={{ ...inp }}>
             <option value="laag">Laag</option>
             <option value="middel">Middel</option>
             <option value="hoog">Hoog</option>
           </select>
-          <div style={{ background: risk.bg, border: `1px solid ${risk.border}`, borderRadius: "8px", padding: "10px 12px", fontSize: "11px", color: risk.color, marginTop: "8px" }}>
+          <div className="rounded-lg py-[10px] px-[12px] text-[11px] mt-[8px]" style={{ background: risk.bg, border: `1px solid ${risk.border}`, color: risk.color }}>
             {risk.text}
           </div>
         </div>
 
         <div
           onClick={() => setCurrentForm((f) => ({ ...f, pep_check: !f.pep_check }))}
-          style={{ display: "flex", alignItems: "flex-start", gap: "10px", padding: "10px 14px", background: "#f8fafc", border: "1px solid #e8ecf0", borderRadius: "8px", marginBottom: "8px", cursor: "pointer" }}
+          className="flex items-start gap-[10px] py-[10px] px-[14px] bg-surface-sunken border border-line rounded-lg mb-[8px] cursor-pointer"
         >
-          <input type="checkbox" checked={currentForm.pep_check} onChange={() => {}} style={{ width: "16px", height: "16px", accentColor: "#0284c7", cursor: "pointer", marginTop: "2px", flexShrink: 0 }} />
+          <input type="checkbox" checked={currentForm.pep_check} onChange={() => {}} className="w-[16px] h-[16px] [accent-color:var(--petrol)] cursor-pointer mt-[2px] shrink-0" />
           <div>
-            <div style={{ fontSize: "13px", fontWeight: "500", color: "#0f172a" }}>PEP — Politiek Prominent Persoon</div>
-            <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "2px" }}>Vink aan indien {currentContact?.name ?? "deze partij"} een politiek prominente functie bekleedt of heeft bekleed</div>
+            <div className="text-[13px] font-medium text-ink">PEP — Politiek Prominent Persoon</div>
+            <div className="text-[11px] text-ink-muted mt-[2px]">Vink aan indien {currentContact?.name ?? "deze partij"} een politiek prominente functie bekleedt of heeft bekleed</div>
           </div>
         </div>
 
         <div
           onClick={() => setCurrentForm((f) => ({ ...f, sanctions_check: !f.sanctions_check }))}
-          style={{ display: "flex", alignItems: "flex-start", gap: "10px", padding: "10px 14px", background: "#f8fafc", border: "1px solid #e8ecf0", borderRadius: "8px", cursor: "pointer" }}
+          className="flex items-start gap-[10px] py-[10px] px-[14px] bg-surface-sunken border border-line rounded-lg cursor-pointer"
         >
-          <input type="checkbox" checked={currentForm.sanctions_check} onChange={() => {}} style={{ width: "16px", height: "16px", accentColor: "#0284c7", cursor: "pointer", marginTop: "2px", flexShrink: 0 }} />
+          <input type="checkbox" checked={currentForm.sanctions_check} onChange={() => {}} className="w-[16px] h-[16px] [accent-color:var(--petrol)] cursor-pointer mt-[2px] shrink-0" />
           <div>
-            <div style={{ fontSize: "13px", fontWeight: "500", color: "#0f172a" }}>Sanctielijst gecontroleerd en vrij</div>
-            <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "2px" }}>Bevestig dat u de EU sanctielijst heeft geraadpleegd en geen treffer gevonden</div>
+            <div className="text-[13px] font-medium text-ink">Sanctielijst gecontroleerd en vrij</div>
+            <div className="text-[11px] text-ink-muted mt-[2px]">Bevestig dat u de EU sanctielijst heeft geraadpleegd en geen treffer gevonden</div>
           </div>
         </div>
       </div>
 
       {/* Herkomst vermogen — buyer only */}
       {activeParty === "buyer" && (
-        <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "16px", marginBottom: "14px" }}>
-          <div style={{ fontSize: "10px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "4px" }}>Herkomst Vermogen</div>
-          <div style={{ fontSize: "11px", color: "#94a3b8", marginBottom: "14px" }}>Wettelijk verplicht vast te leggen o.g.v. Wwft artikel 3</div>
+        <div className="bg-surface border border-line rounded-lg p-[16px] mb-[14px]">
+          <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[4px]">Herkomst Vermogen</div>
+          <div className="text-[11px] text-ink-muted mb-[14px]">Wettelijk verplicht vast te leggen o.g.v. Wwft artikel 3</div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "10px" }}>
-            <div style={{ gridColumn: "1 / -1" }}>
+          <div className="grid grid-cols-[1fr_1fr] gap-[10px] mb-[10px]">
+            <div className="[grid-column:1_/_-1]">
               <label style={lbl}>Financieringsvorm</label>
-              <select value={currentForm.financing_type} onChange={(e) => setCurrentForm((f) => ({ ...f, financing_type: e.target.value }))} style={{ ...inp, width: "100%" }}>
+              <select value={currentForm.financing_type} onChange={(e) => setCurrentForm((f) => ({ ...f, financing_type: e.target.value }))} className="w-full" style={{ ...inp }}>
                 <option>Hypotheek</option>
                 <option>Eigen middelen</option>
                 <option>Combinatie</option>
@@ -495,9 +488,9 @@ function WwftSection({ deal, dealId }: { deal: DealWithContacts; dealId: string 
             {showsHypotheek && (
               <div>
                 <label style={lbl}>Hypotheekbedrag</label>
-                <div style={{ position: "relative" }}>
-                  <span style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", fontSize: "13px", color: "#94a3b8" }}>€</span>
-                  <input type="number" value={currentForm.mortgage_amount} onChange={(e) => setCurrentForm((f) => ({ ...f, mortgage_amount: e.target.value }))} placeholder="350000" style={{ ...inp, paddingLeft: "26px" }} />
+                <div className="relative">
+                  <span className="absolute left-[12px] top-[50%] [transform:translateY(-50%)] text-[13px] text-ink-muted">€</span>
+                  <input type="number" value={currentForm.mortgage_amount} onChange={(e) => setCurrentForm((f) => ({ ...f, mortgage_amount: e.target.value }))} placeholder="350000" className="pl-[26px]" style={{ ...inp }} />
                 </div>
               </div>
             )}
@@ -505,9 +498,9 @@ function WwftSection({ deal, dealId }: { deal: DealWithContacts; dealId: string 
             {showsEigenMiddelen && (
               <div style={{ gridColumn: showsHypotheek ? "1 / -1" : "auto" }}>
                 <label style={lbl}>Eigen middelen</label>
-                <div style={{ position: "relative" }}>
-                  <span style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", fontSize: "13px", color: "#94a3b8" }}>€</span>
-                  <input type="number" value={currentForm.own_funds} onChange={(e) => setCurrentForm((f) => ({ ...f, own_funds: e.target.value }))} placeholder="50000" style={{ ...inp, paddingLeft: "26px" }} />
+                <div className="relative">
+                  <span className="absolute left-[12px] top-[50%] [transform:translateY(-50%)] text-[13px] text-ink-muted">€</span>
+                  <input type="number" value={currentForm.own_funds} onChange={(e) => setCurrentForm((f) => ({ ...f, own_funds: e.target.value }))} placeholder="50000" className="pl-[26px]" style={{ ...inp }} />
                 </div>
               </div>
             )}
@@ -520,23 +513,23 @@ function WwftSection({ deal, dealId }: { deal: DealWithContacts; dealId: string 
               onChange={(e) => setCurrentForm((f) => ({ ...f, own_funds_source: e.target.value }))}
               placeholder="Bijv. spaartegoed, erfenis, verkoop vorig appartement..."
               rows={3}
-              style={{ ...inp, resize: "vertical", lineHeight: "1.5", width: "100%" }}
+              className="resize-y leading-[1.5] w-full" style={{ ...inp }}
             />
           </div>
         </div>
       )}
 
       {/* FIU card */}
-      <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "14px 16px", marginBottom: "14px" }}>
-        <div style={{ fontSize: "10px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "10px" }}>FIU — Ongebruikelijke Transacties</div>
+      <div className="bg-surface border border-line rounded-lg py-[14px] px-[16px] mb-[14px]">
+        <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[10px]">FIU — Ongebruikelijke Transacties</div>
         {currentForm.risk_score === "laag" ? (
-          <div style={{ fontSize: "12px", color: "#16a34a" }}>✓ Geen aanleiding voor FIU melding</div>
+          <div className="text-[12px] text-done">✓ Geen aanleiding voor FIU melding</div>
         ) : (
           <div>
-            <div style={{ background: "#fef9c3", border: "1px solid #fde047", borderRadius: "8px", padding: "10px 12px", fontSize: "12px", color: "#854d0e", marginBottom: "6px" }}>
-              ⚠️ Verhoogd risico — overweeg melding bij FIU-Nederland via fiu.nl
+            <div className="bg-deadline-tint border border-deadline rounded-lg py-[10px] px-[12px] text-[12px] text-deadline mb-[6px]">
+              Verhoogd risico — overweeg melding bij FIU-Nederland via fiu.nl
             </div>
-            <a href="https://www.fiu.nl" target="_blank" rel="noopener noreferrer" style={{ fontSize: "11px", color: "#0284c7", textDecoration: "none", display: "inline-block" }}>
+            <a href="https://www.fiu.nl" target="_blank" rel="noopener noreferrer" className="text-[11px] text-petrol no-underline inline-block">
               FIU-Nederland →
             </a>
           </div>
@@ -547,7 +540,7 @@ function WwftSection({ deal, dealId }: { deal: DealWithContacts; dealId: string 
       <button
         onClick={handleSave}
         disabled={saving}
-        style={{ width: "100%", background: "#0284c7", border: "none", borderRadius: "10px", padding: "12px", fontSize: "14px", fontWeight: "700", color: "#fff", cursor: "pointer", opacity: saving ? 0.6 : 1, marginBottom: "8px", fontFamily: "DM Sans, Helvetica Neue, sans-serif" }}
+        className="w-full bg-petrol border-0 rounded-lg p-[12px] text-[14px] font-bold text-on-petrol cursor-pointer mb-[8px]" style={{ opacity: saving ? 0.6 : 1 }}
       >
         {saving ? "Opslaan…" : "Risicobeoordeling opslaan"}
       </button>
@@ -555,7 +548,7 @@ function WwftSection({ deal, dealId }: { deal: DealWithContacts; dealId: string 
       {/* Export button */}
       <button
         onClick={() => console.log("wwft export", { buyerEntry, sellerEntry, buyerForm, sellerForm })}
-        style={{ width: "100%", background: "#fff", border: "1px solid #e8ecf0", borderRadius: "8px", padding: "10px", fontSize: "13px", color: "#64748b", cursor: "pointer", fontFamily: "DM Sans, Helvetica Neue, sans-serif" }}
+        className="w-full bg-surface border border-line rounded-lg p-[10px] text-[13px] text-ink-muted cursor-pointer"
       >
         Dossier exporteren
       </button>
@@ -575,10 +568,10 @@ interface Message {
 }
 
 const STATUS_BADGE: Record<string, { bg: string; color: string; label: string }> = {
-  concept:   { bg: "#fef9c3", color: "#854d0e", label: "Concept" },
-  gepland:   { bg: "#dbeafe", color: "#1e40af", label: "Gepland" },
-  verzonden: { bg: "#dcfce7", color: "#14532d", label: "Verzonden" },
-  mislukt:   { bg: "#fee2e2", color: "#991b1b", label: "Mislukt" },
+  concept:   { bg: "var(--deadline-tint)", color: "var(--deadline)", label: "Concept" },
+  gepland:   { bg: "var(--petrol-tint)", color: "var(--petrol-strong)", label: "Gepland" },
+  verzonden: { bg: "var(--done-tint)", color: "var(--done)", label: "Verzonden" },
+  mislukt:   { bg: "var(--risk-tint)", color: "var(--risk)", label: "Mislukt" },
 };
 
 function DealMessageCard({ msg, recipients, onRefresh }: {
@@ -619,51 +612,51 @@ function DealMessageCard({ msg, recipients, onRefresh }: {
   const badge = STATUS_BADGE[msg.status] ?? STATUS_BADGE.concept;
 
   return (
-    <div style={{ background: "#fff", border: `1px solid ${isPending ? "#e8ecf0" : "#e8ecf0"}`, borderLeft: `4px solid ${isPending ? "#f59e0b" : "#16a34a"}`, borderRadius: "12px", padding: "14px 16px", marginBottom: 8 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 8 }}>
+    <div className="bg-surface rounded-lg py-[14px] px-[16px] mb-[8px]" style={{ border: `1px solid ${isPending ? "var(--line)" : "var(--line)"}`, borderLeft: `4px solid ${isPending ? "var(--deadline)" : "var(--done)"}` }}>
+      <div className="flex items-start justify-between mb-[8px]">
         <div>
-          <div style={{ fontSize: "13px", fontWeight: "600", color: "#0f172a" }}>{recipient?.name ?? "Onbekend"}</div>
-          {msg.trigger_event && <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "2px" }}>{msg.trigger_event}</div>}
+          <div className="text-[13px] font-semibold text-ink">{recipient?.name ?? "Onbekend"}</div>
+          {msg.trigger_event && <div className="text-[11px] text-ink-muted mt-[2px]">{msg.trigger_event}</div>}
         </div>
-        <span style={{ padding: "3px 8px", borderRadius: "20px", fontSize: "11px", fontWeight: "600", background: badge.bg, color: badge.color, flexShrink: 0 }}>{badge.label}</span>
+        <span className="py-[3px] px-[8px] rounded-lg text-[11px] font-semibold shrink-0" style={{ background: badge.bg, color: badge.color }}>{badge.label}</span>
       </div>
 
       {editing ? (
-        <div style={{ marginBottom: 8 }}>
+        <div className="mb-[8px]">
           <textarea
             value={editText}
             onChange={(e) => setEditText(e.target.value)}
-            style={{ width: "100%", padding: "10px 14px", border: "1px solid #0284c7", borderRadius: 10, fontSize: "12px", color: "#0f172a", resize: "vertical", minHeight: 70, boxSizing: "border-box", outline: "none", fontFamily: "DM Sans, Helvetica Neue, sans-serif", lineHeight: 1.5 }}
+            className="w-full py-[10px] px-[14px] border border-petrol rounded-lg text-[12px] text-ink resize-y min-h-[70px] box-border outline-none leading-[1.5]"
           />
-          <button onClick={handleSaveEdit} style={{ marginTop: 6, padding: "5px 12px", background: "#0284c7", color: "#fff", border: "none", borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: "pointer" }}>Opslaan</button>
+          <button onClick={handleSaveEdit} className="mt-[6px] py-[5px] px-[12px] bg-petrol text-on-petrol border-0 rounded-md text-[11px] font-semibold cursor-pointer">Opslaan</button>
         </div>
       ) : (
-        <div style={{ background: "#dcfce7", borderRadius: "4px 12px 12px 12px", padding: "10px 14px", fontSize: "12px", color: "#0f172a", maxWidth: "85%", lineHeight: "1.5", marginBottom: isPending ? 10 : 0 }}>
+        <div className="bg-done-tint rounded-sm py-[10px] px-[14px] text-[12px] text-ink max-w-[85%] leading-[1.5]" style={{ marginBottom: isPending ? 10 : 0 }}>
           {editText}
         </div>
       )}
 
       {confirming && (
-        <div style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 8, padding: "10px 14px", margin: "8px 0" }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: "#dc2626", marginBottom: 8 }}>Weet je zeker dat je dit bericht wilt verwijderen?</div>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button onClick={handleDelete} style={{ padding: "4px 10px", background: "#dc2626", color: "#fff", border: "none", borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: "pointer" }}>Ja, verwijderen</button>
-            <button onClick={() => setConfirming(false)} style={{ padding: "4px 10px", background: "#fff", color: "#64748b", border: "1px solid #e8ecf0", borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: "pointer" }}>Annuleren</button>
+        <div className="bg-risk-tint border border-line rounded-lg py-[10px] px-[14px] my-[8px] mx-0">
+          <div className="text-[12px] font-semibold text-risk mb-[8px]">Weet je zeker dat je dit bericht wilt verwijderen?</div>
+          <div className="flex gap-[8px]">
+            <button onClick={handleDelete} className="py-[4px] px-[10px] bg-risk text-on-petrol border-0 rounded-md text-[11px] font-semibold cursor-pointer">Ja, verwijderen</button>
+            <button onClick={() => setConfirming(false)} className="py-[4px] px-[10px] bg-surface text-ink-muted border border-line rounded-md text-[11px] font-semibold cursor-pointer">Annuleren</button>
           </div>
         </div>
       )}
 
       {isPending && !done && (
-        <div style={{ display: "flex", gap: 6 }}>
-          <button onClick={handleApprove} disabled={approving} style={{ padding: "7px 14px", background: "#16a34a", color: "#fff", border: "none", borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: "pointer", opacity: approving ? 0.7 : 1 }}>
+        <div className="flex gap-[6px]">
+          <button onClick={handleApprove} disabled={approving} className="py-[7px] px-[14px] bg-done text-on-petrol border-0 rounded-lg text-[12px] font-bold cursor-pointer" style={{ opacity: approving ? 0.7 : 1 }}>
             {approving ? "Versturen…" : "✓ Goedkeuren"}
           </button>
-          <button onClick={() => { setEditing(!editing); setConfirming(false); }} style={{ padding: "7px 14px", background: "#fff", color: "#64748b", border: "1px solid #e8ecf0", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>✏️ Aanpassen</button>
-          <button onClick={() => { setConfirming(true); setEditing(false); }} style={{ padding: "7px 14px", background: "#fff", color: "#dc2626", border: "1px solid #fecaca", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>✗ Verwijderen</button>
+          <button onClick={() => { setEditing(!editing); setConfirming(false); }} className="py-[7px] px-[14px] bg-surface text-ink-muted border border-line rounded-lg text-[12px] font-semibold cursor-pointer">Aanpassen</button>
+          <button onClick={() => { setConfirming(true); setEditing(false); }} className="py-[7px] px-[14px] bg-surface text-risk border border-line rounded-lg text-[12px] font-semibold cursor-pointer">✗ Verwijderen</button>
         </div>
       )}
       {done && (
-        <div style={{ fontSize: 12, color: "#16a34a", fontWeight: 600, marginTop: 4 }}>✓ Verstuurd!</div>
+        <div className="text-[12px] text-done font-semibold mt-[4px]">✓ Verstuurd!</div>
       )}
     </div>
   );
@@ -745,39 +738,39 @@ function WhatsAppSection({ deal, dealId }: { deal: DealWithContacts; dealId: str
   }
 
   const inpStyle: React.CSSProperties = {
-    width: "100%", padding: "9px 12px", border: "1px solid #e8ecf0", borderRadius: "8px",
-    fontSize: "13px", color: "#0f172a", background: "#fff", outline: "none",
-    boxSizing: "border-box", fontFamily: "DM Sans, Helvetica Neue, sans-serif",
+    width: "100%", padding: "9px 12px", border: "1px solid var(--line)", borderRadius: "8px",
+    fontSize: "13px", color: "var(--ink)", background: "var(--surface)", outline: "none",
+    boxSizing: "border-box", fontFamily: "inherit",
   };
 
   return (
-    <div style={{ padding: "20px 24px", maxWidth: "640px" }}>
+    <div className="py-[20px] px-[24px] max-w-[640px]">
       {toast && (
-        <div style={{ position: "fixed", bottom: "24px", right: "24px", background: "#0f172a", color: "#fff", padding: "12px 18px", borderRadius: "10px", fontSize: "13px", fontWeight: "600", zIndex: 999, boxShadow: "0 4px 16px rgba(0,0,0,0.15)" }}>
+        <div className="fixed bottom-[24px] right-[24px] bg-ink text-on-petrol py-[12px] px-[18px] rounded-lg text-[13px] font-semibold z-[999]">
           Opgeslagen ✓
         </div>
       )}
 
       {/* 1. Header */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <span style={{ fontSize: "10px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px" }}>WhatsApp</span>
-          <button onClick={() => router.push("/dashboard/whatsapp")} style={{ background: "none", border: "none", fontSize: 12, color: "#0284c7", fontWeight: 600, cursor: "pointer", padding: 0 }}>
+      <div className="flex items-center justify-between mb-[16px]">
+        <div className="flex items-center gap-[12px]">
+          <span className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px]">WhatsApp</span>
+          <button onClick={() => router.push("/dashboard/whatsapp")} className="bg-transparent border-0 text-[12px] text-petrol font-semibold cursor-pointer p-0">
             Naar inbox →
           </button>
         </div>
-        <button onClick={() => setShowCompose(!showCompose)} style={{ padding: "7px 14px", background: "#0284c7", border: "none", borderRadius: "8px", color: "#fff", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>
+        <button onClick={() => setShowCompose(!showCompose)} className="py-[7px] px-[14px] bg-petrol border-0 rounded-lg text-on-petrol text-[12px] font-semibold cursor-pointer">
           + Bericht opstellen
         </button>
       </div>
 
       {/* 2. Compose form */}
       {showCompose && (
-        <div style={{ background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
-          <div style={{ fontSize: "10px", fontWeight: "700", color: "#0369a1", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "12px" }}>Nieuw bericht</div>
+        <div className="bg-petrol-tint border border-line rounded-lg p-[16px] mb-[16px]">
+          <div className="text-[10px] font-bold text-petrol-strong uppercase tracking-[0.8px] mb-[12px]">Nieuw bericht</div>
 
-          <div style={{ marginBottom: "10px" }}>
-            <label style={{ display: "block", fontSize: "10px", fontWeight: "500", color: "#0369a1", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: "6px" }}>Ontvanger</label>
+          <div className="mb-[10px]">
+            <label className="block text-[10px] font-medium text-petrol-strong uppercase tracking-[0.6px] mb-[6px]">Ontvanger</label>
             <select value={recipientId} onChange={(e) => setRecipientId(e.target.value)} style={inpStyle}>
               {recipients.map((r) => (
                 <option key={r.id} value={r.id}>{r.label}: {r.name}</option>
@@ -785,24 +778,24 @@ function WhatsAppSection({ deal, dealId }: { deal: DealWithContacts; dealId: str
             </select>
           </div>
 
-          <div style={{ marginBottom: "8px" }}>
-            <label style={{ display: "block", fontSize: "10px", fontWeight: "500", color: "#0369a1", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: "6px" }}>Bericht</label>
+          <div className="mb-[8px]">
+            <label className="block text-[10px] font-medium text-petrol-strong uppercase tracking-[0.6px] mb-[6px]">Bericht</label>
             <textarea
               value={messageText}
               onChange={(e) => setMessageText(e.target.value)}
               placeholder="Typ je bericht of laat AI het genereren..."
               rows={4}
-              style={{ ...inpStyle, resize: "vertical", lineHeight: "1.5" }}
+              className="resize-y leading-[1.5]" style={{ ...inpStyle }}
             />
           </div>
 
-          <div style={{ display: "flex", gap: "8px", alignItems: "center", marginBottom: "12px" }}>
-            <button onClick={handleGenerateAI} disabled={generatingAI} style={{ padding: "6px 12px", background: "#fff", border: "1px solid #bae6fd", borderRadius: "6px", fontSize: "11px", color: "#0284c7", cursor: "pointer", fontWeight: "500", opacity: generatingAI ? 0.6 : 1 }}>
-              {generatingAI ? "Genereren…" : "✦ AI genereer"}
+          <div className="flex gap-[8px] items-center mb-[12px]">
+            <button onClick={handleGenerateAI} disabled={generatingAI} className="py-[6px] px-[12px] bg-surface border border-line rounded-md text-[11px] text-petrol cursor-pointer font-medium" style={{ opacity: generatingAI ? 0.6 : 1 }}>
+              {generatingAI ? "Genereren…" : "AI genereer"}
             </button>
           </div>
 
-          <button onClick={handleSave} disabled={saving || !messageText.trim()} style={{ width: "100%", background: "#0284c7", border: "none", borderRadius: "8px", padding: "10px", fontSize: "13px", fontWeight: "600", color: "#fff", cursor: "pointer", opacity: saving || !messageText.trim() ? 0.5 : 1, fontFamily: "DM Sans, Helvetica Neue, sans-serif" }}>
+          <button onClick={handleSave} disabled={saving || !messageText.trim()} className="w-full bg-petrol border-0 rounded-lg p-[10px] text-[13px] font-semibold text-on-petrol cursor-pointer" style={{ opacity: saving || !messageText.trim() ? 0.5 : 1 }}>
             {saving ? "Opslaan…" : "Opslaan"}
           </button>
         </div>
@@ -810,15 +803,15 @@ function WhatsAppSection({ deal, dealId }: { deal: DealWithContacts; dealId: str
 
       {/* 3/4. Message list or empty state */}
       {messages.length === 0 ? (
-        <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "48px 24px", textAlign: "center" }}>
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ margin: "0 auto 12px" }}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
-          <div style={{ fontSize: "14px", color: "#94a3b8", marginBottom: "16px" }}>Nog geen berichten voor deze deal</div>
-          <button onClick={() => setShowCompose(true)} style={{ padding: "8px 16px", background: "#0284c7", border: "none", borderRadius: "8px", color: "#fff", fontSize: "13px", fontWeight: "600", cursor: "pointer" }}>
+        <div className="bg-surface border border-line rounded-lg py-[48px] px-[24px] text-center">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--ink-muted)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mt-0 mx-auto mb-[12px]"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+          <div className="text-[14px] text-ink-muted mb-[16px]">Nog geen berichten voor deze deal</div>
+          <button onClick={() => setShowCompose(true)} className="py-[8px] px-[16px] bg-petrol border-0 rounded-lg text-on-petrol text-[13px] font-semibold cursor-pointer">
             + Eerste bericht opstellen
           </button>
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column" }}>
+        <div className="flex flex-col">
           {messages.map((msg) => (
             <DealMessageCard key={msg.id} msg={msg} recipients={recipients} onRefresh={loadMessages} />
           ))}
@@ -831,19 +824,19 @@ function WhatsAppSection({ deal, dealId }: { deal: DealWithContacts; dealId: str
 // ─── Section components ───────────────────────────────────────────────────────
 
 const sectionInp: React.CSSProperties = {
-  width: "100%", padding: "9px 12px", border: "1px solid #e8ecf0", borderRadius: "8px",
-  fontSize: "13px", color: "#0f172a", background: "#fff", outline: "none",
-  boxSizing: "border-box", fontFamily: "DM Sans, Helvetica Neue, sans-serif",
+  width: "100%", padding: "9px 12px", border: "1px solid var(--line)", borderRadius: "8px",
+  fontSize: "13px", color: "var(--ink)", background: "var(--surface)", outline: "none",
+  boxSizing: "border-box", fontFamily: "inherit",
 };
 const sectionLbl: React.CSSProperties = {
-  display: "block", fontSize: "10px", fontWeight: "500", color: "#94a3b8",
+  display: "block", fontSize: "10px", fontWeight: "500", color: "var(--ink-muted)",
   textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: "6px",
 };
 
 function SectionWrap({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div style={{ padding: "20px 24px", maxWidth: "680px" }}>
-      <div style={{ fontSize: "10px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "16px" }}>{title}</div>
+    <div className="py-[20px] px-[24px] max-w-[680px]">
+      <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[16px]">{title}</div>
       {children}
     </div>
   );
@@ -851,7 +844,7 @@ function SectionWrap({ title, children }: { title: string; children: React.React
 
 function Card({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
   return (
-    <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "16px 20px", marginBottom: "12px", ...style }}>
+    <div className="bg-surface border border-line rounded-lg py-[16px] px-[20px] mb-[12px]" style={{ ...style }}>
       {children}
     </div>
   );
@@ -902,54 +895,54 @@ function BezichtigingenSection({ dealId, currentStage, onAdvanceStage }: { dealI
 
   return (
     <SectionWrap title="Bezichtigingen">
-      {toast && <div style={{ position: "fixed", bottom: "24px", right: "24px", background: "#0f172a", color: "#fff", padding: "12px 18px", borderRadius: "10px", fontSize: "13px", fontWeight: "600", zIndex: 999 }}>Opgeslagen ✓</div>}
+      {toast && <div className="fixed bottom-[24px] right-[24px] bg-ink text-on-petrol py-[12px] px-[18px] rounded-lg text-[13px] font-semibold z-[999]">Opgeslagen ✓</div>}
       {showBodBanner && (
-        <div style={{ background: "#fffbeb", border: "1px solid #fde68a", borderRadius: "10px", padding: "14px 16px", marginBottom: "12px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div className="bg-deadline-tint border border-line rounded-lg py-[14px] px-[16px] mb-[12px] flex items-center justify-between">
           <div>
-            <div style={{ fontSize: "13px", fontWeight: "600", color: "#92400e", marginBottom: "2px" }}>Goede match! Bod bespreken?</div>
-            <div style={{ fontSize: "12px", color: "#b45309" }}>Een bezichtiging scoorde 4+ sterren. Wil je de fase naar Bod zetten?</div>
+            <div className="text-[13px] font-semibold text-deadline mb-[2px]">Goede match! Bod bespreken?</div>
+            <div className="text-[12px] text-deadline">Een bezichtiging scoorde 4+ sterren. Wil je de fase naar Bod zetten?</div>
           </div>
-          <div style={{ display: "flex", gap: "8px", flexShrink: 0 }}>
-            <button onClick={() => setShowBodBanner(false)} style={{ padding: "6px 12px", border: "1px solid #fde68a", background: "#fff", borderRadius: "6px", fontSize: "12px", color: "#92400e", cursor: "pointer" }}>Later</button>
-            <button onClick={async () => { await onAdvanceStage("bod", "Fase bijgewerkt naar Bod"); setShowBodBanner(false); }} style={{ padding: "6px 12px", background: "#f59e0b", border: "none", borderRadius: "6px", fontSize: "12px", fontWeight: "600", color: "#fff", cursor: "pointer" }}>Ja, zet naar Bod →</button>
+          <div className="flex gap-[8px] shrink-0">
+            <button onClick={() => setShowBodBanner(false)} className="py-[6px] px-[12px] border border-line bg-surface rounded-md text-[12px] text-deadline cursor-pointer">Later</button>
+            <button onClick={async () => { await onAdvanceStage("bod", "Fase bijgewerkt naar Bod"); setShowBodBanner(false); }} className="py-[6px] px-[12px] bg-deadline border-0 rounded-md text-[12px] font-semibold text-on-petrol cursor-pointer">Ja, zet naar Bod →</button>
           </div>
         </div>
       )}
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "12px" }}>
-        <button onClick={() => setShowForm(!showForm)} style={{ padding: "7px 14px", background: "#0284c7", border: "none", borderRadius: "8px", color: "#fff", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>+ Bezichtiging plannen</button>
+      <div className="flex justify-end mb-[12px]">
+        <button onClick={() => setShowForm(!showForm)} className="py-[7px] px-[14px] bg-petrol border-0 rounded-lg text-on-petrol text-[12px] font-semibold cursor-pointer">+ Bezichtiging plannen</button>
       </div>
       {showForm && (
         <Card>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "10px" }}>
+          <div className="grid grid-cols-[1fr_1fr] gap-[10px] mb-[10px]">
             <div><label style={sectionLbl}>Datum</label><input type="date" value={date} onChange={e => setDate(e.target.value)} style={sectionInp} /></div>
             <div><label style={sectionLbl}>Tijd</label><input type="time" value={time} onChange={e => setTime(e.target.value)} style={sectionInp} /></div>
           </div>
-          <div style={{ marginBottom: "10px" }}><label style={sectionLbl}>Feedback koper</label><textarea value={feedback} onChange={e => setFeedback(e.target.value)} placeholder="Bijv. interesse, opmerkingen..." rows={3} style={{ ...sectionInp, resize: "vertical", lineHeight: "1.5" }} /></div>
-          <div style={{ marginBottom: "14px" }}>
+          <div className="mb-[10px]"><label style={sectionLbl}>Feedback koper</label><textarea value={feedback} onChange={e => setFeedback(e.target.value)} placeholder="Bijv. interesse, opmerkingen..." rows={3} className="resize-y leading-[1.5]" style={{ ...sectionInp }} /></div>
+          <div className="mb-[14px]">
             <label style={sectionLbl}>Beoordeling</label>
-            <div style={{ display: "flex", gap: "6px" }}>
+            <div className="flex gap-[6px]">
               {[1, 2, 3, 4, 5].map(s => (
-                <button key={s} onClick={() => setRating(s === rating ? 0 : s)} style={{ width: "32px", height: "32px", borderRadius: "6px", border: "1px solid #e8ecf0", background: s <= rating ? "#fbbf24" : "#f8fafc", cursor: "pointer", fontSize: "16px", lineHeight: "1", color: s <= rating ? "#fff" : "#94a3b8" }}>★</button>
+                <button key={s} onClick={() => setRating(s === rating ? 0 : s)} className="w-[32px] h-[32px] rounded-md border border-line cursor-pointer text-[16px] leading-[1]" style={{ background: s <= rating ? "var(--deadline)" : "var(--surface-sunken)", color: s <= rating ? "var(--on-petrol)" : "var(--ink-muted)" }}></button>
               ))}
             </div>
           </div>
-          <button onClick={handleSave} disabled={saving || !date} style={{ background: "#0284c7", border: "none", borderRadius: "8px", padding: "9px 16px", fontSize: "13px", fontWeight: "600", color: "#fff", cursor: "pointer", opacity: saving || !date ? 0.5 : 1 }}>{saving ? "Opslaan…" : "Opslaan"}</button>
+          <button onClick={handleSave} disabled={saving || !date} className="bg-petrol border-0 rounded-lg py-[9px] px-[16px] text-[13px] font-semibold text-on-petrol cursor-pointer" style={{ opacity: saving || !date ? 0.5 : 1 }}>{saving ? "Opslaan…" : "Opslaan"}</button>
         </Card>
       )}
       {items.length === 0 && !showForm ? (
-        <Card style={{ textAlign: "center", padding: "40px" }}><p style={{ fontSize: "13px", color: "#94a3b8", margin: 0 }}>Nog geen bezichtigingen gepland</p></Card>
+        <Card style={{ textAlign: "center", padding: "40px" }}><p className="text-[13px] text-ink-muted m-0">Nog geen bezichtigingen gepland</p></Card>
       ) : items.map(item => (
         <Card key={item.id}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+          <div className="flex justify-between items-start">
             <div>
-              <div style={{ fontSize: "14px", fontWeight: "600", color: "#0f172a", marginBottom: "4px" }}>
+              <div className="text-[14px] font-semibold text-ink mb-[4px]">
                 {new Date(item.date).toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" })}
-                {item.time && <span style={{ fontSize: "13px", color: "#64748b", fontWeight: "400", marginLeft: "8px" }}>om {item.time}</span>}
+                {item.time && <span className="text-[13px] text-ink-muted font-normal ml-[8px]">om {item.time}</span>}
               </div>
-              {item.feedback && <div style={{ fontSize: "12px", color: "#64748b", lineHeight: "1.5" }}>{item.feedback}</div>}
-              {item.rating && <div style={{ fontSize: "13px", color: "#f59e0b", marginTop: "4px" }}>{"★".repeat(item.rating)}{"☆".repeat(5 - item.rating)}</div>}
+              {item.feedback && <div className="text-[12px] text-ink-muted leading-[1.5]">{item.feedback}</div>}
+              {item.rating && <div className="text-[13px] text-deadline mt-[4px]">{"".repeat(item.rating)}{"".repeat(5 - item.rating)}</div>}
             </div>
-            <span style={{ fontSize: "10px", color: "#94a3b8", whiteSpace: "nowrap", marginLeft: "12px" }}>{new Date(item.created_at).toLocaleDateString("nl-NL")}</span>
+            <span className="text-[10px] text-ink-muted whitespace-nowrap ml-[12px]">{new Date(item.created_at).toLocaleDateString("nl-NL")}</span>
           </div>
         </Card>
       ))}
@@ -1007,7 +1000,7 @@ function VerkoperSection({ deal }: { deal: DealWithContacts }) {
   if (!seller) return (
     <SectionWrap title="Verkoper">
       <Card style={{ textAlign: "center", padding: "40px" }}>
-        <p style={{ fontSize: "13px", color: "#94a3b8", margin: 0 }}>Geen verkoper gekoppeld aan deze deal</p>
+        <p className="text-[13px] text-ink-muted m-0">Geen verkoper gekoppeld aan deze deal</p>
       </Card>
     </SectionWrap>
   );
@@ -1015,39 +1008,39 @@ function VerkoperSection({ deal }: { deal: DealWithContacts }) {
   return (
     <SectionWrap title="Verkoper">
       {toast && (
-        <div style={{ position: "fixed", bottom: 24, right: 24, background: "#0f172a", color: "#fff", padding: "12px 18px", borderRadius: 10, fontSize: 13, fontWeight: 600, zIndex: 999, boxShadow: "0 4px 16px rgba(0,0,0,0.15)" }}>
+        <div className="fixed bottom-[24px] right-[24px] bg-ink text-on-petrol py-[12px] px-[18px] rounded-lg text-[13px] font-semibold z-[999]">
           {toast}
         </div>
       )}
 
       {/* Seller contact */}
       <Card style={{ marginBottom: "12px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "16px" }}>
-          <div style={{ width: "48px", height: "48px", borderRadius: "50%", background: "linear-gradient(135deg, #10b981, #059669)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: "20px", fontWeight: "700", flexShrink: 0 }}>
+        <div className="flex items-center gap-[12px] mb-[16px]">
+          <div className="w-[48px] h-[48px] rounded-full bg-petrol flex items-center justify-center text-on-petrol text-[20px] font-bold shrink-0">
             {seller.name.charAt(0).toUpperCase()}
           </div>
           <div>
-            <div style={{ fontSize: "16px", fontWeight: "700", color: "#0f172a" }}>{seller.name}</div>
-            <div style={{ fontSize: "11px", color: "#94a3b8" }}>Verkoper</div>
+            <div className="text-[16px] font-bold text-ink">{seller.name}</div>
+            <div className="text-[11px] text-ink-muted">Verkoper</div>
           </div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "16px" }}>
+        <div className="flex flex-col gap-[10px] mb-[16px]">
           {([
-            { icon: "📞", label: "Telefoon", value: seller.phone },
-            { icon: "✉️", label: "E-mail",   value: seller.email },
-            { icon: "📍", label: "Object",   value: deal.address },
+            { icon: "", label: "Telefoon", value: seller.phone },
+            { icon: "", label: "E-mail",   value: seller.email },
+            { icon: "", label: "Object",   value: deal.address },
           ] as { icon: string; label: string; value: string | null | undefined }[]).filter(r => r.value).map(row => (
-            <div key={row.label} style={{ display: "flex", alignItems: "center", gap: "12px", padding: "10px 14px", background: "#f8fafc", border: "1px solid #e8ecf0", borderRadius: "8px" }}>
-              <span style={{ fontSize: "16px" }}>{row.icon}</span>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: "10px", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.3px" }}>{row.label}</div>
-                <div style={{ fontSize: "13px", color: "#0f172a", fontWeight: "500" }}>{row.value}</div>
+            <div key={row.label} className="flex items-center gap-[12px] py-[10px] px-[14px] bg-surface-sunken border border-line rounded-lg">
+              <span className="text-[16px]">{row.icon}</span>
+              <div className="flex-1">
+                <div className="text-[10px] text-ink-muted uppercase tracking-[0.3px]">{row.label}</div>
+                <div className="text-[13px] text-ink font-medium">{row.value}</div>
               </div>
             </div>
           ))}
         </div>
         {seller.phone && (
-          <a href={`https://wa.me/${seller.phone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "7px 14px", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "8px", color: "#16a34a", fontSize: "12px", fontWeight: "600", textDecoration: "none" }}>
+          <a href={`https://wa.me/${seller.phone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-[6px] py-[7px] px-[14px] bg-done-tint border border-line rounded-lg text-done text-[12px] font-semibold no-underline">
             WhatsApp sturen
           </a>
         )}
@@ -1055,44 +1048,37 @@ function VerkoperSection({ deal }: { deal: DealWithContacts }) {
 
       {/* AI weekrapport generator */}
       <Card>
-        <div style={{ fontSize: "10px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "4px" }}>
+        <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[4px]">
           AI Weekrapport
         </div>
-        <div style={{ fontSize: "11px", color: "#94a3b8", marginBottom: "14px" }}>
+        <div className="text-[11px] text-ink-muted mb-[14px]">
           Stuur wekelijks een update naar de verkoper over de voortgang van de verkoop
         </div>
         <button
           onClick={handleGenerateRapport}
           disabled={generating}
-          style={{
-            width: "100%", padding: "10px 16px",
-            background: generating ? "#94a3b8" : "linear-gradient(135deg, #0284c7, #0369a1)",
-            color: "#fff", border: "none", borderRadius: "8px",
-            fontSize: "13px", fontWeight: "700", cursor: generating ? "default" : "pointer",
-            display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-            fontFamily: "DM Sans, Helvetica Neue, sans-serif",
-          }}
+          className="w-full py-[10px] px-[16px] text-on-petrol border-0 rounded-lg text-[13px] font-bold flex items-center justify-center gap-[8px]" style={{ background: generating ? "var(--ink-muted)" : "var(--petrol)", cursor: generating ? "default" : "pointer" }}
         >
-          {generating ? "Genereren…" : "✦ Genereer weekrapport"}
+          {generating ? "Genereren…" : "Genereer weekrapport"}
         </button>
 
         {rapport && (
-          <div style={{ marginTop: 14 }}>
-            <div style={{ background: "#f8fafc", border: "1px solid #e8ecf0", borderRadius: 8, padding: "14px 16px", fontSize: "13px", color: "#0f172a", lineHeight: 1.7, whiteSpace: "pre-wrap", marginBottom: 10 }}>
+          <div className="mt-[14px]">
+            <div className="bg-surface-sunken border border-line rounded-lg py-[14px] px-[16px] text-[13px] text-ink leading-[1.7] whitespace-pre-wrap mb-[10px]">
               {rapport}
             </div>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div className="flex gap-[8px]">
               <button
                 onClick={handleSaveAsWhatsApp}
                 disabled={saved}
-                style={{ padding: "7px 14px", background: saved ? "#f0fdf4" : "#0284c7", border: saved ? "1px solid #bbf7d0" : "none", borderRadius: 8, fontSize: 12, fontWeight: 600, color: saved ? "#16a34a" : "#fff", cursor: saved ? "default" : "pointer" }}
+                className="py-[7px] px-[14px] rounded-lg text-[12px] font-semibold" style={{ background: saved ? "var(--done-tint)" : "var(--petrol)", border: saved ? "1px solid var(--line)" : "none", color: saved ? "var(--done)" : "var(--on-petrol)", cursor: saved ? "default" : "pointer" }}
               >
                 {saved ? "✓ Opgeslagen" : "WhatsApp naar verkoper"}
               </button>
               <button
                 onClick={handleGenerateRapport}
                 disabled={generating}
-                style={{ padding: "7px 14px", background: "#fff", border: "1px solid #e8ecf0", borderRadius: 8, fontSize: 12, fontWeight: 600, color: "#64748b", cursor: "pointer" }}
+                className="py-[7px] px-[14px] bg-surface border border-line rounded-lg text-[12px] font-semibold text-ink-muted cursor-pointer"
               >
                 Opnieuw genereren
               </button>
@@ -1209,60 +1195,60 @@ function DocumentenSection({ dealId, currentStage, onAdvanceStage }: { dealId: s
   }
 
   const STATUS_STYLE: Record<string, { bg: string; color: string; border: string }> = {
-    ontbreekt:  { bg: "#fef2f2", color: "#ef4444", border: "#fca5a5" },
-    ontvangen:  { bg: "#eff6ff", color: "#0284c7", border: "#bae6fd" },
-    ondertekend:{ bg: "#f0fdf4", color: "#16a34a", border: "#bbf7d0" },
+    ontbreekt:  { bg: "var(--risk-tint)", color: "var(--risk)", border: "var(--line)" },
+    ontvangen:  { bg: "var(--petrol-tint)", color: "var(--petrol)", border: "var(--line)" },
+    ondertekend:{ bg: "var(--done-tint)", color: "var(--done)", border: "var(--line)" },
   };
 
   const SOURCE_STYLE: Record<string, { bg: string; color: string }> = {
-    Realworks: { bg: "#f0f9ff", color: "#0284c7" },
-    "Zibber":  { bg: "#faf5ff", color: "#7c3aed" },
-    "Move.nl": { bg: "#fff7ed", color: "#f97316" },
-    Kadaster:  { bg: "#f0fdf4", color: "#16a34a" },
-    Notaris:   { bg: "#fef9c3", color: "#854d0e" },
-    Handmatig: { bg: "#f8fafc", color: "#64748b" },
+    Realworks: { bg: "var(--petrol-tint)", color: "var(--petrol)" },
+    "Zibber":  { bg: "var(--petrol-tint)", color: "var(--petrol)" },
+    "Move.nl": { bg: "var(--deadline-tint)", color: "var(--deadline)" },
+    Kadaster:  { bg: "var(--done-tint)", color: "var(--done)" },
+    Notaris:   { bg: "var(--deadline-tint)", color: "var(--deadline)" },
+    Handmatig: { bg: "var(--surface-sunken)", color: "var(--ink-muted)" },
   };
 
   return (
     <SectionWrap title="Documenten">
       {showVoorwaardenBanner && (
-        <div style={{ background: "#faf5ff", border: "1px solid #e9d5ff", borderRadius: "10px", padding: "14px 16px", marginBottom: "12px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div className="bg-petrol-tint border border-line rounded-lg py-[14px] px-[16px] mb-[12px] flex items-center justify-between">
           <div>
-            <div style={{ fontSize: "13px", fontWeight: "600", color: "#7c3aed", marginBottom: "2px" }}>Koopovereenkomst ondertekend!</div>
-            <div style={{ fontSize: "12px", color: "#9333ea" }}>Ga verder naar ontbindende voorwaarden. 3 standaardvoorwaarden worden aangemaakt.</div>
+            <div className="text-[13px] font-semibold text-petrol mb-[2px]">Koopovereenkomst ondertekend!</div>
+            <div className="text-[12px] text-petrol">Ga verder naar ontbindende voorwaarden. 3 standaardvoorwaarden worden aangemaakt.</div>
           </div>
-          <div style={{ display: "flex", gap: "8px", flexShrink: 0 }}>
-            <button onClick={() => setShowVoorwaardenBanner(false)} style={{ padding: "6px 12px", border: "1px solid #e9d5ff", background: "#fff", borderRadius: "6px", fontSize: "12px", color: "#7c3aed", cursor: "pointer" }}>Later</button>
-            <button onClick={handleAdvanceToVoorwaarden} style={{ padding: "6px 12px", background: "#7c3aed", border: "none", borderRadius: "6px", fontSize: "12px", fontWeight: "600", color: "#fff", cursor: "pointer" }}>Naar Voorwaarden →</button>
+          <div className="flex gap-[8px] shrink-0">
+            <button onClick={() => setShowVoorwaardenBanner(false)} className="py-[6px] px-[12px] border border-line bg-surface rounded-md text-[12px] text-petrol cursor-pointer">Later</button>
+            <button onClick={handleAdvanceToVoorwaarden} className="py-[6px] px-[12px] bg-petrol border-0 rounded-md text-[12px] font-semibold text-on-petrol cursor-pointer">Naar Voorwaarden →</button>
           </div>
         </div>
       )}
 
       {/* Progress bar */}
-      <div style={{ marginBottom: 16 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-          <span style={{ fontSize: 11, color: "#64748b" }}>{completeCount} van {expected.length} documenten compleet</span>
-          <span style={{ fontSize: 11, fontWeight: 600, color: "#0284c7" }}>{progressPct}%</span>
+      <div className="mb-[16px]">
+        <div className="flex justify-between items-center mb-[6px]">
+          <span className="text-[11px] text-ink-muted">{completeCount} van {expected.length} documenten compleet</span>
+          <span className="text-[11px] font-semibold text-petrol">{progressPct}%</span>
         </div>
-        <div style={{ height: 6, background: "#f1f5f9", borderRadius: 4, overflow: "hidden" }}>
-          <div style={{ height: "100%", width: `${progressPct}%`, background: "#0284c7", borderRadius: 4, transition: "width 0.4s" }} />
+        <div className="h-[6px] bg-surface-sunken rounded-sm overflow-hidden">
+          <div className="h-full bg-petrol rounded-sm transition-colors" style={{ width: `${progressPct}%` }} />
         </div>
       </div>
 
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "12px" }}>
-        <button onClick={() => setShowForm(!showForm)} style={{ padding: "7px 14px", background: "#0284c7", border: "none", borderRadius: "8px", color: "#fff", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>+ Document toevoegen</button>
+      <div className="flex justify-end mb-[12px]">
+        <button onClick={() => setShowForm(!showForm)} className="py-[7px] px-[14px] bg-petrol border-0 rounded-lg text-on-petrol text-[12px] font-semibold cursor-pointer">+ Document toevoegen</button>
       </div>
 
       {showForm && (
         <Card>
-          <div style={{ marginBottom: "10px" }}><label style={sectionLbl}>Type</label><select value={docType} onChange={e => setDocType(e.target.value)} style={{ ...sectionInp }}>{DOCUMENT_TYPES.map(t => <option key={t}>{t}</option>)}</select></div>
-          <div style={{ marginBottom: "12px" }}><label style={sectionLbl}>Naam (optioneel)</label><input value={docName} onChange={e => setDocName(e.target.value)} placeholder={docType} style={sectionInp} /></div>
-          <button onClick={() => handleAdd()} disabled={saving} style={{ background: "#0284c7", border: "none", borderRadius: "8px", padding: "9px 16px", fontSize: "13px", fontWeight: "600", color: "#fff", cursor: "pointer", opacity: saving ? 0.5 : 1 }}>{saving ? "Toevoegen…" : "Toevoegen"}</button>
+          <div className="mb-[10px]"><label style={sectionLbl}>Type</label><select value={docType} onChange={e => setDocType(e.target.value)} style={{ ...sectionInp }}>{DOCUMENT_TYPES.map(t => <option key={t}>{t}</option>)}</select></div>
+          <div className="mb-[12px]"><label style={sectionLbl}>Naam (optioneel)</label><input value={docName} onChange={e => setDocName(e.target.value)} placeholder={docType} style={sectionInp} /></div>
+          <button onClick={() => handleAdd()} disabled={saving} className="bg-petrol border-0 rounded-lg py-[9px] px-[16px] text-[13px] font-semibold text-on-petrol cursor-pointer" style={{ opacity: saving ? 0.5 : 1 }}>{saving ? "Toevoegen…" : "Toevoegen"}</button>
         </Card>
       )}
 
       {/* Expected document checklist */}
-      <div style={{ marginBottom: 16 }}>
+      <div className="mb-[16px]">
         {expected.map((name) => {
           const status = docStatus(name);
           const ss = STATUS_STYLE[status];
@@ -1270,18 +1256,18 @@ function DocumentenSection({ dealId, currentStage, onAdvanceStage }: { dealId: s
           const src = SOURCE_STYLE[source] ?? SOURCE_STYLE["Handmatig"];
           const uploadedDoc = docs.find(d => d.type === name);
           return (
-            <div key={name} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", background: "#fff", border: "1px solid #e8ecf0", borderRadius: 8, marginBottom: 6 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 0 }}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>
-                <span style={{ fontSize: 13, color: "#0f172a", fontWeight: 500 }}>{name}</span>
+            <div key={name} className="flex items-center justify-between py-[10px] px-[14px] bg-surface border border-line rounded-lg mb-[6px]">
+              <div className="flex items-center gap-[10px] flex-1 min-w-0">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ink-muted)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>
+                <span className="text-[13px] text-ink font-medium">{name}</span>
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-                <span style={{ fontSize: 10, fontWeight: 600, background: src.bg, color: src.color, borderRadius: 20, padding: "2px 8px" }}>{source}</span>
-                <span style={{ fontSize: 10, fontWeight: 600, background: ss.bg, color: ss.color, border: `1px solid ${ss.border}`, borderRadius: 20, padding: "2px 8px" }}>{status}</span>
+              <div className="flex items-center gap-[8px] shrink-0">
+                <span className="text-[10px] font-semibold rounded-lg py-[2px] px-[8px]" style={{ background: src.bg, color: src.color }}>{source}</span>
+                <span className="text-[10px] font-semibold rounded-lg py-[2px] px-[8px]" style={{ background: ss.bg, color: ss.color, border: `1px solid ${ss.border}` }}>{status}</span>
                 {status === "ontbreekt" ? (
-                  <button onClick={() => handleAdd(name)} style={{ fontSize: 11, fontWeight: 600, color: "#0284c7", background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 6, padding: "4px 10px", cursor: "pointer" }}>Uploaden</button>
+                  <button onClick={() => handleAdd(name)} className="text-[11px] font-semibold text-petrol bg-petrol-tint border border-line rounded-md py-[4px] px-[10px] cursor-pointer">Uploaden</button>
                 ) : !uploadedDoc?.signed ? (
-                  <button onClick={() => handleSign(uploadedDoc!)} style={{ fontSize: 11, fontWeight: 600, color: "#16a34a", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 6, padding: "4px 10px", cursor: "pointer" }}>Ondertekend</button>
+                  <button onClick={() => handleSign(uploadedDoc!)} className="text-[11px] font-semibold text-done bg-done-tint border border-line rounded-md py-[4px] px-[10px] cursor-pointer">Ondertekend</button>
                 ) : null}
               </div>
             </div>
@@ -1292,18 +1278,18 @@ function DocumentenSection({ dealId, currentStage, onAdvanceStage }: { dealId: s
       {/* Additional uploaded docs not in checklist */}
       {docs.filter(d => !expected.includes(d.type)).map(doc => (
         <Card key={doc.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 16px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0284c7" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>
+          <div className="flex items-center gap-[10px]">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--petrol)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>
             <div>
-              <div style={{ fontSize: "13px", fontWeight: "600", color: "#0f172a" }}>{doc.name}</div>
-              <div style={{ fontSize: "11px", color: doc.signed ? "#16a34a" : "#94a3b8" }}>{doc.signed ? "✓ Ondertekend" : doc.type}</div>
+              <div className="text-[13px] font-semibold text-ink">{doc.name}</div>
+              <div className="text-[11px]" style={{ color: doc.signed ? "var(--done)" : "var(--ink-muted)" }}>{doc.signed ? "✓ Ondertekend" : doc.type}</div>
             </div>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <div className="flex items-center gap-[8px]">
             {!doc.signed && (
-              <button onClick={() => handleSign(doc)} style={{ padding: "5px 10px", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "6px", color: "#16a34a", fontSize: "11px", fontWeight: "600", cursor: "pointer" }}>Ondertekend</button>
+              <button onClick={() => handleSign(doc)} className="py-[5px] px-[10px] bg-done-tint border border-line rounded-md text-done text-[11px] font-semibold cursor-pointer">Ondertekend</button>
             )}
-            <span style={{ fontSize: "11px", color: "#94a3b8" }}>{new Date(doc.created_at).toLocaleDateString("nl-NL")}</span>
+            <span className="text-[11px] text-ink-muted">{new Date(doc.created_at).toLocaleDateString("nl-NL")}</span>
           </div>
         </Card>
       ))}
@@ -1361,31 +1347,31 @@ function VoorwaardenSection({ dealId, currentStage, onAdvanceStage }: { dealId: 
   return (
     <SectionWrap title="Ontbindende Voorwaarden">
       {showFinancieringBanner && (
-        <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "10px", padding: "14px 16px", marginBottom: "12px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div className="bg-done-tint border border-line rounded-lg py-[14px] px-[16px] mb-[12px] flex items-center justify-between">
           <div>
-            <div style={{ fontSize: "13px", fontWeight: "600", color: "#15803d", marginBottom: "2px" }}>Alle voorwaarden vervallen!</div>
-            <div style={{ fontSize: "12px", color: "#16a34a" }}>De deal kan door naar de financiering fase.</div>
+            <div className="text-[13px] font-semibold text-done mb-[2px]">Alle voorwaarden vervallen!</div>
+            <div className="text-[12px] text-done">De deal kan door naar de financiering fase.</div>
           </div>
-          <div style={{ display: "flex", gap: "8px", flexShrink: 0 }}>
-            <button onClick={() => setShowFinancieringBanner(false)} style={{ padding: "6px 12px", border: "1px solid #bbf7d0", background: "#fff", borderRadius: "6px", fontSize: "12px", color: "#15803d", cursor: "pointer" }}>Later</button>
-            <button onClick={async () => { await onAdvanceStage("financiering", "Fase bijgewerkt naar Financiering"); setShowFinancieringBanner(false); }} style={{ padding: "6px 12px", background: "#16a34a", border: "none", borderRadius: "6px", fontSize: "12px", fontWeight: "600", color: "#fff", cursor: "pointer" }}>Naar Financiering →</button>
+          <div className="flex gap-[8px] shrink-0">
+            <button onClick={() => setShowFinancieringBanner(false)} className="py-[6px] px-[12px] border border-line bg-surface rounded-md text-[12px] text-done cursor-pointer">Later</button>
+            <button onClick={async () => { await onAdvanceStage("financiering", "Fase bijgewerkt naar Financiering"); setShowFinancieringBanner(false); }} className="py-[6px] px-[12px] bg-done border-0 rounded-md text-[12px] font-semibold text-on-petrol cursor-pointer">Naar Financiering →</button>
           </div>
         </div>
       )}
       <Card>
         {loadingConds ? (
-          <div style={{ textAlign: "center", padding: "20px", fontSize: "13px", color: "#94a3b8" }}>Laden…</div>
+          <div className="text-center p-[20px] text-[13px] text-ink-muted">Laden…</div>
         ) : conditions.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "20px", fontSize: "13px", color: "#94a3b8" }}>Geen voorwaarden gevonden. Voorwaarden worden automatisch aangemaakt bij het ondertekenen van de koopovereenkomst.</div>
+          <div className="text-center p-[20px] text-[13px] text-ink-muted">Geen voorwaarden gevonden. Voorwaarden worden automatisch aangemaakt bij het ondertekenen van de koopovereenkomst.</div>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+          <div className="flex flex-col gap-[8px]">
             {conditions.map(c => (
-              <div key={c.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", background: c.status === "vervallen" ? "#f0fdf4" : "#f8fafc", border: `1px solid ${c.status === "vervallen" ? "#bbf7d0" : "#e8ecf0"}`, borderRadius: "8px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "10px", cursor: "pointer" }} onClick={() => handleToggle(c)}>
-                  <input type="checkbox" checked={c.status === "vervallen"} onChange={() => {}} style={{ width: "15px", height: "15px", accentColor: "#16a34a", cursor: "pointer" }} />
-                  <span style={{ fontSize: "13px", color: c.status === "vervallen" ? "#16a34a" : "#0f172a", fontWeight: "500", textDecoration: c.status === "vervallen" ? "line-through" : "none" }}>{c.label}</span>
+              <div key={c.id} className="flex items-center justify-between py-[10px] px-[14px] rounded-lg" style={{ background: c.status === "vervallen" ? "var(--done-tint)" : "var(--surface-sunken)", border: `1px solid ${c.status === "vervallen" ? "var(--line)" : "var(--line)"}` }}>
+                <div className="flex items-center gap-[10px] cursor-pointer" onClick={() => handleToggle(c)}>
+                  <input type="checkbox" checked={c.status === "vervallen"} onChange={() => {}} className="w-[15px] h-[15px] [accent-color:var(--done)] cursor-pointer" />
+                  <span className="text-[13px] font-medium" style={{ color: c.status === "vervallen" ? "var(--done)" : "var(--ink)", textDecoration: c.status === "vervallen" ? "line-through" : "none" }}>{c.label}</span>
                 </div>
-                <input type="date" value={c.deadline?.slice(0, 10) ?? ""} onChange={e => handleDeadlineChange(c.id, e.target.value)} style={{ ...sectionInp, width: "140px", fontSize: "11px", padding: "5px 8px" }} />
+                <input type="date" value={c.deadline?.slice(0, 10) ?? ""} onChange={e => handleDeadlineChange(c.id, e.target.value)} className="w-[140px] text-[11px] py-[5px] px-[8px]" style={{ ...sectionInp }} />
               </div>
             ))}
           </div>
@@ -1431,18 +1417,18 @@ function GesprekkenSection({ dealId }: { dealId: string }) {
     <SectionWrap title="Gesprekken & Notities">
       <Card>
         <label style={sectionLbl}>Nieuwe notitie</label>
-        <textarea value={text} onChange={e => setText(e.target.value)} placeholder="Sla een gesprek of afspraak op..." rows={3} style={{ ...sectionInp, resize: "vertical", lineHeight: "1.5", marginBottom: "10px" }} />
-        <button onClick={handleAdd} disabled={saving || !text.trim()} style={{ background: "#0284c7", border: "none", borderRadius: "8px", padding: "9px 16px", fontSize: "13px", fontWeight: "600", color: "#fff", cursor: "pointer", opacity: saving || !text.trim() ? 0.5 : 1 }}>{saving ? "Opslaan…" : "Toevoegen"}</button>
+        <textarea value={text} onChange={e => setText(e.target.value)} placeholder="Sla een gesprek of afspraak op..." rows={3} className="resize-y leading-[1.5] mb-[10px]" style={{ ...sectionInp }} />
+        <button onClick={handleAdd} disabled={saving || !text.trim()} className="bg-petrol border-0 rounded-lg py-[9px] px-[16px] text-[13px] font-semibold text-on-petrol cursor-pointer" style={{ opacity: saving || !text.trim() ? 0.5 : 1 }}>{saving ? "Opslaan…" : "Toevoegen"}</button>
       </Card>
       {notes.length === 0 ? (
-        <Card style={{ textAlign: "center", padding: "32px" }}><p style={{ fontSize: "13px", color: "#94a3b8", margin: 0 }}>Nog geen notities</p></Card>
+        <Card style={{ textAlign: "center", padding: "32px" }}><p className="text-[13px] text-ink-muted m-0">Nog geen notities</p></Card>
       ) : notes.map(note => (
         <Card key={note.id} style={{ padding: "12px 16px" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "6px" }}>
-            <span style={{ fontSize: "11px", fontWeight: "600", color: "#94a3b8" }}>{note.trigger_event ?? "Notitie"}</span>
-            <span style={{ fontSize: "11px", color: "#94a3b8" }}>{new Date(note.created_at).toLocaleDateString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+          <div className="flex justify-between items-start mb-[6px]">
+            <span className="text-[11px] font-semibold text-ink-muted">{note.trigger_event ?? "Notitie"}</span>
+            <span className="text-[11px] text-ink-muted">{new Date(note.created_at).toLocaleDateString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
           </div>
-          <p style={{ fontSize: "13px", color: "#0f172a", margin: 0, lineHeight: "1.5" }}>{note.content}</p>
+          <p className="text-[13px] text-ink m-0 leading-[1.5]">{note.content}</p>
         </Card>
       ))}
     </SectionWrap>
@@ -1468,15 +1454,15 @@ function TimelineStep({
 }: {
   label: string; completed: boolean; pending?: boolean; last?: boolean; children: React.ReactNode;
 }) {
-  const dotColor = completed ? "#16a34a" : pending ? "#f97316" : "#d1d5db";
+  const dotColor = completed ? "var(--done)" : pending ? "var(--deadline)" : "var(--ink-muted)";
   return (
-    <div style={{ display: "flex", gap: 12, paddingBottom: last ? 0 : 20, position: "relative" }}>
+    <div className="flex gap-[12px] relative" style={{ paddingBottom: last ? 0 : 20 }}>
       {!last && (
-        <div style={{ position: "absolute", left: 5, top: 14, width: 2, bottom: 0, background: completed ? "#16a34a" : "#e8ecf0" }} />
+        <div className="absolute left-[5px] top-[14px] w-[2px] bottom-0" style={{ background: completed ? "var(--done)" : "var(--line)" }} />
       )}
-      <div style={{ width: 12, height: 12, borderRadius: "50%", background: dotColor, flexShrink: 0, marginTop: 3 }} />
-      <div style={{ flex: 1 }}>
-        <div style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase" as const, letterSpacing: "0.5px", marginBottom: 4 }}>{label}</div>
+      <div className="w-[12px] h-[12px] rounded-full shrink-0 mt-[3px]" style={{ background: dotColor }} />
+      <div className="flex-1">
+        <div className="text-[10px] font-bold text-ink-muted tracking-[0.5px] mb-[4px]" style={{ textTransform: "uppercase" as const }}>{label}</div>
         {children}
       </div>
     </div>
@@ -1559,41 +1545,41 @@ function OverdrachtSection({ deal, dealId }: { deal: DealWithContacts; dealId: s
     ? Math.ceil((new Date(deal.transfer_date).getTime() - Date.now()) / 86400000)
     : null;
 
-  const btnPrimary: React.CSSProperties = { padding: "8px 16px", background: "#0284c7", color: "#fff", border: "none", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "DM Sans, Helvetica Neue, sans-serif" };
-  const btnOrange: React.CSSProperties  = { ...btnPrimary, background: "#f97316" };
-  const btnGhost:  React.CSSProperties  = { ...btnPrimary, background: "#fff", color: "#64748b", border: "1px solid #e8ecf0" };
+  const btnPrimary: React.CSSProperties = { padding: "8px 16px", background: "var(--petrol)", color: "var(--on-petrol)", border: "none", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" };
+  const btnOrange: React.CSSProperties  = { ...btnPrimary, background: "var(--deadline)" };
+  const btnGhost:  React.CSSProperties  = { ...btnPrimary, background: "var(--surface)", color: "var(--ink-muted)", border: "1px solid var(--line)" };
 
   return (
     <SectionWrap title="Overdracht">
 
       {/* ── COURTAGE FACTUUR ── */}
       <Card>
-        <div style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: 14 }}>
+        <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[14px]">
           Courtage factuur
         </div>
 
         {/* Bedragen */}
-        <div style={{ display: "flex", gap: 24, marginBottom: 20, padding: "12px 14px", background: "#f8fafc", borderRadius: 8, border: "1px solid #e8ecf0" }}>
+        <div className="flex gap-[24px] mb-[20px] py-[12px] px-[14px] bg-surface-sunken rounded-lg border border-line">
           <div>
-            <div style={{ fontSize: 10, color: "#94a3b8", marginBottom: 2 }}>Excl. BTW</div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: "#0f172a" }}>{fmt(courtageExcl)}</div>
+            <div className="text-[10px] text-ink-muted mb-[2px]">Excl. BTW</div>
+            <div className="text-[14px] font-semibold text-ink">{fmt(courtageExcl)}</div>
           </div>
           <div>
-            <div style={{ fontSize: 10, color: "#94a3b8", marginBottom: 2 }}>Incl. BTW (21%)</div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: "#0f172a" }}>{fmt(courtageIncl)}</div>
+            <div className="text-[10px] text-ink-muted mb-[2px]">Incl. BTW (21%)</div>
+            <div className="text-[14px] font-semibold text-ink">{fmt(courtageIncl)}</div>
           </div>
         </div>
 
         {/* Timeline */}
         <TimelineStep label="Stap 1 — Factuur aangemaakt" completed={!!inv.invoice_created_at}>
           {inv.invoice_created_at ? (
-            <div style={{ fontSize: 12, color: "#16a34a", fontWeight: 500 }}>
+            <div className="text-[12px] text-done font-medium">
               ✓ Aangemaakt door {inv.created_by_name ?? "makelaar"}<br />
-              <span style={{ color: "#94a3b8", fontWeight: 400 }}>{fmtNl(inv.invoice_created_at)}</span>
+              <span className="text-ink-muted font-normal">{fmtNl(inv.invoice_created_at)}</span>
             </div>
           ) : (
             <div>
-              <div style={{ fontSize: 12, color: "#94a3b8", marginBottom: 8 }}>Nog niet aangemaakt</div>
+              <div className="text-[12px] text-ink-muted mb-[8px]">Nog niet aangemaakt</div>
               <button onClick={markCreated} style={btnPrimary}>Aanmaken in WeFact →</button>
             </div>
           )}
@@ -1601,40 +1587,40 @@ function OverdrachtSection({ deal, dealId }: { deal: DealWithContacts; dealId: s
 
         <TimelineStep label="Stap 2 — In Move.nl geplaatst" completed={!!inv.invoice_in_move} pending={!!inv.invoice_created_at && !inv.invoice_in_move}>
           {inv.invoice_in_move ? (
-            <div style={{ fontSize: 12, color: "#16a34a", fontWeight: 500 }}>
+            <div className="text-[12px] text-done font-medium">
               ✓ Geüpload door {inv.move_by_name ?? "makelaar"}<br />
-              <span style={{ color: "#94a3b8", fontWeight: 400 }}>{fmtNl(inv.invoice_move_uploaded_at)}</span><br />
-              <span style={{ color: "#94a3b8", fontWeight: 400 }}>Notaris kan factuur inzien</span>
+              <span className="text-ink-muted font-normal">{fmtNl(inv.invoice_move_uploaded_at)}</span><br />
+              <span className="text-ink-muted font-normal">Notaris kan factuur inzien</span>
             </div>
           ) : inv.invoice_created_at ? (
             <div>
-              <div style={{ fontSize: 12, color: "#94a3b8", marginBottom: 8 }}>Nog niet gedeeld met notaris</div>
+              <div className="text-[12px] text-ink-muted mb-[8px]">Nog niet gedeeld met notaris</div>
               <button onClick={markInMove} style={btnOrange}>Markeer als geüpload →</button>
             </div>
           ) : (
-            <div style={{ fontSize: 12, color: "#d1d5db" }}>Volgt na aanmaken factuur</div>
+            <div className="text-[12px] text-ink-muted">Volgt na aanmaken factuur</div>
           )}
         </TimelineStep>
 
         <TimelineStep label="Stap 3 — Notaris geïnformeerd" completed={!!inv.invoice_in_move}>
           {inv.invoice_in_move ? (
-            <div style={{ fontSize: 12, color: "#16a34a", fontWeight: 500 }}>
+            <div className="text-[12px] text-done font-medium">
               ✓ Notaris ontvangt factuur automatisch via Move.nl
             </div>
           ) : (
-            <div style={{ fontSize: 12, color: "#d1d5db" }}>Volgt na upload naar Move.nl</div>
+            <div className="text-[12px] text-ink-muted">Volgt na upload naar Move.nl</div>
           )}
         </TimelineStep>
 
         <TimelineStep label="Stap 4 — Courtage ontvangen" completed={!!inv.invoice_paid} last>
           {inv.invoice_paid ? (
-            <div style={{ fontSize: 12, color: "#16a34a", fontWeight: 500 }}>
+            <div className="text-[12px] text-done font-medium">
               ✓ Ontvangen op {fmtNl(inv.invoice_paid_at)}<br />
-              <span style={{ color: "#94a3b8", fontWeight: 400 }}>Via: WeFact</span>
+              <span className="text-ink-muted font-normal">Via: WeFact</span>
             </div>
           ) : (
             <div>
-              <div style={{ fontSize: 12, color: "#94a3b8", marginBottom: 8 }}>Wordt geboekt bij transport</div>
+              <div className="text-[12px] text-ink-muted mb-[8px]">Wordt geboekt bij transport</div>
               <button onClick={markPaid} style={btnGhost}>Markeer als ontvangen</button>
             </div>
           )}
@@ -1643,39 +1629,39 @@ function OverdrachtSection({ deal, dealId }: { deal: DealWithContacts; dealId: s
 
       {/* ── NOTARIS ── */}
       <Card>
-        <div style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: 14 }}>
+        <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[14px]">
           Notaris
         </div>
 
         {deal.notary_name ? (
-          <div style={{ fontSize: 14, fontWeight: 600, color: "#0f172a", marginBottom: 12 }}>{deal.notary_name}</div>
+          <div className="text-[14px] font-semibold text-ink mb-[12px]">{deal.notary_name}</div>
         ) : (
-          <div style={{ fontSize: 13, color: "#94a3b8", fontStyle: "italic", marginBottom: 12 }}>Nog geen notaris gekoppeld</div>
+          <div className="text-[13px] text-ink-muted italic mb-[12px]">Nog geen notaris gekoppeld</div>
         )}
 
         {deal.transfer_date && (
-          <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", background: "#f8fafc", border: "1px solid #e8ecf0", borderRadius: 8, marginBottom: 12 }}>
+          <div className="flex items-center gap-[10px] py-[10px] px-[14px] bg-surface-sunken border border-line rounded-lg mb-[12px]">
             <div>
-              <div style={{ fontSize: 10, color: "#94a3b8", marginBottom: 2 }}>Overdracht datum</div>
-              <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a" }}>
+              <div className="text-[10px] text-ink-muted mb-[2px]">Overdracht datum</div>
+              <div className="text-[13px] font-semibold text-ink">
                 {fmtNl(deal.transfer_date)}
               </div>
             </div>
             {daysUntilTransfer !== null && (
-              <div style={{ marginLeft: "auto", fontSize: 12, fontWeight: 700, color: daysUntilTransfer <= 7 ? "#ef4444" : daysUntilTransfer <= 14 ? "#f97316" : "#94a3b8" }}>
-                Over {daysUntilTransfer} dag{daysUntilTransfer === 1 ? "" : "en"}{daysUntilTransfer <= 7 ? " ⚠️" : ""}
+              <div className="ml-auto text-[12px] font-bold" style={{ color: daysUntilTransfer <= 7 ? "var(--risk)" : daysUntilTransfer <= 14 ? "var(--deadline)" : "var(--ink-muted)" }}>
+                Over {daysUntilTransfer} dag{daysUntilTransfer === 1 ? "" : "en"}{daysUntilTransfer <= 7 ? " " : ""}
               </div>
             )}
           </div>
         )}
 
         {!deal.transfer_date && (
-          <div style={{ padding: "10px 14px", background: "#f8fafc", border: "1px solid #e8ecf0", borderRadius: 8, marginBottom: 12, fontSize: 13, color: "#94a3b8" }}>
+          <div className="py-[10px] px-[14px] bg-surface-sunken border border-line rounded-lg mb-[12px] text-[13px] text-ink-muted">
             Overdracht datum nog niet ingesteld
           </div>
         )}
 
-        <div style={{ fontSize: 10, color: "#94a3b8", fontStyle: "italic", lineHeight: 1.6 }}>
+        <div className="text-[10px] text-ink-muted italic leading-[1.6]">
           Notaris wordt automatisch gekoppeld via Move.nl zodra koper een notaris selecteert in hun dossier.
         </div>
       </Card>
@@ -1711,7 +1697,7 @@ function daysUntil(d: string) {
 function Avatar({ name, color }: { name: string; color: string }) {
   const initials = name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   return (
-    <div style={{ width: "36px", height: "36px", borderRadius: "50%", background: color, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: "13px", fontWeight: "700", flexShrink: 0 }}>
+    <div className="w-[36px] h-[36px] rounded-full flex items-center justify-center text-on-petrol text-[13px] font-bold shrink-0" style={{ background: color }}>
       {initials}
     </div>
   );
@@ -1719,48 +1705,48 @@ function Avatar({ name, color }: { name: string; color: string }) {
 
 function ContactCard({ title, contact, avatarColor }: { title: string; contact: { name: string; email: string | null; phone: string | null; partner_name?: string | null; partner_email?: string | null; partner_phone?: string | null } | null; avatarColor: string }) {
   if (!contact) return (
-    <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "16px", flex: 1 }}>
-      <div style={{ fontSize: "9px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "12px" }}>{title}</div>
-      <p style={{ fontSize: "13px", color: "#94a3b8" }}>Niet ingesteld</p>
+    <div className="bg-surface border border-line rounded-lg p-[16px] flex-1">
+      <div className="text-[9px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[12px]">{title}</div>
+      <p className="text-[13px] text-ink-muted">Niet ingesteld</p>
     </div>
   );
 
   return (
-    <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "16px", flex: 1 }}>
-      <div style={{ fontSize: "9px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "12px" }}>{title}</div>
-      <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "14px" }}>
+    <div className="bg-surface border border-line rounded-lg p-[16px] flex-1">
+      <div className="text-[9px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[12px]">{title}</div>
+      <div className="flex items-center gap-[10px] mb-[14px]">
         <Avatar name={contact.name} color={avatarColor} />
         <div>
-          <span style={{ fontSize: "15px", fontWeight: "600", color: "#0f172a" }}>{contact.name}</span>
+          <span className="text-[15px] font-semibold text-ink">{contact.name}</span>
           {contact.partner_name && (
-            <div style={{ fontSize: 13, color: "#64748b", marginTop: 2 }}>& {contact.partner_name}</div>
+            <div className="text-[13px] text-ink-muted mt-[2px]">& {contact.partner_name}</div>
           )}
         </div>
       </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginBottom: "14px" }}>
+      <div className="flex flex-col gap-[8px] mb-[14px]">
         {contact.phone && (
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.45 2 2 0 0 1 3.6 1.27h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.96a16 16 0 0 0 6.13 6.13l.96-.96a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
-            <span style={{ fontSize: "11px", color: "#94a3b8", width: "50px" }}>Telefoon</span>
-            <span style={{ fontSize: "13px", color: "#0f172a", fontWeight: "500" }}>{contact.phone}</span>
+          <div className="flex items-center gap-[8px]">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--ink-muted)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.45 2 2 0 0 1 3.6 1.27h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.96a16 16 0 0 0 6.13 6.13l.96-.96a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
+            <span className="text-[11px] text-ink-muted w-[50px]">Telefoon</span>
+            <span className="text-[13px] text-ink font-medium">{contact.phone}</span>
           </div>
         )}
         {contact.email && (
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" /><polyline points="22,6 12,13 2,6" /></svg>
-            <span style={{ fontSize: "11px", color: "#94a3b8", width: "50px" }}>E-mail</span>
-            <span style={{ fontSize: "13px", color: "#0f172a", fontWeight: "500" }}>{contact.email}</span>
+          <div className="flex items-center gap-[8px]">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--ink-muted)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" /><polyline points="22,6 12,13 2,6" /></svg>
+            <span className="text-[11px] text-ink-muted w-[50px]">E-mail</span>
+            <span className="text-[13px] text-ink font-medium">{contact.email}</span>
           </div>
         )}
       </div>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <div className="flex gap-[8px] flex-wrap">
         {contact.phone && (
-          <button style={{ padding: "6px 12px", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "6px", color: "#16a34a", fontSize: "11px", fontWeight: "600", cursor: "pointer" }}>
+          <button className="py-[6px] px-[12px] bg-done-tint border border-line rounded-md text-done text-[11px] font-semibold cursor-pointer">
             WhatsApp
           </button>
         )}
         {contact.partner_phone && (
-          <a href={`https://wa.me/${contact.partner_phone}`} target="_blank" style={{ fontSize: 11, color: "#16a34a", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 6, padding: "5px 10px", textDecoration: "none", display: "inline-block", marginTop: 0 }}>
+          <a href={`https://wa.me/${contact.partner_phone}`} target="_blank" className="text-[11px] text-done bg-done-tint border border-line rounded-md py-[5px] px-[10px] no-underline inline-block mt-0">
             WhatsApp {contact.partner_name || "partner"}
           </a>
         )}
@@ -1770,16 +1756,16 @@ function ContactCard({ title, contact, avatarColor }: { title: string; contact: 
 }
 
 const CATEGORY_COLORS: Record<string, { color: string; bg: string }> = {
-  Fotografie:        { color: "#7c3aed", bg: "#f5f3ff" },
-  Video:             { color: "#7c3aed", bg: "#f5f3ff" },
-  Drone:             { color: "#7c3aed", bg: "#f5f3ff" },
-  "Funda plaatsing": { color: "#0284c7", bg: "#f0f9ff" },
-  "Funda toppositie":{ color: "#0284c7", bg: "#f0f9ff" },
-  "Te Koop bord":    { color: "#f97316", bg: "#fff7ed" },
-  Brochure:          { color: "#f97316", bg: "#fff7ed" },
-  "Social media":    { color: "#16a34a", bg: "#f0fdf4" },
-  Stylist:           { color: "#16a34a", bg: "#f0fdf4" },
-  Overig:            { color: "#64748b", bg: "#f8fafc" },
+  Fotografie:        { color: "var(--petrol)", bg: "var(--petrol-tint)" },
+  Video:             { color: "var(--petrol)", bg: "var(--petrol-tint)" },
+  Drone:             { color: "var(--petrol)", bg: "var(--petrol-tint)" },
+  "Funda plaatsing": { color: "var(--petrol)", bg: "var(--petrol-tint)" },
+  "Funda toppositie":{ color: "var(--petrol)", bg: "var(--petrol-tint)" },
+  "Te Koop bord":    { color: "var(--deadline)", bg: "var(--deadline-tint)" },
+  Brochure:          { color: "var(--deadline)", bg: "var(--deadline-tint)" },
+  "Social media":    { color: "var(--done)", bg: "var(--done-tint)" },
+  Stylist:           { color: "var(--done)", bg: "var(--done-tint)" },
+  Overig:            { color: "var(--ink-muted)", bg: "var(--surface-sunken)" },
 };
 
 const CATEGORIES = ["Fotografie","Video","Drone","Funda plaatsing","Funda toppositie","Te Koop bord","Brochure","Social media","Stylist","Overig"];
@@ -1856,55 +1842,55 @@ function MarketingSection({ deal, dealId }: { deal: DealWithContacts; dealId: st
   }
 
   return (
-    <div style={{ padding: "20px 24px" }}>
+    <div className="py-[20px] px-[24px]">
       {/* Header */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-        <div style={{ fontSize: 10, fontWeight: 600, color: "#94a3b8", letterSpacing: "0.15em" }}>MARKETING BUDGET</div>
+      <div className="flex justify-between items-center mb-[16px]">
+        <div className="text-[10px] font-semibold text-ink-muted tracking-[0.15em]">MARKETING BUDGET</div>
         <button
           onClick={() => setShowForm((v) => !v)}
-          style={{ background: "#0284c7", color: "#fff", border: "none", borderRadius: 8, padding: "7px 14px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
+          className="bg-petrol text-on-petrol border-0 rounded-lg py-[7px] px-[14px] text-[13px] font-semibold cursor-pointer"
         >
           + Uitgave toevoegen
         </button>
       </div>
 
       {/* Summary cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10, marginBottom: 16 }}>
+      <div className="grid grid-cols-[repeat(3,1fr)] gap-[10px] mb-[16px]">
         {[
           {
             label: "UITGAVEN",
             value: fmt(totalCosts),
-            color: totalCosts > courtage * 0.1 ? "#ef4444" : "#0f172a",
-            bg: totalCosts > courtage * 0.1 ? "#fef2f2" : "#f8fafc",
-            border: totalCosts > courtage * 0.1 ? "#fca5a5" : "#e8ecf0",
+            color: totalCosts > courtage * 0.1 ? "var(--risk)" : "var(--ink)",
+            bg: totalCosts > courtage * 0.1 ? "var(--risk-tint)" : "var(--surface-sunken)",
+            border: totalCosts > courtage * 0.1 ? "var(--line)" : "var(--line)",
           },
-          { label: "COURTAGE", value: fmt(courtage), color: "#0284c7", bg: "#f0f9ff", border: "#bae6fd" },
+          { label: "COURTAGE", value: fmt(courtage), color: "var(--petrol)", bg: "var(--petrol-tint)", border: "var(--line)" },
           {
             label: "NETTO MARGE",
             value: fmt(netto) + " (" + margin + "%)",
-            color: netto >= 0 ? "#16a34a" : "#ef4444",
-            bg: netto >= 0 ? "#f0fdf4" : "#fef2f2",
-            border: netto >= 0 ? "#bbf7d0" : "#fca5a5",
+            color: netto >= 0 ? "var(--done)" : "var(--risk)",
+            bg: netto >= 0 ? "var(--done-tint)" : "var(--risk-tint)",
+            border: netto >= 0 ? "var(--line)" : "var(--line)",
           },
         ].map((c) => (
-          <div key={c.label} style={{ background: c.bg, border: `1px solid ${c.border}`, borderRadius: 10, padding: 14 }}>
-            <div style={{ fontSize: 9, fontWeight: 600, color: c.color, letterSpacing: "0.08em", marginBottom: 6, textTransform: "uppercase" }}>{c.label}</div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: c.color }}>{c.value}</div>
+          <div key={c.label} className="rounded-lg p-[14px]" style={{ background: c.bg, border: `1px solid ${c.border}` }}>
+            <div className="text-[9px] font-semibold tracking-[0.08em] mb-[6px] uppercase" style={{ color: c.color }}>{c.label}</div>
+            <div className="text-[18px] font-bold" style={{ color: c.color }}>{c.value}</div>
           </div>
         ))}
       </div>
 
       {/* ROI alert */}
       {showRoiAlert && (
-        <div style={{ background: "#fef9c3", border: "1px solid #fde047", borderRadius: 8, padding: "12px 14px", marginBottom: 16, fontSize: 13, color: "#854d0e" }}>
-          ⚠️ Hoog marketingbudget ({fmt(totalCosts)}) — woning staat al {daysSinceCreated} dagen te koop zonder bod. Overweeg prijsaanpassing of nieuwe marketing aanpak.
+        <div className="bg-deadline-tint border border-deadline rounded-lg py-[12px] px-[14px] mb-[16px] text-[13px] text-deadline">
+          Hoog marketingbudget ({fmt(totalCosts)}) — woning staat al {daysSinceCreated} dagen te koop zonder bod. Overweeg prijsaanpassing of nieuwe marketing aanpak.
         </div>
       )}
 
       {/* Add form */}
       {showForm && (
-        <div style={{ background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 12, padding: 16, marginBottom: 16 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
+        <div className="bg-petrol-tint border border-line rounded-lg p-[16px] mb-[16px]">
+          <div className="grid grid-cols-[1fr_1fr] gap-[10px] mb-[10px]">
             <div>
               <label style={lbl}>CATEGORIE</label>
               <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} style={inp}>
@@ -1917,9 +1903,9 @@ function MarketingSection({ deal, dealId }: { deal: DealWithContacts; dealId: st
             </div>
             <div>
               <label style={lbl}>BEDRAG</label>
-              <div style={{ display: "flex", alignItems: "center", border: "1px solid #e8ecf0", borderRadius: 8, background: "#fff", overflow: "hidden" }}>
-                <span style={{ padding: "9px 10px", fontSize: 13, color: "#64748b", borderRight: "1px solid #e8ecf0" }}>€</span>
-                <input type="number" placeholder="0" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} style={{ ...inp, border: "none", borderRadius: 0 }} />
+              <div className="flex items-center border border-line rounded-lg bg-surface overflow-hidden">
+                <span className="py-[9px] px-[10px] text-[13px] text-ink-muted border-r border-line">€</span>
+                <input type="number" placeholder="0" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className="border-0 rounded-none" style={{ ...inp }} />
               </div>
             </div>
             <div>
@@ -1927,15 +1913,15 @@ function MarketingSection({ deal, dealId }: { deal: DealWithContacts; dealId: st
               <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} style={inp} />
             </div>
           </div>
-          <div style={{ marginBottom: 12 }}>
+          <div className="mb-[12px]">
             <label style={lbl}>OMSCHRIJVING (optioneel)</label>
             <input placeholder="Toelichting" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} style={inp} />
           </div>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button onClick={handleAdd} disabled={saving} style={{ background: "#0284c7", color: "#fff", border: "none", borderRadius: 8, padding: "8px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+          <div className="flex gap-[8px]">
+            <button onClick={handleAdd} disabled={saving} className="bg-petrol text-on-petrol border-0 rounded-lg py-[8px] px-[16px] text-[13px] font-semibold cursor-pointer">
               {saving ? "Opslaan..." : "Toevoegen"}
             </button>
-            <button onClick={() => setShowForm(false)} style={{ background: "transparent", color: "#64748b", border: "1px solid #e8ecf0", borderRadius: 8, padding: "8px 16px", fontSize: 13, cursor: "pointer" }}>
+            <button onClick={() => setShowForm(false)} className="bg-transparent text-ink-muted border border-line rounded-lg py-[8px] px-[16px] text-[13px] cursor-pointer">
               Annuleren
             </button>
           </div>
@@ -1944,22 +1930,22 @@ function MarketingSection({ deal, dealId }: { deal: DealWithContacts; dealId: st
 
       {/* Costs list */}
       {costs.length === 0 ? (
-        <div style={{ textAlign: "center", padding: "32px 0", fontSize: 13, color: "#94a3b8" }}>Nog geen marketinguitgaven geregistreerd</div>
+        <div className="text-center py-[32px] px-0 text-[13px] text-ink-muted">Nog geen marketinguitgaven geregistreerd</div>
       ) : (
         costs.map((c) => {
           const cat = CATEGORY_COLORS[c.category] ?? CATEGORY_COLORS["Overig"];
           return (
-            <div key={c.id} style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: 8, padding: "12px 16px", marginBottom: 6, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div key={c.id} className="bg-surface border border-line rounded-lg py-[12px] px-[16px] mb-[6px] flex justify-between items-center">
               <div>
-                <span style={{ display: "inline-block", background: cat.bg, color: cat.color, borderRadius: 20, padding: "2px 10px", fontSize: 11, fontWeight: 600, marginBottom: 4 }}>{c.category}</span>
-                {c.supplier && <div style={{ fontSize: 11, color: "#94a3b8" }}>{c.supplier}</div>}
+                <span className="inline-block rounded-lg py-[2px] px-[10px] text-[11px] font-semibold mb-[4px]" style={{ background: cat.bg, color: cat.color }}>{c.category}</span>
+                {c.supplier && <div className="text-[11px] text-ink-muted">{c.supplier}</div>}
               </div>
-              <div style={{ textAlign: "right", display: "flex", alignItems: "center", gap: 12 }}>
+              <div className="text-right flex items-center gap-[12px]">
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: "#ef4444" }}>{"€ " + Number(c.amount).toLocaleString("nl-NL", { maximumFractionDigits: 0 })}</div>
-                  <div style={{ fontSize: 10, color: "#94a3b8" }}>{new Date(c.date).toLocaleDateString("nl-NL")}</div>
+                  <div className="text-[13px] font-semibold text-risk">{"€ " + Number(c.amount).toLocaleString("nl-NL", { maximumFractionDigits: 0 })}</div>
+                  <div className="text-[10px] text-ink-muted">{new Date(c.date).toLocaleDateString("nl-NL")}</div>
                 </div>
-                <button onClick={() => handleDelete(c.id)} style={{ background: "transparent", border: "none", color: "#94a3b8", fontSize: 16, cursor: "pointer", lineHeight: 1 }}>×</button>
+                <button onClick={() => handleDelete(c.id)} className="bg-transparent border-0 text-ink-muted text-[16px] cursor-pointer leading-[1]">×</button>
               </div>
             </div>
           );
@@ -1985,10 +1971,10 @@ interface Guest {
 }
 
 const INTEREST_STYLE: Record<string, { bg: string; color: string; label: string }> = {
-  zeer_geinteresseerd: { bg: "#dcfce7", color: "#16a34a", label: "Zeer geïnteresseerd" },
-  geinteresseerd:      { bg: "#dbeafe", color: "#1e40af", label: "Geïnteresseerd" },
-  neutraal:            { bg: "#f1f5f9", color: "#64748b", label: "Neutraal" },
-  niet_geinteresseerd: { bg: "#fee2e2", color: "#991b1b", label: "Niet geïnteresseerd" },
+  zeer_geinteresseerd: { bg: "var(--done-tint)", color: "var(--done)", label: "Zeer geïnteresseerd" },
+  geinteresseerd:      { bg: "var(--petrol-tint)", color: "var(--petrol-strong)", label: "Geïnteresseerd" },
+  neutraal:            { bg: "var(--surface-sunken)", color: "var(--ink-muted)", label: "Neutraal" },
+  niet_geinteresseerd: { bg: "var(--risk-tint)", color: "var(--risk)", label: "Niet geïnteresseerd" },
 };
 
 function GastenlijstSection({ deal, dealId }: { deal: DealWithContacts; dealId: string }) {
@@ -2050,35 +2036,35 @@ function GastenlijstSection({ deal, dealId }: { deal: DealWithContacts; dealId: 
   const hasAgent = guests.filter(g => g.has_agent);
 
   return (
-    <div style={{ padding: "20px 24px" }}>
+    <div className="py-[20px] px-[24px]">
       {/* Header */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-        <div style={{ fontSize: 10, fontWeight: 600, color: "#94a3b8", letterSpacing: "0.15em" }}>GASTENLIJST</div>
-        <div style={{ display: "flex", gap: 8 }}>
-          <button onClick={openQr} style={{ padding: "7px 14px", background: "transparent", border: "1px solid #0284c7", borderRadius: 8, color: "#0284c7", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>QR Code</button>
-          <button onClick={() => setShowForm(v => !v)} style={{ padding: "7px 14px", background: "#0284c7", border: "none", borderRadius: 8, color: "#fff", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>+ Gast toevoegen</button>
+      <div className="flex justify-between items-center mb-[16px]">
+        <div className="text-[10px] font-semibold text-ink-muted tracking-[0.15em]">GASTENLIJST</div>
+        <div className="flex gap-[8px]">
+          <button onClick={openQr} className="py-[7px] px-[14px] bg-transparent border border-petrol rounded-lg text-petrol text-[12px] font-semibold cursor-pointer">QR Code</button>
+          <button onClick={() => setShowForm(v => !v)} className="py-[7px] px-[14px] bg-petrol border-0 rounded-lg text-on-petrol text-[12px] font-semibold cursor-pointer">+ Gast toevoegen</button>
         </div>
       </div>
 
       {/* Stats */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 16 }}>
+      <div className="grid grid-cols-[1fr_1fr_1fr] gap-[10px] mb-[16px]">
         {[
-          { label: "TOTAAL GASTEN",    value: guests.length,      bg: "#f8fafc", color: "#0f172a" },
-          { label: "GEÏNTERESSEERD",   value: interested.length,  bg: "#f0fdf4", color: "#16a34a" },
-          { label: "HEBBEN MAKELAAR",  value: hasAgent.length,    bg: "#fef2f2", color: "#ef4444" },
+          { label: "TOTAAL GASTEN",    value: guests.length,      bg: "var(--surface-sunken)", color: "var(--ink)" },
+          { label: "GEÏNTERESSEERD",   value: interested.length,  bg: "var(--done-tint)", color: "var(--done)" },
+          { label: "HEBBEN MAKELAAR",  value: hasAgent.length,    bg: "var(--risk-tint)", color: "var(--risk)" },
         ].map(s => (
-          <div key={s.label} style={{ background: s.bg, border: "1px solid #e8ecf0", borderRadius: 10, padding: 14 }}>
-            <div style={{ fontSize: 9, fontWeight: 600, color: "#94a3b8", letterSpacing: "0.08em", marginBottom: 6, textTransform: "uppercase" }}>{s.label}</div>
-            <div style={{ fontSize: 24, fontWeight: 700, color: s.color }}>{s.value}</div>
+          <div key={s.label} className="border border-line rounded-lg p-[14px]" style={{ background: s.bg }}>
+            <div className="text-[9px] font-semibold text-ink-muted tracking-[0.08em] mb-[6px] uppercase">{s.label}</div>
+            <div className="text-[24px] font-bold" style={{ color: s.color }}>{s.value}</div>
           </div>
         ))}
       </div>
 
       {/* Add form */}
       {showForm && (
-        <div style={{ background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 12, padding: 16, marginBottom: 14 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
-            <div style={{ gridColumn: "1/-1" }}>
+        <div className="bg-petrol-tint border border-line rounded-lg p-[16px] mb-[14px]">
+          <div className="grid grid-cols-[1fr_1fr] gap-[10px] mb-[10px]">
+            <div className="[grid-column:1/-1]">
               <label style={lbl}>NAAM *</label>
               <input value={form.name} onChange={e => setForm({...form, name: e.target.value})} placeholder="Voor- en achternaam" style={inp} />
             </div>
@@ -2100,52 +2086,52 @@ function GastenlijstSection({ deal, dealId }: { deal: DealWithContacts; dealId: 
               </select>
             </div>
           </div>
-          <div style={{ display: "flex", gap: 20, marginBottom: 10 }}>
-            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "#374151", cursor: "pointer" }}>
+          <div className="flex gap-[20px] mb-[10px]">
+            <label className="flex items-center gap-[6px] text-[13px] text-ink cursor-pointer">
               <input type="checkbox" checked={form.has_agent} onChange={e => setForm({...form, has_agent: e.target.checked})} />
               Heeft al een makelaar
             </label>
-            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "#374151", cursor: "pointer" }}>
+            <label className="flex items-center gap-[6px] text-[13px] text-ink cursor-pointer">
               <input type="checkbox" checked={form.has_mortgage} onChange={e => setForm({...form, has_mortgage: e.target.checked})} />
               Hypotheek al geregeld
             </label>
           </div>
-          <div style={{ marginBottom: 12 }}>
+          <div className="mb-[12px]">
             <label style={lbl}>NOTITIE</label>
-            <textarea rows={2} value={form.note} onChange={e => setForm({...form, note: e.target.value})} placeholder="Optionele notitie..." style={{ ...inp, resize: "vertical" }} />
+            <textarea rows={2} value={form.note} onChange={e => setForm({...form, note: e.target.value})} placeholder="Optionele notitie..." className="resize-y" style={{ ...inp }} />
           </div>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button onClick={handleAdd} disabled={saving || !form.name.trim()} style={{ background: "#0284c7", color: "#fff", border: "none", borderRadius: 8, padding: "8px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer", opacity: saving || !form.name.trim() ? 0.5 : 1 }}>
+          <div className="flex gap-[8px]">
+            <button onClick={handleAdd} disabled={saving || !form.name.trim()} className="bg-petrol text-on-petrol border-0 rounded-lg py-[8px] px-[16px] text-[13px] font-semibold cursor-pointer" style={{ opacity: saving || !form.name.trim() ? 0.5 : 1 }}>
               {saving ? "Opslaan..." : "Gast toevoegen"}
             </button>
-            <button onClick={() => setShowForm(false)} style={{ background: "transparent", border: "1px solid #e8ecf0", color: "#64748b", borderRadius: 8, padding: "8px 16px", fontSize: 13, cursor: "pointer" }}>Annuleren</button>
+            <button onClick={() => setShowForm(false)} className="bg-transparent border border-line text-ink-muted rounded-lg py-[8px] px-[16px] text-[13px] cursor-pointer">Annuleren</button>
           </div>
         </div>
       )}
 
       {/* Guest list */}
       {guests.length === 0 ? (
-        <div style={{ textAlign: "center", padding: "32px 0", fontSize: 13, color: "#94a3b8" }}>Nog geen gasten — deel de QR code bij de bezichtiging</div>
+        <div className="text-center py-[32px] px-0 text-[13px] text-ink-muted">Nog geen gasten — deel de QR code bij de bezichtiging</div>
       ) : guests.map(g => {
         const ist = INTEREST_STYLE[g.interest_level ?? "neutraal"] ?? INTEREST_STYLE.neutraal;
         return (
-          <div key={g.id} style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: 10, padding: "12px 16px", marginBottom: 6 }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
-              <span style={{ fontSize: 14, fontWeight: 600, color: "#0f172a" }}>{g.name}</span>
-              <span style={{ fontSize: 11, fontWeight: 600, background: ist.bg, color: ist.color, borderRadius: 20, padding: "2px 10px" }}>{ist.label}</span>
+          <div key={g.id} className="bg-surface border border-line rounded-lg py-[12px] px-[16px] mb-[6px]">
+            <div className="flex items-center justify-between mb-[4px]">
+              <span className="text-[14px] font-semibold text-ink">{g.name}</span>
+              <span className="text-[11px] font-semibold rounded-lg py-[2px] px-[10px]" style={{ background: ist.bg, color: ist.color }}>{ist.label}</span>
             </div>
-            <div style={{ fontSize: 11, color: "#94a3b8", marginBottom: 6 }}>
+            <div className="text-[11px] text-ink-muted mb-[6px]">
               {[g.phone, g.email].filter(Boolean).join(" · ")}
             </div>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <div className="flex gap-[6px] flex-wrap">
               {g.budget && g.budget !== "Onbekend" && (
-                <span style={{ fontSize: 11, fontWeight: 600, background: "#f0f9ff", color: "#0284c7", borderRadius: 20, padding: "2px 8px" }}>{g.budget}</span>
+                <span className="text-[11px] font-semibold bg-petrol-tint text-petrol rounded-lg py-[2px] px-[8px]">{g.budget}</span>
               )}
               {g.has_agent && (
-                <span style={{ fontSize: 11, fontWeight: 600, background: "#fee2e2", color: "#991b1b", borderRadius: 20, padding: "2px 8px" }}>Heeft makelaar</span>
+                <span className="text-[11px] font-semibold bg-risk-tint text-risk rounded-lg py-[2px] px-[8px]">Heeft makelaar</span>
               )}
               {g.has_mortgage && (
-                <span style={{ fontSize: 11, fontWeight: 600, background: "#f0fdf4", color: "#16a34a", borderRadius: 20, padding: "2px 8px" }}>Hypotheek klaar</span>
+                <span className="text-[11px] font-semibold bg-done-tint text-done rounded-lg py-[2px] px-[8px]">Hypotheek klaar</span>
               )}
             </div>
           </div>
@@ -2155,15 +2141,15 @@ function GastenlijstSection({ deal, dealId }: { deal: DealWithContacts; dealId: 
       {/* QR modal */}
       {showQr && (
         <>
-          <div onClick={() => setShowQr(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 200 }} />
-          <div style={{ position: "fixed", top: "50%", left: "50%", transform: "translate(-50%,-50%)", background: "#fff", borderRadius: 16, padding: 32, maxWidth: 400, width: "90%", zIndex: 201, textAlign: "center" }}>
-            <div style={{ fontSize: 17, fontWeight: 700, color: "#0f172a", marginBottom: 4 }}>Check-in QR Code</div>
-            <div style={{ fontSize: 13, color: "#64748b", marginBottom: 20 }}>{deal.address}</div>
-            {qrDataUrl && <img src={qrDataUrl} width={200} height={200} alt="QR code" style={{ display: "block", margin: "0 auto 16px" }} />}
-            <div style={{ fontSize: 11, color: "#94a3b8", marginBottom: 20 }}>Laat gasten scannen bij binnenkomst</div>
-            <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-              <button onClick={() => window.print()} style={{ padding: "8px 16px", background: "#f0f9ff", border: "1px solid #bae6fd", color: "#0284c7", borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Print QR code</button>
-              <button onClick={() => setShowQr(false)} style={{ padding: "8px 16px", background: "transparent", border: "1px solid #e8ecf0", color: "#64748b", borderRadius: 8, fontSize: 13, cursor: "pointer" }}>Sluit</button>
+          <div onClick={() => setShowQr(false)} className="fixed inset-0 bg-[rgba(0,0,0,0.5)] z-[200]" />
+          <div className="fixed top-[50%] left-[50%] [transform:translate(-50%,-50%)] bg-surface rounded-lg p-[32px] max-w-[400px] w-[90%] z-[201] text-center">
+            <div className="text-[17px] font-bold text-ink mb-[4px]">Check-in QR Code</div>
+            <div className="text-[13px] text-ink-muted mb-[20px]">{deal.address}</div>
+            {qrDataUrl && <img src={qrDataUrl} width={200} height={200} alt="QR code" className="block mt-0 mx-auto mb-[16px]" />}
+            <div className="text-[11px] text-ink-muted mb-[20px]">Laat gasten scannen bij binnenkomst</div>
+            <div className="flex gap-[8px] justify-center">
+              <button onClick={() => window.print()} className="py-[8px] px-[16px] bg-petrol-tint border border-line text-petrol rounded-lg text-[13px] font-semibold cursor-pointer">Print QR code</button>
+              <button onClick={() => setShowQr(false)} className="py-[8px] px-[16px] bg-transparent border border-line text-ink-muted rounded-lg text-[13px] cursor-pointer">Sluit</button>
             </div>
           </div>
         </>
@@ -2185,44 +2171,44 @@ interface NextAction {
 function getNextActions(stage: string): NextAction[] {
   const s = stage?.toLowerCase();
   if (s === "lead") return [
-    { nr: 1, title: "Bezichtiging inplannen",         sub: "Plan een tijdslot in Realworks",                   cta: "Open Realworks →",    color: "#0284c7", href: "https://crm.realworks.nl" },
-    { nr: 2, title: "Welkomst WhatsApp verkoper",     sub: "Stel jezelf voor als makelaar",                    cta: "Naar WhatsApp →",     color: "#16a34a", section: "whatsapp" },
-    { nr: 3, title: "Foto's bestellen bij Zibber",   sub: "Fotograaf inplannen voor publicatie",               cta: "Open Zibber →",       color: "#7c3aed", href: "https://myzibber.nl" },
+    { nr: 1, title: "Bezichtiging inplannen",         sub: "Plan een tijdslot in Realworks",                   cta: "Open Realworks →",    color: "var(--petrol)", href: "https://crm.realworks.nl" },
+    { nr: 2, title: "Welkomst WhatsApp verkoper",     sub: "Stel jezelf voor als makelaar",                    cta: "Naar WhatsApp →",     color: "var(--done)", section: "whatsapp" },
+    { nr: 3, title: "Foto's bestellen bij Zibber",   sub: "Fotograaf inplannen voor publicatie",               cta: "Open Zibber →",       color: "var(--petrol)", href: "https://myzibber.nl" },
   ];
   if (s === "bezichtiging") return [
-    { nr: 1, title: "Bezichtiging feedback loggen",   sub: "Na elke bezichtiging — 30 seconden",               cta: "Log feedback →",      color: "#0284c7", section: "bezichtigingen" },
-    { nr: 2, title: "Weekrapport naar verkoper",      sub: "Houd verkoper op de hoogte",                       cta: "Genereer rapport →",  color: "#16a34a", section: "verkoper" },
-    { nr: 3, title: "Move.nl voortgang checken",      sub: "Zijn vragenlijst en documenten ingevuld?",         cta: "Open Move.nl →",      color: "#f97316", href: "https://move.nl" },
+    { nr: 1, title: "Bezichtiging feedback loggen",   sub: "Na elke bezichtiging — 30 seconden",               cta: "Log feedback →",      color: "var(--petrol)", section: "bezichtigingen" },
+    { nr: 2, title: "Weekrapport naar verkoper",      sub: "Houd verkoper op de hoogte",                       cta: "Genereer rapport →",  color: "var(--done)", section: "verkoper" },
+    { nr: 3, title: "Move.nl voortgang checken",      sub: "Zijn vragenlijst en documenten ingevuld?",         cta: "Open Move.nl →",      color: "var(--deadline)", href: "https://move.nl" },
   ];
   if (s === "bod") return [
-    { nr: 1, title: "Biedingen bekijken",             sub: "Biedlogboek via Move.nl",                          cta: "Open Move.nl →",      color: "#0284c7", href: "https://move.nl" },
-    { nr: 2, title: "Verkoper informeren over bod",   sub: "AI bericht klaar voor goedkeuring",                cta: "Stuur WhatsApp →",    color: "#16a34a", section: "whatsapp" },
-    { nr: 3, title: "Koopakte voorbereiden in RW",    sub: "Zodra overeenstemming bereikt",                    cta: "Open Realworks →",    color: "#7c3aed", href: "https://crm.realworks.nl" },
+    { nr: 1, title: "Biedingen bekijken",             sub: "Biedlogboek via Move.nl",                          cta: "Open Move.nl →",      color: "var(--petrol)", href: "https://move.nl" },
+    { nr: 2, title: "Verkoper informeren over bod",   sub: "AI bericht klaar voor goedkeuring",                cta: "Stuur WhatsApp →",    color: "var(--done)", section: "whatsapp" },
+    { nr: 3, title: "Koopakte voorbereiden in RW",    sub: "Zodra overeenstemming bereikt",                    cta: "Open Realworks →",    color: "var(--petrol)", href: "https://crm.realworks.nl" },
   ];
   if (s === "koopakte") return [
-    { nr: 1, title: "Koopakte opstellen in Realworks", sub: "NVM template gebruiken",                          cta: "Open Realworks →",    color: "#0284c7", href: "https://crm.realworks.nl" },
-    { nr: 2, title: "Wwft verificatie starten",       sub: "Verplicht voor koopakte fase",                     cta: "Start Wwft →",        color: "#ef4444", section: "wwft" },
-    { nr: 3, title: "Tekenafspraak plannen",           sub: "Koper en verkoper uitnodigen",                    cta: "Open Realworks →",    color: "#16a34a", href: "https://crm.realworks.nl" },
+    { nr: 1, title: "Koopakte opstellen in Realworks", sub: "NVM template gebruiken",                          cta: "Open Realworks →",    color: "var(--petrol)", href: "https://crm.realworks.nl" },
+    { nr: 2, title: "Wwft verificatie starten",       sub: "Verplicht voor koopakte fase",                     cta: "Start Wwft →",        color: "var(--risk)", section: "wwft" },
+    { nr: 3, title: "Tekenafspraak plannen",           sub: "Koper en verkoper uitnodigen",                    cta: "Open Realworks →",    color: "var(--done)", href: "https://crm.realworks.nl" },
   ];
   if (s === "voorwaarden") return [
-    { nr: 1, title: "Financieringsdeadline bewaken",  sub: "Follow-up bij hypotheekadviseur",                  cta: "Bekijk deadlines →",  color: "#ef4444", section: "voorwaarden" },
-    { nr: 2, title: "Bouwkundige keuring plannen",    sub: "Indien van toepassing",                            cta: "Open Realworks →",    color: "#f97316", href: "https://crm.realworks.nl" },
-    { nr: 3, title: "Verkoper informeren voortgang",  sub: "Wekelijkse update",                                cta: "Stuur WhatsApp →",    color: "#16a34a", section: "whatsapp" },
+    { nr: 1, title: "Financieringsdeadline bewaken",  sub: "Follow-up bij hypotheekadviseur",                  cta: "Bekijk deadlines →",  color: "var(--risk)", section: "voorwaarden" },
+    { nr: 2, title: "Bouwkundige keuring plannen",    sub: "Indien van toepassing",                            cta: "Open Realworks →",    color: "var(--deadline)", href: "https://crm.realworks.nl" },
+    { nr: 3, title: "Verkoper informeren voortgang",  sub: "Wekelijkse update",                                cta: "Stuur WhatsApp →",    color: "var(--done)", section: "whatsapp" },
   ];
   if (s === "financiering") return [
-    { nr: 1, title: "Hypotheek akkoord bevestigen",   sub: "Bank bevestiging ontvangen?",                      cta: "Markeer akkoord →",   color: "#0284c7", section: "voorwaarden" },
-    { nr: 2, title: "Notaris informeren",             sub: "Stuur dossier via Move.nl",                        cta: "Open Move.nl →",      color: "#16a34a", href: "https://move.nl" },
-    { nr: 3, title: "Transportdatum bevestigen",      sub: "Afstemmen met notaris",                            cta: "Bekijk overdracht →", color: "#7c3aed", section: "overdracht" },
+    { nr: 1, title: "Hypotheek akkoord bevestigen",   sub: "Bank bevestiging ontvangen?",                      cta: "Markeer akkoord →",   color: "var(--petrol)", section: "voorwaarden" },
+    { nr: 2, title: "Notaris informeren",             sub: "Stuur dossier via Move.nl",                        cta: "Open Move.nl →",      color: "var(--done)", href: "https://move.nl" },
+    { nr: 3, title: "Transportdatum bevestigen",      sub: "Afstemmen met notaris",                            cta: "Bekijk overdracht →", color: "var(--petrol)", section: "overdracht" },
   ];
   if (s === "overdracht") return [
-    { nr: 1, title: "Courtage factuur in Move.nl",    sub: "Notaris heeft factuur nodig voor transport",       cta: "Controleer →",        color: "#ef4444", section: "overdracht" },
-    { nr: 2, title: "Eindopname inplannen in RW",     sub: "2 weken voor transport",                           cta: "Open Realworks →",    color: "#f97316", href: "https://crm.realworks.nl" },
-    { nr: 3, title: "Koper informeren over transport", sub: "Datum, tijd en notarisadres sturen",              cta: "Stuur WhatsApp →",    color: "#16a34a", section: "whatsapp" },
+    { nr: 1, title: "Courtage factuur in Move.nl",    sub: "Notaris heeft factuur nodig voor transport",       cta: "Controleer →",        color: "var(--risk)", section: "overdracht" },
+    { nr: 2, title: "Eindopname inplannen in RW",     sub: "2 weken voor transport",                           cta: "Open Realworks →",    color: "var(--deadline)", href: "https://crm.realworks.nl" },
+    { nr: 3, title: "Koper informeren over transport", sub: "Datum, tijd en notarisadres sturen",              cta: "Stuur WhatsApp →",    color: "var(--done)", section: "whatsapp" },
   ];
   if (s === "gesloten") return [
-    { nr: 1, title: "Review vragen aan koper",        sub: "Stuur verzoek via WhatsApp",                       cta: "Stuur verzoek →",     color: "#0284c7", section: "whatsapp" },
-    { nr: 2, title: "Jubileum inplannen",             sub: "Automatisch over 1 jaar",                          cta: "Bekijk relaties →",   color: "#7c3aed", href: "/dashboard/relaties" },
-    { nr: 3, title: "Dossier archiveren in RW",       sub: "Zet status op overgedragen",                       cta: "Open Realworks →",    color: "#16a34a", href: "https://crm.realworks.nl" },
+    { nr: 1, title: "Review vragen aan koper",        sub: "Stuur verzoek via WhatsApp",                       cta: "Stuur verzoek →",     color: "var(--petrol)", section: "whatsapp" },
+    { nr: 2, title: "Jubileum inplannen",             sub: "Automatisch over 1 jaar",                          cta: "Bekijk relaties →",   color: "var(--petrol)", href: "/dashboard/relaties" },
+    { nr: 3, title: "Dossier archiveren in RW",       sub: "Zet status op overgedragen",                       cta: "Open Realworks →",    color: "var(--done)", href: "https://crm.realworks.nl" },
   ];
   return [];
 }
@@ -2264,48 +2250,48 @@ function OverviewSection({
   const contactDays = lastMsg ? daysSince(lastMsg.created_at) : daysSince(deal.created_at);
 
   function contactBadge(d: number) {
-    if (d < 3) return <span style={{ fontSize: "11px", color: "#16a34a" }}>Laatste contact: recent ✓</span>;
-    if (d < 7) return <span style={{ fontSize: "11px", color: "#f97316" }}>Laatste contact: {d} dagen geleden</span>;
-    return <span style={{ fontSize: "11px", color: "#ef4444" }}>Laatste contact: {d} dagen geleden ⚠️</span>;
+    if (d < 3) return <span className="text-[11px] text-done">Laatste contact: recent ✓</span>;
+    if (d < 7) return <span className="text-[11px] text-deadline">Laatste contact: {d} dagen geleden</span>;
+    return <span className="text-[11px] text-risk">Laatste contact: {d} dagen geleden </span>;
   }
 
   return (
-    <div style={{ padding: "20px 24px", display: "flex", flexDirection: "column", gap: "12px" }}>
+    <div className="py-[20px] px-[24px] flex flex-col gap-[12px]">
 
       {/* Compact stat pills */}
-      <div style={{ display: "flex", gap: "8px", marginBottom: "4px" }}>
+      <div className="flex gap-[8px] mb-[4px]">
         {[
           { label: "Koopsom",  value: price != null ? formatEuro(price) : "—" },
           { label: "Looptijd", value: `${days} dagen` },
           { label: "Status",   value: STAGES.find((s) => s.id === currentStage)?.label ?? "—" },
         ].map((stat) => (
-          <div key={stat.label} style={{ background: "#f8fafc", border: "1px solid #e8ecf0", borderRadius: "8px", padding: "6px 14px" }}>
-            <div style={{ fontSize: "9px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.6px" }}>{stat.label}</div>
-            <div style={{ fontSize: "13px", fontWeight: "600", color: "#0f172a" }}>{stat.value}</div>
+          <div key={stat.label} className="bg-surface-sunken border border-line rounded-lg py-[6px] px-[14px]">
+            <div className="text-[9px] font-bold text-ink-muted uppercase tracking-[0.6px]">{stat.label}</div>
+            <div className="text-[13px] font-semibold text-ink">{stat.value}</div>
           </div>
         ))}
       </div>
 
       {/* Section 1: Wat moet nu gebeuren */}
       {actions.length > 0 && (
-        <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "16px" }}>
-          <div style={{ fontSize: "10px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "14px" }}>Wat moet nu gebeuren?</div>
+        <div className="bg-surface border border-line rounded-lg p-[16px]">
+          <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[14px]">Wat moet nu gebeuren?</div>
           {actions.map((action, i) => (
             <div
               key={action.nr}
-              style={{ display: "flex", alignItems: "center", gap: "14px", padding: "12px 0", borderBottom: i < actions.length - 1 ? "1px solid #f8fafc" : "none", cursor: "pointer" }}
+              className="flex items-center gap-[14px] py-[12px] px-0 cursor-pointer" style={{ borderBottom: i < actions.length - 1 ? "1px solid var(--line)" : "none" }}
               onClick={() => { if (action.href) window.open(action.href, "_blank"); else if (action.section) setActiveNav(action.section as SubNav); }}
             >
-              <div style={{ width: "28px", height: "28px", borderRadius: "50%", background: action.color + "15", color: action.color, fontSize: "12px", fontWeight: "700", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <div className="w-[28px] h-[28px] rounded-full text-[12px] font-bold flex items-center justify-center shrink-0" style={{ background: action.color + "15", color: action.color }}>
                 {action.nr}
               </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: "13px", fontWeight: "600", color: "#0f172a" }}>{action.title}</div>
-                <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "2px" }}>{action.sub}</div>
+              <div className="flex-1 min-w-0">
+                <div className="text-[13px] font-semibold text-ink">{action.title}</div>
+                <div className="text-[11px] text-ink-muted mt-[2px]">{action.sub}</div>
               </div>
               <button
                 onClick={(e) => { e.stopPropagation(); if (action.href) window.open(action.href, "_blank"); else if (action.section) setActiveNav(action.section as SubNav); }}
-                style={{ background: action.color + "10", border: "1px solid " + action.color + "25", color: action.color, fontSize: "11px", fontWeight: "600", padding: "5px 12px", borderRadius: "6px", whiteSpace: "nowrap", cursor: "pointer", flexShrink: 0 }}
+                className="text-[11px] font-semibold py-[5px] px-[12px] rounded-md whitespace-nowrap cursor-pointer shrink-0" style={{ background: action.color + "10", border: "1px solid " + action.color + "25", color: action.color }}
               >
                 {action.cta}
               </button>
@@ -2315,29 +2301,29 @@ function OverviewSection({
       )}
 
       {/* Section 2: 3 cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "12px" }}>
+      <div className="grid grid-cols-[repeat(3,_1fr)] gap-[12px]">
 
         {/* Verkoper card */}
-        <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "14px", display: "flex", flexDirection: "column" }}>
-          <div style={{ fontSize: "9px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "10px" }}>Verkoper</div>
+        <div className="bg-surface border border-line rounded-lg p-[14px] flex flex-col">
+          <div className="text-[9px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[10px]">Verkoper</div>
           {deal.seller ? (
             <>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
-                <div style={{ width: "36px", height: "36px", borderRadius: "50%", background: "#7c3aed", color: "#fff", fontWeight: "700", fontSize: "14px", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <div className="flex items-center gap-[10px] mb-[8px]">
+                <div className="w-[36px] h-[36px] rounded-full bg-petrol text-on-petrol font-bold text-[14px] flex items-center justify-center shrink-0">
                   {deal.seller.name.charAt(0).toUpperCase()}
                 </div>
-                <div style={{ fontSize: "13px", fontWeight: "600", color: "#0f172a" }}>{deal.seller.name}</div>
+                <div className="text-[13px] font-semibold text-ink">{deal.seller.name}</div>
               </div>
-              {deal.seller.phone && <a href={`tel:${deal.seller.phone}`} style={{ fontSize: "12px", color: "#64748b", textDecoration: "none", marginBottom: "4px" }}>{deal.seller.phone}</a>}
-              {deal.seller.email && <a href={`mailto:${deal.seller.email}`} style={{ fontSize: "12px", color: "#64748b", textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginBottom: "4px" }}>{deal.seller.email}</a>}
-              <div style={{ marginTop: "10px" }}>{contactBadge(contactDays)}</div>
-              <div style={{ fontSize: "10px", color: "#94a3b8", marginTop: "4px" }}>Move.nl: voortgang gesynchroniseerd</div>
-              <button onClick={() => setActiveNav("whatsapp")} style={{ marginTop: "12px", background: "#f0fdf4", color: "#16a34a", border: "1px solid #bbf7d0", borderRadius: "8px", padding: "8px 0", fontSize: "12px", fontWeight: "600", cursor: "pointer", width: "100%", textAlign: "center" }}>
+              {deal.seller.phone && <a href={`tel:${deal.seller.phone}`} className="text-[12px] text-ink-muted no-underline mb-[4px]">{deal.seller.phone}</a>}
+              {deal.seller.email && <a href={`mailto:${deal.seller.email}`} className="text-[12px] text-ink-muted no-underline overflow-hidden text-ellipsis whitespace-nowrap mb-[4px]">{deal.seller.email}</a>}
+              <div className="mt-[10px]">{contactBadge(contactDays)}</div>
+              <div className="text-[10px] text-ink-muted mt-[4px]">Move.nl: voortgang gesynchroniseerd</div>
+              <button onClick={() => setActiveNav("whatsapp")} className="mt-[12px] bg-done-tint text-done border border-line rounded-lg py-[8px] px-0 text-[12px] font-semibold cursor-pointer w-full text-center">
                 WhatsApp
               </button>
             </>
           ) : (
-            <div style={{ fontSize: "11px", color: "#94a3b8", fontStyle: "italic" }}>Nog geen verkoper gekoppeld</div>
+            <div className="text-[11px] text-ink-muted italic">Nog geen verkoper gekoppeld</div>
           )}
         </div>
 
@@ -2345,26 +2331,26 @@ function OverviewSection({
         {(() => {
           const td = deal.transfer_date ? daysUntil(deal.transfer_date) : null;
           return (
-            <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "14px", display: "flex", flexDirection: "column" }}>
-              <div style={{ fontSize: "9px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "10px" }}>Object</div>
-              {deal.property_type && <div style={{ fontSize: "13px", fontWeight: "600", color: "#0f172a", textTransform: "capitalize", marginBottom: "4px" }}>{deal.property_type}</div>}
-              {(deal.city || deal.postcode) && <div style={{ fontSize: "12px", color: "#64748b", marginBottom: "4px" }}>{[deal.postcode, deal.city].filter(Boolean).join(" ")}</div>}
+            <div className="bg-surface border border-line rounded-lg p-[14px] flex flex-col">
+              <div className="text-[9px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[10px]">Object</div>
+              {deal.property_type && <div className="text-[13px] font-semibold text-ink capitalize mb-[4px]">{deal.property_type}</div>}
+              {(deal.city || deal.postcode) && <div className="text-[12px] text-ink-muted mb-[4px]">{[deal.postcode, deal.city].filter(Boolean).join(" ")}</div>}
               {price != null && (
-                <div style={{ marginTop: "10px" }}>
-                  <div style={{ fontSize: "9px", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: "2px" }}>{isAgreed ? "Koopsom" : "Vraagprijs"}</div>
-                  <div style={{ fontSize: "18px", fontWeight: "700", color: "#0284c7", letterSpacing: "-0.4px" }}>{formatEuro(price)}</div>
+                <div className="mt-[10px]">
+                  <div className="text-[9px] text-ink-muted uppercase tracking-[0.5px] mb-[2px]">{isAgreed ? "Koopsom" : "Vraagprijs"}</div>
+                  <div className="text-[18px] font-bold text-petrol tracking-[-0.4px]">{formatEuro(price)}</div>
                 </div>
               )}
               {deal.transfer_date && td !== null && (
-                <div style={{ marginTop: "10px" }}>
-                  <div style={{ fontSize: "9px", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: "4px" }}>Overdracht</div>
-                  <div style={{ fontSize: "12px", fontWeight: "600", color: "#0f172a", marginBottom: "4px" }}>{formatDate(deal.transfer_date)}</div>
-                  <span style={{ display: "inline-block", fontSize: "10px", fontWeight: "600", padding: "2px 8px", borderRadius: "20px", background: td <= 14 ? "#fef2f2" : td <= 30 ? "#fff7ed" : "#f1f5f9", color: td <= 14 ? "#ef4444" : td <= 30 ? "#f97316" : "#64748b" }}>
+                <div className="mt-[10px]">
+                  <div className="text-[9px] text-ink-muted uppercase tracking-[0.5px] mb-[4px]">Overdracht</div>
+                  <div className="text-[12px] font-semibold text-ink mb-[4px]">{formatDate(deal.transfer_date)}</div>
+                  <span className="inline-block text-[10px] font-semibold py-[2px] px-[8px] rounded-lg" style={{ background: td <= 14 ? "var(--risk-tint)" : td <= 30 ? "var(--deadline-tint)" : "var(--surface-sunken)", color: td <= 14 ? "var(--risk)" : td <= 30 ? "var(--deadline)" : "var(--ink-muted)" }}>
                     Over {td} dagen
                   </span>
                 </div>
               )}
-              <div style={{ marginTop: "10px", fontSize: "11px", color: "#94a3b8" }}>
+              <div className="mt-[10px] text-[11px] text-ink-muted">
                 {viewingCount === 0 ? "Nog geen bezichtigingen" : `${viewingCount} bezichtiging(en) geweest`}
               </div>
             </div>
@@ -2375,29 +2361,29 @@ function OverviewSection({
         {(() => {
           const td = deal.transfer_date ? daysUntil(deal.transfer_date) : null;
           return (
-            <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "14px", display: "flex", flexDirection: "column" }}>
-              <div style={{ fontSize: "9px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "10px" }}>Notaris</div>
+            <div className="bg-surface border border-line rounded-lg p-[14px] flex flex-col">
+              <div className="text-[9px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[10px]">Notaris</div>
               {deal.notary_name ? (
                 <>
-                  <div style={{ fontSize: "13px", fontWeight: "600", color: "#0f172a", marginBottom: "6px" }}>{deal.notary_name}</div>
+                  <div className="text-[13px] font-semibold text-ink mb-[6px]">{deal.notary_name}</div>
                   {deal.transfer_date && td !== null && (
-                    <div style={{ fontSize: "12px", color: td <= 14 ? "#ef4444" : td <= 30 ? "#f97316" : "#64748b", marginBottom: "8px" }}>
+                    <div className="text-[12px] mb-[8px]" style={{ color: td <= 14 ? "var(--risk)" : td <= 30 ? "var(--deadline)" : "var(--ink-muted)" }}>
                       Transport over {td} dagen
                     </div>
                   )}
-                  <div style={{ marginTop: "10px" }}>
-                    <span style={{ display: "inline-block", fontSize: "11px", fontWeight: "600", padding: "4px 10px", borderRadius: "6px", background: invoiceInMove ? "#f0fdf4" : "#fef2f2", color: invoiceInMove ? "#16a34a" : "#ef4444", border: `1px solid ${invoiceInMove ? "#bbf7d0" : "#fecaca"}` }}>
+                  <div className="mt-[10px]">
+                    <span className="inline-block text-[11px] font-semibold py-[4px] px-[10px] rounded-md" style={{ background: invoiceInMove ? "var(--done-tint)" : "var(--risk-tint)", color: invoiceInMove ? "var(--done)" : "var(--risk)", border: `1px solid ${invoiceInMove ? "var(--line)" : "var(--line)"}` }}>
                       {invoiceInMove ? "Factuur in Move.nl ✓" : "Factuur ontbreekt ✗"}
                     </span>
                   </div>
-                  <button onClick={() => window.open("https://move.nl")} style={{ marginTop: "12px", background: "#f0f9ff", color: "#0284c7", border: "1px solid #bae6fd", borderRadius: "8px", padding: "8px 0", fontSize: "12px", fontWeight: "600", cursor: "pointer", width: "100%", textAlign: "center" }}>
+                  <button onClick={() => window.open("https://move.nl")} className="mt-[12px] bg-petrol-tint text-petrol border border-line rounded-lg py-[8px] px-0 text-[12px] font-semibold cursor-pointer w-full text-center">
                     Open Move.nl →
                   </button>
                 </>
               ) : (
                 <>
-                  <div style={{ fontSize: "11px", color: "#94a3b8", fontStyle: "italic" }}>Nog geen notaris gekoppeld</div>
-                  <div style={{ fontSize: "10px", color: "#94a3b8", marginTop: "6px" }}>Koper selecteert notaris via Move.nl</div>
+                  <div className="text-[11px] text-ink-muted italic">Nog geen notaris gekoppeld</div>
+                  <div className="text-[10px] text-ink-muted mt-[6px]">Koper selecteert notaris via Move.nl</div>
                 </>
               )}
             </div>
@@ -2410,32 +2396,32 @@ function OverviewSection({
         const isEarly = ["lead", "bezichtiging"].includes(currentStage?.toLowerCase());
         if (isEarly && !deal.buyer) {
           return (
-            <div style={{ background: "#f8fafc", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "14px", display: "flex", alignItems: "center", gap: "12px" }}>
-              <div style={{ fontSize: "24px" }}>👤</div>
+            <div className="bg-surface-sunken border border-line rounded-lg p-[14px] flex items-center gap-[12px]">
+              <div className="text-[24px]"></div>
               <div>
-                <div style={{ fontSize: "13px", fontWeight: "600", color: "#64748b" }}>Nog geen koper in beeld</div>
-                <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "4px" }}>In de {STAGES.find((s) => s.id === currentStage)?.label} fase worden potentiële kopers gevonden via bezichtigingen</div>
+                <div className="text-[13px] font-semibold text-ink-muted">Nog geen koper in beeld</div>
+                <div className="text-[11px] text-ink-muted mt-[4px]">In de {STAGES.find((s) => s.id === currentStage)?.label} fase worden potentiële kopers gevonden via bezichtigingen</div>
               </div>
             </div>
           );
         }
         if (!deal.buyer) return null;
         return (
-          <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "14px", display: "flex", flexDirection: "column" }}>
-            <div style={{ fontSize: "9px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "10px" }}>Koper</div>
-            <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
-              <div style={{ width: "36px", height: "36px", borderRadius: "50%", background: "#0284c7", color: "#fff", fontWeight: "700", fontSize: "14px", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+          <div className="bg-surface border border-line rounded-lg p-[14px] flex flex-col">
+            <div className="text-[9px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[10px]">Koper</div>
+            <div className="flex items-center gap-[10px] mb-[8px]">
+              <div className="w-[36px] h-[36px] rounded-full bg-petrol text-on-petrol font-bold text-[14px] flex items-center justify-center shrink-0">
                 {deal.buyer.name.charAt(0).toUpperCase()}
               </div>
               <div>
-                <div style={{ fontSize: "13px", fontWeight: "600", color: "#0f172a" }}>{deal.buyer.name}</div>
-                {deal.buyer.partner_name && <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "2px" }}>& {deal.buyer.partner_name}</div>}
+                <div className="text-[13px] font-semibold text-ink">{deal.buyer.name}</div>
+                {deal.buyer.partner_name && <div className="text-[11px] text-ink-muted mt-[2px]">& {deal.buyer.partner_name}</div>}
               </div>
             </div>
-            {deal.buyer.phone && <a href={`tel:${deal.buyer.phone}`} style={{ fontSize: "12px", color: "#64748b", textDecoration: "none", marginBottom: "4px" }}>{deal.buyer.phone}</a>}
-            {deal.buyer.email && <a href={`mailto:${deal.buyer.email}`} style={{ fontSize: "12px", color: "#64748b", textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginBottom: "4px" }}>{deal.buyer.email}</a>}
-            <div style={{ marginTop: "10px" }}>{contactBadge(contactDays)}</div>
-            <button onClick={() => setActiveNav("whatsapp")} style={{ marginTop: "12px", background: "#f0fdf4", color: "#16a34a", border: "1px solid #bbf7d0", borderRadius: "8px", padding: "8px 0", fontSize: "12px", fontWeight: "600", cursor: "pointer", width: "100%", textAlign: "center" }}>
+            {deal.buyer.phone && <a href={`tel:${deal.buyer.phone}`} className="text-[12px] text-ink-muted no-underline mb-[4px]">{deal.buyer.phone}</a>}
+            {deal.buyer.email && <a href={`mailto:${deal.buyer.email}`} className="text-[12px] text-ink-muted no-underline overflow-hidden text-ellipsis whitespace-nowrap mb-[4px]">{deal.buyer.email}</a>}
+            <div className="mt-[10px]">{contactBadge(contactDays)}</div>
+            <button onClick={() => setActiveNav("whatsapp")} className="mt-[12px] bg-done-tint text-done border border-line rounded-lg py-[8px] px-0 text-[12px] font-semibold cursor-pointer w-full text-center">
               WhatsApp
             </button>
           </div>
@@ -2500,7 +2486,7 @@ export default function DealDetailPage() {
         owner_id: user.id,
         deal_id: dealId,
         channel: "whatsapp",
-        content: "Gefeliciteerd met jullie nieuwe woning! 🏠 Het was een plezier om jullie te begeleiden. Mocht u nog vragen hebben, staan wij altijd voor u klaar.",
+        content: "Gefeliciteerd met jullie nieuwe woning! Het was een plezier om jullie te begeleiden. Mocht u nog vragen hebben, staan wij altijd voor u klaar.",
         trigger_event: "Deal gesloten",
         status: "concept",
       });
@@ -2512,12 +2498,12 @@ export default function DealDetailPage() {
       fetch("/api/send-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ to: user.email, subject: `🎉 Deal gesloten: ${address}`, html: dealClosedEmail(agentName, address, price) }),
+        body: JSON.stringify({ to: user.email, subject: `Deal gesloten: ${address}`, html: dealClosedEmail(agentName, address, price) }),
       }).catch(() => {});
     }
     setClosingModal(false);
     setCurrentStage("gesloten");
-    setStageToast("Deal gesloten 🎉");
+    setStageToast("Deal gesloten ");
     setClosingLoading(false);
     setTimeout(() => router.push("/dashboard"), 2000);
   }
@@ -2544,7 +2530,7 @@ export default function DealDetailPage() {
         fetch("/api/send-email", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ to: user.email, subject: `🎉 Deal gesloten: ${address}`, html: dealClosedEmail(agentName, address, price) }),
+          body: JSON.stringify({ to: user.email, subject: `Deal gesloten: ${address}`, html: dealClosedEmail(agentName, address, price) }),
         }).catch(() => {});
       }
     }
@@ -2555,16 +2541,16 @@ export default function DealDetailPage() {
 
   if (loading) {
     return (
-      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", background: "#f8fafc" }}>
-        <span style={{ fontSize: "13px", color: "#94a3b8" }}>Laden…</span>
+      <div className="flex-1 flex items-center justify-center bg-surface-sunken">
+        <span className="text-[13px] text-ink-muted">Laden…</span>
       </div>
     );
   }
 
   if (!deal) {
     return (
-      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", background: "#f8fafc" }}>
-        <span style={{ fontSize: "13px", color: "#94a3b8" }}>Deal niet gevonden.</span>
+      <div className="flex-1 flex items-center justify-center bg-surface-sunken">
+        <span className="text-[13px] text-ink-muted">Deal niet gevonden.</span>
       </div>
     );
   }
@@ -2576,35 +2562,35 @@ export default function DealDetailPage() {
 
 
   return (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <div className="flex-1 flex flex-col overflow-hidden">
       {/* Stage toast */}
       {stageToast && (
-        <div style={{ position: "fixed", bottom: "24px", right: "24px", background: "#0f172a", color: "#fff", padding: "12px 18px", borderRadius: "10px", fontSize: "13px", fontWeight: "600", zIndex: 999, boxShadow: "0 4px 16px rgba(0,0,0,0.15)" }}>
+        <div className="fixed bottom-[24px] right-[24px] bg-ink text-on-petrol py-[12px] px-[18px] rounded-lg text-[13px] font-semibold z-[999]">
           {stageToast}
         </div>
       )}
 
       {/* Top bar */}
-      <div style={{ height: "56px", background: "#fff", borderBottom: "1px solid #e8ecf0", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 24px", flexShrink: 0 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          <button onClick={() => router.push("/dashboard")} style={{ background: "none", border: "none", cursor: "pointer", color: "#94a3b8", display: "flex", alignItems: "center", padding: 0 }}>
+      <div className="h-[56px] bg-surface border-b border-line flex items-center justify-between py-0 px-[24px] shrink-0">
+        <div className="flex items-center gap-[12px]">
+          <button onClick={() => router.push("/dashboard")} className="bg-transparent border-0 cursor-pointer text-ink-muted flex items-center p-0">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="15,18 9,12 15,6" /></svg>
           </button>
-          <span style={{ fontSize: "18px", fontWeight: "700", color: "#0f172a", letterSpacing: "-0.4px" }}>{deal.address ?? deal.title}</span>
-          {deal.city && <span style={{ fontSize: "14px", color: "#94a3b8" }}>{deal.city}</span>}
+          <span className="text-[18px] font-bold text-ink tracking-[-0.4px]">{deal.address ?? deal.title}</span>
+          {deal.city && <span className="text-[14px] text-ink-muted">{deal.city}</span>}
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          <div style={{ position: "relative" }}>
+        <div className="flex items-center gap-[12px]">
+          <div className="relative">
             <button
               onClick={() => setStageDropdownOpen((o) => !o)}
-              style={{ display: "inline-flex", alignItems: "center", gap: "5px", padding: "4px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: "600", background: badge.bg, color: badge.text, border: "none", cursor: "pointer" }}
+              className="inline-flex items-center gap-[5px] py-[4px] px-[10px] rounded-lg text-[11px] font-semibold border-0 cursor-pointer" style={{ background: badge.bg, color: badge.text }}
             >
-              <span style={{ width: "5px", height: "5px", borderRadius: "50%", background: badge.dot }} />
+              <span className="w-[5px] h-[5px] rounded-full" style={{ background: badge.dot }} />
               {STAGES.find((s) => s.id === currentStage)?.label}
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginLeft: "2px" }}><polyline points="6,9 12,15 18,9" /></svg>
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="ml-[2px]"><polyline points="6,9 12,15 18,9" /></svg>
             </button>
             {stageDropdownOpen && (
-              <div style={{ position: "absolute", top: "calc(100% + 6px)", right: 0, background: "#fff", border: "1px solid #e8ecf0", borderRadius: "10px", boxShadow: "0 8px 24px rgba(0,0,0,0.10)", zIndex: 200, minWidth: "180px", padding: "4px" }}>
+              <div className="absolute top-[calc(100%_+_6px)] right-0 bg-surface border border-line rounded-lg z-[200] min-w-[180px] p-[4px]">
                 {STAGES.map((s) => {
                   const b = STAGE_BADGE[s.id];
                   const active = s.id === currentStage;
@@ -2612,13 +2598,13 @@ export default function DealDetailPage() {
                     <button
                       key={s.id}
                       onClick={() => handleStageChange(s.id)}
-                      style={{ display: "flex", alignItems: "center", gap: "8px", width: "100%", padding: "8px 10px", border: "none", borderRadius: "7px", cursor: "pointer", background: active ? "#f8fafc" : "transparent", fontSize: "13px", color: "#0f172a", textAlign: "left" }}
-                      onMouseEnter={(e) => { if (!active) (e.currentTarget as HTMLButtonElement).style.background = "#f8fafc"; }}
+                      className="flex items-center gap-[8px] w-full py-[8px] px-[10px] border-0 rounded-lg cursor-pointer text-[13px] text-ink text-left" style={{ background: active ? "var(--surface-sunken)" : "transparent" }}
+                      onMouseEnter={(e) => { if (!active) (e.currentTarget as HTMLButtonElement).style.background = "var(--surface-sunken)"; }}
                       onMouseLeave={(e) => { if (!active) (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
                     >
-                      <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: b.dot, flexShrink: 0 }} />
-                      <span style={{ flex: 1 }}>{s.label}</span>
-                      {active && <span style={{ color: "#0284c7", fontSize: "12px" }}>✓</span>}
+                      <span className="w-[8px] h-[8px] rounded-full shrink-0" style={{ background: b.dot }} />
+                      <span className="flex-1">{s.label}</span>
+                      {active && <span className="text-petrol text-[12px]">✓</span>}
                     </button>
                   );
                 })}
@@ -2626,7 +2612,7 @@ export default function DealDetailPage() {
             )}
           </div>
           {(deal.agreed_price ?? deal.value) != null && (
-            <span style={{ fontSize: "16px", fontWeight: "700", color: "#0f172a", letterSpacing: "-0.4px" }}>
+            <span className="text-[16px] font-bold text-ink tracking-[-0.4px]">
               {formatEuro(deal.agreed_price ?? deal.value ?? 0)}
             </span>
           )}
@@ -2634,40 +2620,40 @@ export default function DealDetailPage() {
       </div>
 
       {/* Stage progress strip */}
-      <div style={{ background: "#fff", borderBottom: "1px solid #e8ecf0", padding: "12px 24px 8px", flexShrink: 0 }}>
-        <div style={{ display: "flex", alignItems: "center" }}>
+      <div className="bg-surface border-b border-line pt-[12px] px-[24px] pb-[8px] shrink-0">
+        <div className="flex items-center">
           {STAGES.map((s, i) => {
             const completed = i < stageIdx;
             const current = i === stageIdx;
             const future = i > stageIdx;
             return (
-              <div key={s.id} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", position: "relative" }}>
+              <div key={s.id} className="flex-1 flex flex-col items-center relative">
                 {i > 0 && (
-                  <div style={{ position: "absolute", left: 0, top: "4px", width: "50%", height: "1px", background: completed || current ? "#0284c7" : "#e2e8f0" }} />
+                  <div className="absolute left-0 top-[4px] w-[50%] h-[1px]" style={{ background: completed || current ? "var(--petrol)" : "var(--line)" }} />
                 )}
                 {i < STAGES.length - 1 && (
-                  <div style={{ position: "absolute", right: 0, top: "4px", width: "50%", height: "1px", background: completed ? "#0284c7" : "#e2e8f0" }} />
+                  <div className="absolute right-0 top-[4px] w-[50%] h-[1px]" style={{ background: completed ? "var(--petrol)" : "var(--line)" }} />
                 )}
-                <div style={{ width: "9px", height: "9px", borderRadius: "50%", zIndex: 1, background: future ? "#e2e8f0" : "#0284c7", boxShadow: current ? "0 0 0 3px rgba(2,132,199,0.15)" : "none", marginBottom: "6px" }} />
-                <span style={{ fontSize: "9px", fontWeight: current ? "600" : "400", color: current ? "#0284c7" : completed ? "#64748b" : "#cbd5e1", textAlign: "center" }}>
+                <div className="w-[9px] h-[9px] rounded-full z-[1] mb-[6px]" style={{ background: future ? "var(--line)" : "var(--petrol)" }} />
+                <span className="text-[9px] text-center" style={{ fontWeight: current ? "600" : "400", color: current ? "var(--petrol)" : completed ? "var(--ink-muted)" : "var(--ink-muted)" }}>
                   {s.label}
                 </span>
               </div>
             );
           })}
         </div>
-        <div style={{ textAlign: "right", marginTop: "6px" }}>
-          <span style={{ fontSize: "10px", color: "#94a3b8", fontStyle: "italic" }}>Fase wordt automatisch bijgewerkt op basis van acties in de deal</span>
+        <div className="text-right mt-[6px]">
+          <span className="text-[10px] text-ink-muted italic">Fase wordt automatisch bijgewerkt op basis van acties in de deal</span>
         </div>
       </div>
 
       {/* Overdracht → close deal banner */}
       {currentStage === "overdracht" && (
-        <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "10px", padding: "14px 20px", margin: "12px 24px 0", display: "flex", justifyContent: "space-between", alignItems: "center", flexShrink: 0 }}>
-          <span style={{ fontSize: "13px", color: "#15803d", fontWeight: "500" }}>🎉 Bijna klaar — markeer deze deal als gesloten</span>
+        <div className="bg-done-tint border border-line rounded-lg py-[14px] px-[20px] mt-[12px] mx-[24px] mb-0 flex justify-between items-center shrink-0">
+          <span className="text-[13px] text-done font-medium">Bijna klaar — markeer deze deal als gesloten</span>
           <button
             onClick={() => setClosingModal(true)}
-            style={{ background: "#16a34a", color: "#fff", border: "none", borderRadius: "8px", padding: "8px 18px", fontSize: "13px", fontWeight: "600", cursor: "pointer" }}
+            className="bg-done text-on-petrol border-0 rounded-lg py-[8px] px-[18px] text-[13px] font-semibold cursor-pointer"
           >
             Deal sluiten
           </button>
@@ -2676,24 +2662,24 @@ export default function DealDetailPage() {
 
       {/* Confirmation modal */}
       {closingModal && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", zIndex: 500, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div style={{ background: "#fff", borderRadius: "14px", padding: "28px", maxWidth: "400px", width: "calc(100% - 48px)", boxShadow: "0 20px 60px rgba(0,0,0,0.2)" }}>
-            <h2 style={{ fontSize: "18px", fontWeight: "700", color: "#0f172a", margin: "0 0 12px" }}>Deal afsluiten</h2>
-            <p style={{ fontSize: "14px", color: "#64748b", lineHeight: 1.6, margin: "0 0 24px" }}>
+        <div className="fixed inset-0 bg-[rgba(0,0,0,0.4)] z-[500] flex items-center justify-center">
+          <div className="bg-surface rounded-lg p-[28px] max-w-[400px] w-[calc(100%_-_48px)]">
+            <h2 className="text-[18px] font-bold text-ink mt-0 mx-0 mb-[12px]">Deal afsluiten</h2>
+            <p className="text-[14px] text-ink-muted leading-[1.6] mt-0 mx-0 mb-[24px]">
               Weet je zeker dat je deze deal wilt markeren als gesloten? Dit start de post-sale automations.
             </p>
-            <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end" }}>
+            <div className="flex gap-[10px] justify-end">
               <button
                 onClick={() => setClosingModal(false)}
                 disabled={closingLoading}
-                style={{ padding: "9px 18px", borderRadius: "8px", border: "1px solid #e8ecf0", background: "#fff", color: "#64748b", fontSize: "13px", fontWeight: "600", cursor: "pointer" }}
+                className="py-[9px] px-[18px] rounded-lg border border-line bg-surface text-ink-muted text-[13px] font-semibold cursor-pointer"
               >
                 Annuleren
               </button>
               <button
                 onClick={handleCloseDeal}
                 disabled={closingLoading}
-                style={{ padding: "9px 18px", borderRadius: "8px", border: "none", background: "#16a34a", color: "#fff", fontSize: "13px", fontWeight: "600", cursor: "pointer", opacity: closingLoading ? 0.6 : 1 }}
+                className="py-[9px] px-[18px] rounded-lg border-0 bg-done text-on-petrol text-[13px] font-semibold cursor-pointer" style={{ opacity: closingLoading ? 0.6 : 1 }}
               >
                 {closingLoading ? "Bezig…" : "Ja, deal sluiten"}
               </button>
@@ -2703,23 +2689,16 @@ export default function DealDetailPage() {
       )}
 
       {/* Two-column layout */}
-      <div style={{ flex: 1, display: "flex", overflow: "hidden" }}>
+      <div className="flex-1 flex overflow-hidden">
         {/* Left sub-nav */}
-        <div style={{ width: "200px", flexShrink: 0, background: "#fff", borderRight: "1px solid #e8ecf0", padding: "16px 10px", display: "flex", flexDirection: "column", gap: "2px" }}>
+        <div className="w-[200px] shrink-0 bg-surface border-r border-line py-[16px] px-[10px] flex flex-col gap-[2px]">
           {SUB_NAV.map((item) => {
             const active = activeNav === item.id;
             return (
               <button
                 key={item.id}
                 onClick={() => setActiveNav(item.id)}
-                style={{
-                  display: "flex", alignItems: "center", gap: "8px",
-                  padding: "8px 10px", borderRadius: "8px", border: "none", cursor: "pointer",
-                  background: active ? "#f0f9ff" : "transparent",
-                  color: active ? "#0284c7" : "#64748b",
-                  fontSize: "13px", fontWeight: active ? "600" : "400",
-                  textAlign: "left", width: "100%",
-                }}
+                className="flex items-center gap-[8px] py-[8px] px-[10px] rounded-lg border-0 cursor-pointer text-[13px] text-left w-full" style={{ background: active ? "var(--petrol-tint)" : "transparent", color: active ? "var(--petrol)" : "var(--ink-muted)", fontWeight: active ? "600" : "400" }}
               >
                 {item.icon}
                 {item.label}
@@ -2729,7 +2708,7 @@ export default function DealDetailPage() {
         </div>
 
         {/* Right content */}
-        <div style={{ flex: 1, overflowY: "auto", background: "#f8fafc" }}>
+        <div className="flex-1 overflow-y-auto bg-surface-sunken">
           {activeNav === "overzicht" && <OverviewSection deal={deal} dealId={dealId} currentStage={currentStage} days={days} setActiveNav={setActiveNav} />}
 
           {activeNav === "bezichtigingen" && <BezichtigingenSection dealId={dealId} currentStage={currentStage} onAdvanceStage={advanceStage} />}

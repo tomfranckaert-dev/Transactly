@@ -19,9 +19,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <DemoProvider isDemo={isDemo}>
-      <div style={{ display: "flex", height: "100vh", overflow: "hidden", background: "#f8fafc" }}>
+      <div className="flex h-[100vh] overflow-hidden bg-surface-sunken">
         <Sidebar userEmail={user.email ?? ""} agentName={agent?.name ?? null} isDemo={isDemo} />
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+        <div className="flex-1 flex flex-col overflow-hidden">
           {isDemo && <DemoBanner />}
           {children}
         </div>

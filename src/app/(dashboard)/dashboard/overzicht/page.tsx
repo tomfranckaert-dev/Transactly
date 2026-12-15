@@ -4,14 +4,14 @@ import { createClient } from "@/lib/supabase/server";
 import type { Deal, DealStage } from "@/types/database";
 
 const STAGE_BADGE: Record<DealStage, { bg: string; text: string; dot: string; label: string }> = {
-  lead:         { bg: "#f1f5f9", text: "#64748b", dot: "#94a3b8",  label: "Lead" },
-  bezichtiging: { bg: "#fef9c3", text: "#854d0e", dot: "#eab308",  label: "Bezichtiging" },
-  bod:          { bg: "#dbeafe", text: "#1e40af", dot: "#3b82f6",  label: "Bod" },
-  koopakte:     { bg: "#ede9fe", text: "#5b21b6", dot: "#8b5cf6",  label: "Koopakte" },
-  voorwaarden:  { bg: "#fee2e2", text: "#991b1b", dot: "#ef4444",  label: "Voorwaarden" },
-  financiering: { bg: "#ffedd5", text: "#9a3412", dot: "#f97316",  label: "Financiering" },
-  overdracht:   { bg: "#dcfce7", text: "#14532d", dot: "#22c55e",  label: "Overdracht" },
-  gesloten:     { bg: "#f1f5f9", text: "#374151", dot: "#6b7280",  label: "Gesloten" },
+  lead:         { bg: "var(--surface-sunken)", text: "var(--ink-muted)", dot: "var(--ink-muted)",  label: "Lead" },
+  bezichtiging: { bg: "var(--deadline-tint)", text: "var(--deadline)", dot: "var(--deadline)",  label: "Bezichtiging" },
+  bod:          { bg: "var(--petrol-tint)", text: "var(--petrol-strong)", dot: "var(--petrol)",  label: "Bod" },
+  koopakte:     { bg: "var(--petrol-tint)", text: "var(--petrol-strong)", dot: "var(--petrol)",  label: "Koopakte" },
+  voorwaarden:  { bg: "var(--risk-tint)", text: "var(--risk)", dot: "var(--risk)",  label: "Voorwaarden" },
+  financiering: { bg: "var(--deadline-tint)", text: "var(--deadline)", dot: "var(--deadline)",  label: "Financiering" },
+  overdracht:   { bg: "var(--done-tint)", text: "var(--done)", dot: "var(--done)",  label: "Overdracht" },
+  gesloten:     { bg: "var(--surface-sunken)", text: "var(--ink)", dot: "var(--ink-muted)",  label: "Gesloten" },
 };
 
 function formatEuro(v: number) {
@@ -32,8 +32,8 @@ function timeAgo(d: string) {
 function StagePill({ stage }: { stage: DealStage }) {
   const b = STAGE_BADGE[stage] ?? STAGE_BADGE.lead;
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", padding: "2px 8px", borderRadius: "20px", fontSize: "11px", fontWeight: "600", background: b.bg, color: b.text }}>
-      <span style={{ width: "5px", height: "5px", borderRadius: "50%", background: b.dot }} />
+    <span className="inline-flex items-center gap-[4px] py-[2px] px-[8px] rounded-lg text-[11px] font-semibold" style={{ background: b.bg, color: b.text }}>
+      <span className="w-[5px] h-[5px] rounded-full" style={{ background: b.dot }} />
       {b.label}
     </span>
   );
@@ -90,7 +90,7 @@ export default async function OverzichtPage() {
 
   const recentActivity = ((messages ?? []) as { id: string; created_at: string; content: string; deal_id: string }[]).map((m) => ({
     id: m.id,
-    icon: "💬",
+    icon: "",
     description: m.content.slice(0, 60) + (m.content.length > 60 ? "…" : ""),
     dealName: dealMap.get(m.deal_id) ?? "—",
     dealId: m.deal_id,
@@ -98,61 +98,61 @@ export default async function OverzichtPage() {
   }));
 
   const card: React.CSSProperties = {
-    background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px",
+    background: "var(--surface)", border: "1px solid var(--line)", borderRadius: "12px",
   };
 
   return (
-    <div style={{ flex: 1, overflowY: "auto", background: "#f8fafc" }}>
+    <div className="flex-1 overflow-y-auto bg-surface-sunken">
       {/* Header */}
-      <div style={{ height: "56px", background: "#fff", borderBottom: "1px solid #e8ecf0", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 24px", flexShrink: 0 }}>
-        <span style={{ fontSize: "20px", fontWeight: "700", color: "#0f172a", letterSpacing: "-0.5px" }}>Overzicht</span>
-        <span style={{ fontSize: "13px", color: "#94a3b8", textTransform: "capitalize" }}>{todayNL()}</span>
+      <div className="h-[56px] bg-surface border-b border-line flex items-center justify-between py-0 px-[24px] shrink-0">
+        <span className="text-[20px] font-bold text-ink tracking-[-0.5px]">Overzicht</span>
+        <span className="text-[13px] text-ink-muted capitalize">{todayNL()}</span>
       </div>
 
-      <div style={{ padding: "20px 24px", display: "flex", flexDirection: "column", gap: "16px" }}>
+      <div className="py-[20px] px-[24px] flex flex-col gap-[16px]">
 
         {/* KPI row */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "12px" }}>
+        <div className="grid grid-cols-[repeat(4,_1fr)] gap-[12px]">
           {[
             { label: "Actieve deals",     value: active.length,           sub: "In behandeling" },
             { label: "Pipeline waarde",   value: formatEuro(pipelineValue), sub: "Excl. gesloten" },
             { label: "Gesloten dit jaar", value: closedThisYear,          sub: "Afgerond" },
             { label: "Gem. looptijd",     value: `${avgDays} dagen`,      sub: "Actieve deals" },
           ].map((kpi) => (
-            <div key={kpi.label} style={{ ...card, padding: "16px 18px" }}>
-              <div style={{ fontSize: "10px", fontWeight: "600", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: "6px" }}>{kpi.label}</div>
-              <div style={{ fontSize: "22px", fontWeight: "700", color: "#0f172a", letterSpacing: "-0.5px", marginBottom: "2px" }}>{kpi.value}</div>
-              <div style={{ fontSize: "11px", color: "#94a3b8" }}>{kpi.sub}</div>
+            <div key={kpi.label} className="py-[16px] px-[18px]" style={{ ...card }}>
+              <div className="text-[10px] font-semibold text-ink-muted uppercase tracking-[0.6px] mb-[6px]">{kpi.label}</div>
+              <div className="text-[22px] font-bold text-ink tracking-[-0.5px] mb-[2px]">{kpi.value}</div>
+              <div className="text-[11px] text-ink-muted">{kpi.sub}</div>
             </div>
           ))}
         </div>
 
         {/* Two-column row */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
+        <div className="grid grid-cols-[1fr_1fr] gap-[16px]">
 
           {/* Mijn deals vandaag */}
           <div style={card}>
-            <div style={{ padding: "14px 18px", borderBottom: "1px solid #f1f5f9" }}>
-              <span style={{ fontSize: "13px", fontWeight: "600", color: "#0f172a" }}>Mijn deals vandaag</span>
-              <span style={{ fontSize: "11px", color: "#94a3b8", marginLeft: "8px" }}>vereisen aandacht</span>
+            <div className="py-[14px] px-[18px] border-b border-line">
+              <span className="text-[13px] font-semibold text-ink">Mijn deals vandaag</span>
+              <span className="text-[11px] text-ink-muted ml-[8px]">vereisen aandacht</span>
             </div>
             {attention.length === 0 ? (
-              <div style={{ padding: "32px 18px", textAlign: "center", fontSize: "13px", color: "#94a3b8" }}>
+              <div className="py-[32px] px-[18px] text-center text-[13px] text-ink-muted">
                 Geen urgente deals vandaag
               </div>
             ) : (
               <div>
                 {attention.map((deal, i) => (
-                  <div key={deal.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 18px", borderBottom: i < attention.length - 1 ? "1px solid #f8fafc" : "none" }}>
-                    <div style={{ minWidth: 0, marginRight: "12px" }}>
-                      <div style={{ fontSize: "13px", fontWeight: "500", color: "#0f172a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  <div key={deal.id} className="flex items-center justify-between py-[12px] px-[18px]" style={{ borderBottom: i < attention.length - 1 ? "1px solid var(--line)" : "none" }}>
+                    <div className="min-w-0 mr-[12px]">
+                      <div className="text-[13px] font-medium text-ink whitespace-nowrap overflow-hidden text-ellipsis">
                         {deal.address ?? deal.title}
                       </div>
-                      <div style={{ marginTop: "4px" }}>
+                      <div className="mt-[4px]">
                         <StagePill stage={deal.stage as DealStage} />
                       </div>
                     </div>
-                    <Link href={`/dashboard/${deal.id}`} style={{ fontSize: "12px", color: "#0284c7", fontWeight: "600", textDecoration: "none", whiteSpace: "nowrap", flexShrink: 0 }}>
+                    <Link href={`/dashboard/${deal.id}`} style={{ fontSize: "12px", color: "var(--petrol)", fontWeight: "600", textDecoration: "none", whiteSpace: "nowrap", flexShrink: 0 }}>
                       Bekijk deal →
                     </Link>
                   </div>
@@ -163,23 +163,23 @@ export default async function OverzichtPage() {
 
           {/* Recente activiteit */}
           <div style={card}>
-            <div style={{ padding: "14px 18px", borderBottom: "1px solid #f1f5f9" }}>
-              <span style={{ fontSize: "13px", fontWeight: "600", color: "#0f172a" }}>Recente activiteit</span>
+            <div className="py-[14px] px-[18px] border-b border-line">
+              <span className="text-[13px] font-semibold text-ink">Recente activiteit</span>
             </div>
             {recentActivity.length === 0 ? (
-              <div style={{ padding: "32px 18px", textAlign: "center", fontSize: "13px", color: "#94a3b8" }}>
+              <div className="py-[32px] px-[18px] text-center text-[13px] text-ink-muted">
                 Nog geen activiteit
               </div>
             ) : (
               <div>
                 {recentActivity.map((item, i) => (
-                  <div key={item.id} style={{ display: "flex", alignItems: "flex-start", gap: "10px", padding: "12px 18px", borderBottom: i < recentActivity.length - 1 ? "1px solid #f8fafc" : "none" }}>
-                    <span style={{ fontSize: "16px", flexShrink: 0, marginTop: "1px" }}>{item.icon}</span>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: "12px", color: "#0f172a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{item.description}</div>
-                      <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "2px" }}>{item.dealName}</div>
+                  <div key={item.id} className="flex items-start gap-[10px] py-[12px] px-[18px]" style={{ borderBottom: i < recentActivity.length - 1 ? "1px solid var(--line)" : "none" }}>
+                    <span className="text-[16px] shrink-0 mt-[1px]">{item.icon}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[12px] text-ink whitespace-nowrap overflow-hidden text-ellipsis">{item.description}</div>
+                      <div className="text-[11px] text-ink-muted mt-[2px]">{item.dealName}</div>
                     </div>
-                    <span style={{ fontSize: "10px", color: "#94a3b8", whiteSpace: "nowrap", flexShrink: 0 }}>{item.time}</span>
+                    <span className="text-[10px] text-ink-muted whitespace-nowrap shrink-0">{item.time}</span>
                   </div>
                 ))}
               </div>
@@ -188,11 +188,11 @@ export default async function OverzichtPage() {
         </div>
 
         {/* Snelle acties */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "12px" }}>
+        <div className="grid grid-cols-[repeat(3,_1fr)] gap-[12px]">
           {[
-            { label: "Nieuwe deal", href: "/dashboard/new-deal", icon: "➕", color: "#0284c7", bg: "#f0f9ff", border: "rgba(2,132,199,0.2)" },
-            { label: "Document genereren", href: "/dashboard", icon: "📄", color: "#7c3aed", bg: "#f5f3ff", border: "rgba(124,58,237,0.2)" },
-            { label: "WhatsApp opstellen", href: "/dashboard", icon: "💬", color: "#16a34a", bg: "#f0fdf4", border: "rgba(22,163,74,0.2)" },
+            { label: "Nieuwe deal", href: "/dashboard/new-deal", icon: "", color: "var(--petrol)", bg: "var(--petrol-tint)", border: "var(--petrol-tint)" },
+            { label: "Document genereren", href: "/dashboard", icon: "", color: "var(--petrol)", bg: "var(--petrol-tint)", border: "var(--petrol-tint)" },
+            { label: "WhatsApp opstellen", href: "/dashboard", icon: "", color: "var(--done)", bg: "var(--done-tint)", border: "var(--done-tint)" },
           ].map((a) => (
             <Link key={a.label} href={a.href} style={{
               display: "flex", alignItems: "center", gap: "10px",
@@ -201,7 +201,7 @@ export default async function OverzichtPage() {
               color: a.color, fontSize: "13px", fontWeight: "600",
               textDecoration: "none",
             }}>
-              <span style={{ fontSize: "18px" }}>{a.icon}</span>
+              <span className="text-[18px]">{a.icon}</span>
               {a.label}
             </Link>
           ))}

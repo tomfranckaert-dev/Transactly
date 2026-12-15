@@ -14,7 +14,7 @@ export function DemoProvider({ isDemo, children }: { isDemo: boolean; children: 
 
 export function DemoBanner() {
   return (
-    <div role="status" style={{ background: "#fef3c7", borderBottom: "1px solid #fcd34d", color: "#92400e", fontSize: 12, fontWeight: 600, padding: "6px 16px", textAlign: "center" }}>
+    <div role="status" className="bg-deadline-tint border-b border-deadline text-deadline text-[12px] font-semibold py-[6px] px-[16px] text-center">
       {DEMO_BANNER_TEXT}
     </div>
   );
