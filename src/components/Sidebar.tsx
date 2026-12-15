@@ -1,221 +1,222 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { LogOut, Menu, MoreHorizontal, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { isBlockedForDemo } from "@/lib/demo";
+import { cx } from "@/lib/format";
+import { Chip } from "@/components/ui/Chip";
+import { NAV_ITEMS, isActive, pageTitle, type NavItem } from "./nav";
 
-const NAV_ITEMS = [
-  {
-    id: "overzicht",
-    label: "Overzicht",
-    href: "/dashboard/overzicht",
-    exact: true,
-    icon: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6",
-  },
-  {
-    id: "pipeline",
-    label: "Pipeline",
-    href: "/dashboard",
-    exact: true,
-    icon: "M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2",
-  },
-  {
-    id: "whatsapp",
-    label: "WhatsApp",
-    href: "/dashboard/whatsapp",
-    exact: false,
-    badge: true,
-    icon: "M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z",
-  },
-  {
-    id: "relaties",
-    label: "Relaties",
-    href: "/dashboard/relaties",
-    exact: false,
-    icon: "M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z",
-  },
-  {
-    id: "statistieken",
-    label: "Statistieken",
-    href: "/dashboard/statistieken",
-    exact: false,
-    icon: "M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z",
-  },
-  {
-    id: "wwft",
-    label: "Wwft",
-    href: "/dashboard/wwft",
-    exact: false,
-    icon: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
-  },
-  {
-    id: "kantoor",
-    label: "Kantoor",
-    href: "/dashboard/directeur",
-    exact: false,
-    icon: "M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4",
-  },
-  {
-    id: "instellingen",
-    label: "Instellingen",
-    href: "/dashboard/instellingen",
-    exact: false,
-    icon: "M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z",
-  },
-];
+type Props = { userEmail: string; agentName?: string | null; isDemo?: boolean };
 
-function isActive(pathname: string, item: { href: string; exact?: boolean }) {
-  if (item.exact) return pathname === item.href;
-  return pathname === item.href || pathname.startsWith(item.href + "/");
-}
-
-export default function Sidebar({ userEmail, agentName, isDemo = false }: { userEmail: string; agentName?: string | null; isDemo?: boolean }) {
-  const pathname = usePathname();
+function usePendingAndRole() {
   const [pendingCount, setPendingCount] = useState(0);
   const [role, setRole] = useState<string>("Makelaar");
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [logoutHovered, setLogoutHovered] = useState(false);
-
   useEffect(() => {
     async function load() {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-
       const [{ count }, { data: agent }] = await Promise.all([
-        supabase
-          .from("messages")
-          .select("*", { count: "exact", head: true })
-          .eq("status", "concept"),
-        supabase
-          .from("agents")
-          .select("role")
-          .eq("id", user.id)
-          .single(),
+        supabase.from("messages").select("*", { count: "exact", head: true }).eq("status", "concept"),
+        supabase.from("agents").select("role").eq("id", user.id).single(),
       ]);
-
       setPendingCount(count ?? 0);
-
-      if (agent?.role) {
-        setRole(agent.role.charAt(0).toUpperCase() + agent.role.slice(1));
-      }
+      if (agent?.role) setRole(agent.role.charAt(0).toUpperCase() + agent.role.slice(1));
     }
     load();
   }, []);
+  return { pendingCount, role };
+}
 
-  async function handleSignOut() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    window.location.href = "/login";
-  }
+async function signOut() {
+  const supabase = createClient();
+  await supabase.auth.signOut();
+  window.location.href = "/login";
+}
 
-  const displayName = agentName || userEmail || "—";
-  const initials = displayName.charAt(0).toUpperCase();
+function Wordmark({ isDemo }: { isDemo: boolean }) {
+  return (
+    <span className="flex items-center gap-2">
+      <Link href="/dashboard/overzicht" className="text-[15px] font-semibold tracking-[-0.01em] text-ink">
+        Transactly
+      </Link>
+      {isDemo && <Chip kind="info" title="Alle gegevens zijn fictief en worden elke nacht gereset.">Demo</Chip>}
+    </span>
+  );
+}
+
+function NavLinks({ items, pathname, pendingCount, onNavigate }: { items: NavItem[]; pathname: string; pendingCount: number; onNavigate?: () => void }) {
+  return (
+    <>
+      {items.map((item) => {
+        const active = isActive(pathname, item);
+        const Icon = item.icon;
+        return (
+          <Link
+            key={item.id}
+            href={item.href}
+            onClick={onNavigate}
+            aria-current={active ? "page" : undefined}
+            className={cx(
+              "flex min-h-[36px] items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium max-md:min-h-[44px] max-md:text-[15px]",
+              active ? "bg-petrol-tint text-petrol" : "text-ink-muted hover:bg-surface-sunken hover:text-ink",
+            )}
+          >
+            <Icon size={20} strokeWidth={1.5} className="shrink-0" />
+            <span className="flex-1">{item.label}</span>
+            {item.badge && pendingCount > 0 && (
+              <span className="num rounded-sm bg-petrol px-1.5 text-[11px] leading-[18px] text-on-petrol" title="Concepten wachten op versturen">
+                {pendingCount > 9 ? "9+" : pendingCount}
+              </span>
+            )}
+          </Link>
+        );
+      })}
+    </>
+  );
+}
+
+function UserCard({ name, email, role, showEmail }: { name: string; email: string; role: string; showEmail: boolean }) {
+  return (
+    <div className="flex items-center gap-2.5 rounded-md px-2.5 py-2">
+      <div className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-md bg-surface-sunken text-xs font-semibold text-ink">
+        {name.charAt(0).toUpperCase()}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-xs font-semibold text-ink">{name}</div>
+        <div className="truncate text-[11px] text-ink-muted">{showEmail ? email : role}</div>
+      </div>
+      <button onClick={signOut} title="Uitloggen" aria-label="Uitloggen" className="flex h-8 w-8 items-center justify-center rounded-md text-ink-muted hover:bg-surface-sunken hover:text-ink">
+        <LogOut size={16} strokeWidth={1.5} />
+      </button>
+    </div>
+  );
+}
+
+/** Desktop sidebar (768px and up) plus the mobile top bar, nav sheet and bottom tab bar. */
+export default function Sidebar({ userEmail, agentName, isDemo = false }: Props) {
+  const pathname = usePathname();
+  const { pendingCount, role } = usePendingAndRole();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const items = NAV_ITEMS.filter((item) => !(isDemo && isBlockedForDemo(item.href)));
+  const displayName = agentName || userEmail || "–";
+
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+
+  // A closed sheet is out of the tab order and hidden from screen readers.
+  useEffect(() => {
+    sheetRef.current?.toggleAttribute("inert", !sheetOpen);
+  }, [sheetOpen]);
+
+  // Close on navigation.
+  useEffect(() => setSheetOpen(false), [pathname]);
+
+  // Close with Escape, lock page scroll and move focus into the sheet while it is open.
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setSheetOpen(false); };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [sheetOpen]);
+
+  const tabs = ["overzicht", "pipeline", "agenda"].map((id) => items.find((i) => i.id === id)!).filter(Boolean);
+  const moreActive = !tabs.some((t) => isActive(pathname, t)) && !pathname.match(/^\/dashboard\/[0-9a-f-]{36}/);
 
   return (
-    <aside className="w-[220px] min-w-[220px] bg-ink border-r border-[rgba(255,255,255,0.06)] flex flex-col h-[100vh] sticky top-0">
+    <>
+      {/* Desktop */}
+      <aside className="sticky top-0 hidden h-screen w-[220px] min-w-[220px] flex-col border-r border-line bg-surface md:flex">
+        <div className="flex h-14 shrink-0 items-center border-b border-line px-4">
+          <Wordmark isDemo={isDemo} />
+        </div>
+        <nav aria-label="Hoofdmenu" className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-3">
+          <NavLinks items={items} pathname={pathname} pendingCount={pendingCount} />
+        </nav>
+        <div className="border-t border-line px-2 py-2">
+          <UserCard name={displayName} email={userEmail} role={role} showEmail={!!agentName} />
+        </div>
+      </aside>
 
-      {/* Logo */}
-      <div className="h-[56px] border-b border-[rgba(255,255,255,0.06)] flex items-center py-0 px-[16px] shrink-0">
-        <Link href="/" style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none" }}>
-          <Image src="/logo.png" alt="Transactly" width={28} height={28} style={{ objectFit: "contain" }} />
-          <span className="text-[15px] font-bold text-on-petrol tracking-[-0.3px]">Transactly</span>
-        </Link>
+      {/* Mobile top bar */}
+      <header className="fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-line bg-surface px-3 md:hidden">
+        <Wordmark isDemo={isDemo} />
+        <span className="min-w-0 flex-1 truncate text-center text-[15px] font-semibold text-ink">{pageTitle(pathname)}</span>
+        <button
+          type="button"
+          onClick={() => setSheetOpen((o) => !o)}
+          aria-label={sheetOpen ? "Sluit menu" : "Open menu"}
+          aria-expanded={sheetOpen}
+          className="flex h-11 w-11 items-center justify-center rounded-md text-ink hover:bg-surface-sunken"
+        >
+          <Menu size={20} strokeWidth={1.5} />
+        </button>
+      </header>
+
+      {/* Mobile nav sheet: tap the backdrop, the close button or press Escape to dismiss. */}
+      <div
+        ref={sheetRef}
+        className={cx("fixed inset-0 z-50 md:hidden", sheetOpen ? "pointer-events-auto" : "pointer-events-none")}
+        aria-hidden={!sheetOpen}
+      >
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="Sluit menu"
+          onClick={() => setSheetOpen(false)}
+          className={cx("absolute inset-0 h-full w-full bg-[rgb(17_20_24/0.4)] transition-opacity duration-200", sheetOpen ? "opacity-100" : "opacity-0")}
+        />
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu"
+          className={cx(
+            "absolute inset-y-0 left-0 flex w-[85%] max-w-[320px] flex-col border-r border-line bg-surface transition-transform duration-200",
+            sheetOpen ? "translate-x-0" : "-translate-x-full",
+          )}
+        >
+          <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-3">
+            <Wordmark isDemo={isDemo} />
+            <button ref={closeRef} type="button" onClick={() => setSheetOpen(false)} aria-label="Sluit menu" className="flex h-11 w-11 items-center justify-center rounded-md text-ink hover:bg-surface-sunken">
+              <X size={20} strokeWidth={1.5} />
+            </button>
+          </div>
+          <nav aria-label="Hoofdmenu" className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-3">
+            <NavLinks items={items} pathname={pathname} pendingCount={pendingCount} onNavigate={() => setSheetOpen(false)} />
+          </nav>
+          <div className="border-t border-line px-2 py-2 pb-[max(8px,env(safe-area-inset-bottom))]">
+            <UserCard name={displayName} email={userEmail} role={role} showEmail={!!agentName} />
+          </div>
+        </div>
       </div>
 
-      {/* Nav */}
-      <nav className="flex-1 py-[12px] px-[8px] flex flex-col gap-[2px] overflow-y-auto">
-        {NAV_ITEMS.filter((item) => !(isDemo && isBlockedForDemo(item.href))).map((item) => {
-          const active = isActive(pathname, item);
-          const hovered = hoveredId === item.id;
-          const showBadge = "badge" in item && item.badge && pendingCount > 0;
-
+      {/* Mobile bottom tab bar */}
+      <nav aria-label="Snelmenu" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+        {tabs.map((t) => {
+          const active = isActive(pathname, t) || (t.id === "pipeline" && /^\/dashboard\/[0-9a-f-]{36}/.test(pathname));
+          const Icon = t.icon;
           return (
-            <Link
-              key={item.id}
-              href={item.href}
-              onMouseEnter={() => setHoveredId(item.id)}
-              onMouseLeave={() => setHoveredId(null)}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                padding: "8px 10px",
-                borderRadius: 8,
-                fontSize: 13,
-                fontWeight: active ? 600 : 500,
-                color: active ? "var(--on-petrol)" : hovered ? "var(--ink-muted)" : "var(--ink-muted)",
-                background: active ? "rgba(255,255,255,0.08)" : hovered ? "rgba(255,255,255,0.05)" : "transparent",
-                textDecoration: "none",
-                position: "relative",
-                transition: "all 0.15s ease",
-                cursor: "pointer",
-              }}
-            >
-              {active && (
-                <span className="absolute left-0 top-[50%] [transform:translateY(-50%)] w-[3px] h-[20px] bg-petrol rounded-none" />
-              )}
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="shrink-0"
-              >
-                <path d={item.icon} />
-              </svg>
-              {item.label}
-              {showBadge && (
-                <span className="absolute top-[6px] right-[6px] min-w-[18px] h-[18px] rounded-full bg-risk text-on-petrol text-[10px] font-bold flex items-center justify-center py-0 px-[4px] border-2 border-line-strong">
-                  {pendingCount > 9 ? "9+" : pendingCount}
-                </span>
-              )}
+            <Link key={t.id} href={t.href} aria-current={active ? "page" : undefined} className={cx("flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium", active ? "text-petrol" : "text-ink-muted")}>
+              <Icon size={20} strokeWidth={1.5} />
+              {t.label}
             </Link>
           );
         })}
+        <button type="button" onClick={() => setSheetOpen(true)} className={cx("flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium", moreActive ? "text-petrol" : "text-ink-muted")}>
+          <MoreHorizontal size={20} strokeWidth={1.5} />
+          Meer
+        </button>
       </nav>
-
-      {/* Bottom user card */}
-      <div className="border-t border-[rgba(255,255,255,0.06)] py-[12px] px-[8px]">
-        <div className="flex items-center gap-[10px] py-[8px] px-[10px] rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.08)]">
-          <div className="w-[30px] h-[30px] rounded-full bg-petrol flex items-center justify-center text-on-petrol font-bold text-[12px] shrink-0">
-            {initials}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-[6px] mb-[2px]">
-              <div className="text-[12px] font-semibold text-ink-muted whitespace-nowrap overflow-hidden text-ellipsis">
-                {displayName}
-              </div>
-              <span className="text-[10px] text-[rgba(255,255,255,0.6)] bg-[rgba(255,255,255,0.1)] rounded-lg py-[1px] px-[8px] shrink-0 whitespace-nowrap">
-                {role}
-              </span>
-            </div>
-            {agentName && (
-              <div className="text-[11px] text-[rgba(255,255,255,0.3)] whitespace-nowrap overflow-hidden text-ellipsis">
-                {userEmail}
-              </div>
-            )}
-          </div>
-          <button
-            onClick={handleSignOut}
-            title="Uitloggen"
-            onMouseEnter={() => setLogoutHovered(true)}
-            onMouseLeave={() => setLogoutHovered(false)}
-            className="bg-transparent border-0 cursor-pointer flex p-[2px] transition-colors" style={{ color: logoutHovered ? "rgba(255,255,255,0.7)" : "rgba(255,255,255,0.3)" }}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16,17 21,12 16,7" /><line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
-          </button>
-        </div>
-      </div>
-    </aside>
+    </>
   );
 }

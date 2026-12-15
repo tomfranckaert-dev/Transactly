@@ -10,7 +10,7 @@
     "seed": "npx tsx scripts/seed-deals.ts",
     "geocode": "npx tsx scripts/geocode.ts",
     "seed:demo": "npx tsx scripts/seed-demo.ts",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --tsconfig tests/tsconfig.json --test tests/*.test.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
