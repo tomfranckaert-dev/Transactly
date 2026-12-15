@@ -1650,7 +1650,7 @@ function OverdrachtSection({ deal, dealId }: { deal: DealWithContacts; dealId: s
           ) : (
             <div>
               <div style={{ fontSize: 12, color: "#94a3b8", marginBottom: 8 }}>Nog niet aangemaakt</div>
-              <button onClick={markCreated} style={btnPrimary}>Aanmaken in WeFact →</button>
+              <button onClick={markCreated} style={btnPrimary}>Factuur aanmaken (demo-koppeling WeFact) →</button>
             </div>
           )}
         </TimelineStep>
@@ -1686,7 +1686,7 @@ function OverdrachtSection({ deal, dealId }: { deal: DealWithContacts; dealId: s
           {inv.invoice_paid ? (
             <div style={{ fontSize: 12, color: "#16a34a", fontWeight: 500 }}>
               ✓ Ontvangen op {fmtNl(inv.invoice_paid_at)}<br />
-              <span style={{ color: "#94a3b8", fontWeight: 400 }}>Via: WeFact</span>
+              <span style={{ color: "#94a3b8", fontWeight: 400 }}>Via: WeFact (demo-koppeling)</span>
             </div>
           ) : (
             <div>

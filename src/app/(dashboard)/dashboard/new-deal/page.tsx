@@ -163,7 +163,7 @@ function Step1({ selected, onSelect }: { selected: RealworksProperty | null; onS
       {selected && (
         <div style={{ position: "relative", border: "1px solid #e8ecf0", borderRadius: 12, padding: "16px 20px", background: "#fff" }}>
           <span style={{ position: "absolute", top: 12, right: 14, fontSize: 10, fontWeight: 600, color: "#16a34a", background: "#f0fdf4", border: "1px solid rgba(22,163,74,0.2)", borderRadius: 20, padding: "2px 8px" }}>
-            ✓ Auto-ingevuld vanuit Realworks
+            ✓ Auto-ingevuld (demo-koppeling met Realworks, voorbeelddata)
           </span>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16, marginTop: 8 }}>
             {[
@@ -200,7 +200,7 @@ function Step2({ property, confirmed, onConfirm }: { property: RealworksProperty
   return (
     <div>
       <h2 style={{ fontSize: 20, fontWeight: 700, color: "#0f172a", margin: "0 0 6px" }}>Verkoper bevestigen</h2>
-      <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 24px" }}>Automatisch opgehaald via Realworks</p>
+      <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 24px" }}>Opgehaald via de demo-koppeling met Realworks (voorbeelddata, geen echte verbinding)</p>
 
       {/* Avatar + name */}
       <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 20 }}>
