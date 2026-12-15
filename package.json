@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "seed": "npx tsx scripts/seed-deals.ts",
+    "geocode": "npx tsx scripts/geocode.ts",
     "seed:demo": "npx tsx scripts/seed-demo.ts"
   },
   "dependencies": {
@@ -16,11 +17,14 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@supabase/ssr": "^0.10.2",
     "@supabase/supabase-js": "^2.105.3",
+    "@types/leaflet": "^1.9.21",
     "@types/qrcode": "^1.5.6",
+    "leaflet": "^1.9.4",
     "next": "14.2.35",
     "qrcode": "^1.5.4",
     "react": "^18",
     "react-dom": "^18",
+    "react-leaflet": "^4.2.1",
     "resend": "^6.12.3"
   },
   "devDependencies": {

@@ -35,7 +35,7 @@ const STAGE_BADGE: Record<DealStage, { bg: string; text: string; dot: string }> 
   gesloten:     { bg: "#f1f5f9", text: "#374151", dot: "#6b7280" },
 };
 
-type SubNav = "overzicht" | "documenten" | "marketing" | "voorwaarden" | "wwft" | "whatsapp" | "gesprekken" | "overdracht" | "bezichtigingen" | "verkoper" | "funda" | "gastenlijst";
+type SubNav = "overzicht" | "documenten" | "marketing" | "voorwaarden" | "wwft" | "whatsapp" | "gesprekken" | "overdracht" | "bezichtigingen" | "verkoper" | "gastenlijst";
 
 const SUB_NAV: { id: SubNav; label: string; icon: React.ReactNode }[] = [
   {
@@ -53,10 +53,6 @@ const SUB_NAV: { id: SubNav; label: string; icon: React.ReactNode }[] = [
   {
     id: "verkoper", label: "Verkoper",
     icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
-  },
-  {
-    id: "funda", label: "Funda Tekst",
-    icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>,
   },
   {
     id: "documenten", label: "Documenten",
@@ -91,6 +87,7 @@ const SUB_NAV: { id: SubNav; label: string; icon: React.ReactNode }[] = [
 interface WwftEntry {
   id: string;
   contact_id: string;
+  created_at: string;
   risk_score: "laag" | "middel" | "hoog";
   pep_check: boolean;
   sanctions_check: boolean;
@@ -169,6 +166,8 @@ function WwftSection({ deal, dealId }: { deal: DealWithContacts; dealId: string 
   const [sellerMockVerified, setSellerMockVerified] = useState(false);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(false);
+  const [reminderSent, setReminderSent] = useState<Set<string>>(new Set());
+  const [reminderToast, setReminderToast] = useState(false);
 
   const loadEntries = useCallback(async () => {
     const supabase = createClient();
@@ -190,6 +189,27 @@ function WwftSection({ deal, dealId }: { deal: DealWithContacts; dealId: string 
   const currentContactId = activeParty === "buyer" ? deal.buyer_id : deal.seller_id;
   const mockVerified = activeParty === "buyer" ? buyerMockVerified : sellerMockVerified;
   const setMockVerified = activeParty === "buyer" ? setBuyerMockVerified : setSellerMockVerified;
+
+  async function handleReminder() {
+    if (!currentContactId || !currentContact) return;
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const agentName = user.user_metadata?.full_name ?? user.email?.split("@")[0] ?? "uw makelaar";
+    await supabase.from("messages").insert({
+      owner_id: user.id,
+      deal_id: dealId,
+      contact_id: currentContactId,
+      channel: "whatsapp",
+      content: `Hi ${currentContact.name}, je hebt nog een verificatieverzoek openstaan via Move.nl voor ${deal.address ?? "uw woning"}. Kun je dit zo snel mogelijk afronden? — ${agentName}`,
+      status: "concept",
+      trigger_event: "Wwft herinnering",
+      scheduled_at: null,
+    });
+    setReminderSent((prev) => new Set(prev).add(currentContactId));
+    setReminderToast(true);
+    setTimeout(() => setReminderToast(false), 3000);
+  }
 
   const compliant = buyerMockVerified && sellerMockVerified && !!buyerEntry && !!sellerEntry;
   const showsHypotheek = ["Hypotheek", "Combinatie"].includes(currentForm.financing_type);
@@ -295,6 +315,13 @@ function WwftSection({ deal, dealId }: { deal: DealWithContacts; dealId: string 
           </div>
         </div>
 
+        {/* Reminder toast */}
+        {reminderToast && (
+          <div style={{ position: "fixed", bottom: 24, right: 24, background: "#0f172a", color: "#fff", padding: "12px 18px", borderRadius: 10, fontSize: 13, fontWeight: 600, zIndex: 999, boxShadow: "0 4px 16px rgba(0,0,0,0.15)" }}>
+            Herinnering aangemaakt in WhatsApp inbox ✓
+          </div>
+        )}
+
         {/* Verification status */}
         {!mockVerified ? (
           <div style={{ background: "#fff7ed", border: "1px solid #fed7aa", borderRadius: "8px", padding: "12px 14px", marginBottom: "10px" }}>
@@ -307,6 +334,23 @@ function WwftSection({ deal, dealId }: { deal: DealWithContacts; dealId: string 
             >
               Opnieuw versturen
             </button>
+            <button
+              onClick={handleReminder}
+              disabled={currentContactId ? reminderSent.has(currentContactId) : false}
+              style={{
+                display: "block", marginTop: 10,
+                padding: "6px 14px", background: "#f0f9ff", border: "1px solid #bae6fd",
+                borderRadius: "6px", fontSize: "11px", color: "#0284c7",
+                cursor: currentContactId && reminderSent.has(currentContactId) ? "default" : "pointer",
+                fontWeight: 600, opacity: currentContactId && reminderSent.has(currentContactId) ? 0.6 : 1,
+                fontFamily: "DM Sans, Helvetica Neue, sans-serif",
+              }}
+            >
+              {currentContactId && reminderSent.has(currentContactId) ? "✓ Herinnering aangemaakt" : "Herinnering sturen"}
+            </button>
+            <div style={{ marginTop: 6, fontSize: 10, color: "#94a3b8", fontStyle: "italic" }}>
+              Automatische herinnering wordt verstuurd na 3 dagen geen actie
+            </div>
           </div>
         ) : (
           <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "8px", padding: "12px 14px", marginBottom: "10px" }}>
@@ -327,6 +371,53 @@ function WwftSection({ deal, dealId }: { deal: DealWithContacts; dealId: string 
             <div style={{ fontSize: "10px", color: "#94a3b8", fontStyle: "italic" }}>(ontvangen via Move.nl)</div>
           </div>
         )}
+
+        {/* Date timeline */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 10, padding: "10px 12px", background: "#f8fafc", borderRadius: 8, fontSize: 11 }}>
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <span style={{ color: "#94a3b8" }}>📤 Verificatieverzoek verstuurd</span>
+            <span style={{ color: "#0f172a", fontWeight: 500 }}>
+              {currentEntry?.created_at
+                ? new Date(currentEntry.created_at).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" })
+                : deal.created_at
+                ? new Date(deal.created_at).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" })
+                : "Onbekend"}
+            </span>
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <span style={{ color: "#94a3b8" }}>⏰ Deadline verificatie</span>
+            <span style={{ fontWeight: 600, color: (() => {
+              const deadline = new Date(deal.created_at);
+              deadline.setDate(deadline.getDate() + 14);
+              const days = Math.ceil((deadline.getTime() - Date.now()) / 86400000);
+              return days <= 3 ? "#ef4444" : days <= 7 ? "#f97316" : "#0f172a";
+            })() }}>
+              {(() => {
+                const deadline = new Date(deal.created_at);
+                deadline.setDate(deadline.getDate() + 14);
+                const days = Math.ceil((deadline.getTime() - Date.now()) / 86400000);
+                const formatted = deadline.toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" });
+                return days <= 0 ? `${formatted} — VERLOPEN` : days === 1 ? `${formatted} — morgen!` : `${formatted} — over ${days} dagen`;
+              })()}
+            </span>
+          </div>
+          {currentEntry?.verified_at && (
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <span style={{ color: "#94a3b8" }}>✓ Geverifieerd op</span>
+              <span style={{ color: "#16a34a", fontWeight: 600 }}>
+                {new Date(currentEntry.verified_at).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" })}
+              </span>
+            </div>
+          )}
+          {currentEntry?.retention_until && (
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <span style={{ color: "#94a3b8" }}>🔒 Bewaartermijn t/m</span>
+              <span style={{ color: "#64748b" }}>
+                {new Date(currentEntry.retention_until).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" })}
+              </span>
+            </div>
+          )}
+        </div>
 
         {/* Demo toggle */}
         <button
@@ -490,7 +581,96 @@ const STATUS_BADGE: Record<string, { bg: string; color: string; label: string }>
   mislukt:   { bg: "#fee2e2", color: "#991b1b", label: "Mislukt" },
 };
 
+function DealMessageCard({ msg, recipients, onRefresh }: {
+  msg: Message;
+  recipients: { id: string; name: string; label: string }[];
+  onRefresh: () => void;
+}) {
+  const recipient = recipients.find((r) => r.id === msg.contact_id);
+  const [editing, setEditing] = useState(false);
+  const [editText, setEditText] = useState(msg.content);
+  const [approving, setApproving] = useState(false);
+  const [done, setDone] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const isPending = msg.status === "concept";
+
+  async function handleApprove() {
+    setApproving(true);
+    const supabase = createClient();
+    await supabase.from("messages").update({ status: "verzonden", sent_at: new Date().toISOString() }).eq("id", msg.id);
+    setApproving(false);
+    setDone(true);
+    setTimeout(() => onRefresh(), 1600);
+  }
+
+  async function handleSaveEdit() {
+    const supabase = createClient();
+    await supabase.from("messages").update({ content: editText }).eq("id", msg.id);
+    setEditing(false);
+    onRefresh();
+  }
+
+  async function handleDelete() {
+    const supabase = createClient();
+    await supabase.from("messages").delete().eq("id", msg.id);
+    onRefresh();
+  }
+
+  const badge = STATUS_BADGE[msg.status] ?? STATUS_BADGE.concept;
+
+  return (
+    <div style={{ background: "#fff", border: `1px solid ${isPending ? "#e8ecf0" : "#e8ecf0"}`, borderLeft: `4px solid ${isPending ? "#f59e0b" : "#16a34a"}`, borderRadius: "12px", padding: "14px 16px", marginBottom: 8 }}>
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 8 }}>
+        <div>
+          <div style={{ fontSize: "13px", fontWeight: "600", color: "#0f172a" }}>{recipient?.name ?? "Onbekend"}</div>
+          {msg.trigger_event && <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "2px" }}>{msg.trigger_event}</div>}
+        </div>
+        <span style={{ padding: "3px 8px", borderRadius: "20px", fontSize: "11px", fontWeight: "600", background: badge.bg, color: badge.color, flexShrink: 0 }}>{badge.label}</span>
+      </div>
+
+      {editing ? (
+        <div style={{ marginBottom: 8 }}>
+          <textarea
+            value={editText}
+            onChange={(e) => setEditText(e.target.value)}
+            style={{ width: "100%", padding: "10px 14px", border: "1px solid #0284c7", borderRadius: 10, fontSize: "12px", color: "#0f172a", resize: "vertical", minHeight: 70, boxSizing: "border-box", outline: "none", fontFamily: "DM Sans, Helvetica Neue, sans-serif", lineHeight: 1.5 }}
+          />
+          <button onClick={handleSaveEdit} style={{ marginTop: 6, padding: "5px 12px", background: "#0284c7", color: "#fff", border: "none", borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: "pointer" }}>Opslaan</button>
+        </div>
+      ) : (
+        <div style={{ background: "#dcfce7", borderRadius: "4px 12px 12px 12px", padding: "10px 14px", fontSize: "12px", color: "#0f172a", maxWidth: "85%", lineHeight: "1.5", marginBottom: isPending ? 10 : 0 }}>
+          {editText}
+        </div>
+      )}
+
+      {confirming && (
+        <div style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 8, padding: "10px 14px", margin: "8px 0" }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: "#dc2626", marginBottom: 8 }}>Weet je zeker dat je dit bericht wilt verwijderen?</div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button onClick={handleDelete} style={{ padding: "4px 10px", background: "#dc2626", color: "#fff", border: "none", borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: "pointer" }}>Ja, verwijderen</button>
+            <button onClick={() => setConfirming(false)} style={{ padding: "4px 10px", background: "#fff", color: "#64748b", border: "1px solid #e8ecf0", borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: "pointer" }}>Annuleren</button>
+          </div>
+        </div>
+      )}
+
+      {isPending && !done && (
+        <div style={{ display: "flex", gap: 6 }}>
+          <button onClick={handleApprove} disabled={approving} style={{ padding: "7px 14px", background: "#16a34a", color: "#fff", border: "none", borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: "pointer", opacity: approving ? 0.7 : 1 }}>
+            {approving ? "Versturen…" : "✓ Goedkeuren"}
+          </button>
+          <button onClick={() => { setEditing(!editing); setConfirming(false); }} style={{ padding: "7px 14px", background: "#fff", color: "#64748b", border: "1px solid #e8ecf0", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>✏️ Aanpassen</button>
+          <button onClick={() => { setConfirming(true); setEditing(false); }} style={{ padding: "7px 14px", background: "#fff", color: "#dc2626", border: "1px solid #fecaca", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>✗ Verwijderen</button>
+        </div>
+      )}
+      {done && (
+        <div style={{ fontSize: 12, color: "#16a34a", fontWeight: 600, marginTop: 4 }}>✓ Verstuurd!</div>
+      )}
+    </div>
+  );
+}
+
 function WhatsAppSection({ deal, dealId }: { deal: DealWithContacts; dealId: string }) {
+  const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([]);
   const [showCompose, setShowCompose] = useState(false);
   const [recipientId, setRecipientId] = useState("");
@@ -580,7 +760,12 @@ function WhatsAppSection({ deal, dealId }: { deal: DealWithContacts; dealId: str
 
       {/* 1. Header */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
-        <span style={{ fontSize: "10px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px" }}>WhatsApp</span>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <span style={{ fontSize: "10px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px" }}>WhatsApp</span>
+          <button onClick={() => router.push("/dashboard/whatsapp")} style={{ background: "none", border: "none", fontSize: 12, color: "#0284c7", fontWeight: 600, cursor: "pointer", padding: 0 }}>
+            Naar inbox →
+          </button>
+        </div>
         <button onClick={() => setShowCompose(!showCompose)} style={{ padding: "7px 14px", background: "#0284c7", border: "none", borderRadius: "8px", color: "#fff", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>
           + Bericht opstellen
         </button>
@@ -633,27 +818,10 @@ function WhatsAppSection({ deal, dealId }: { deal: DealWithContacts; dealId: str
           </button>
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-          {messages.map((msg) => {
-            const badge = STATUS_BADGE[msg.status] ?? STATUS_BADGE.concept;
-            const recipient = recipients.find((r) => r.id === msg.contact_id);
-            return (
-              <div key={msg.id} style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "14px 16px" }}>
-                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "8px" }}>
-                  <div>
-                    <div style={{ fontSize: "13px", fontWeight: "600", color: "#0f172a" }}>{recipient?.name ?? "Onbekend"}</div>
-                    {msg.trigger_event && <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "2px" }}>{msg.trigger_event}</div>}
-                  </div>
-                  <span style={{ padding: "3px 8px", borderRadius: "20px", fontSize: "11px", fontWeight: "600", background: badge.bg, color: badge.color, flexShrink: 0 }}>{badge.label}</span>
-                </div>
-
-                {/* WhatsApp bubble */}
-                <div style={{ background: "#dcfce7", borderRadius: "4px 12px 12px 12px", padding: "10px 14px", fontSize: "12px", color: "#0f172a", maxWidth: "85%", lineHeight: "1.5" }}>
-                  {msg.content}
-                </div>
-              </div>
-            );
-          })}
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          {messages.map((msg) => (
+            <DealMessageCard key={msg.id} msg={msg} recipients={recipients} onRefresh={loadMessages} />
+          ))}
         </div>
       )}
     </div>
@@ -793,14 +961,67 @@ function BezichtigingenSection({ dealId, currentStage, onAdvanceStage }: { dealI
 
 function VerkoperSection({ deal }: { deal: DealWithContacts }) {
   const seller = deal.seller;
+  const [generating, setGenerating] = useState(false);
+  const [rapport, setRapport] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [toast, setToast] = useState("");
+
+  async function handleGenerateRapport() {
+    setGenerating(true);
+    setRapport("");
+    setSaved(false);
+    const res = await fetch("/api/generate-message", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "weekrapport-verkoper",
+        dealAddress: deal.address,
+        dealCity: deal.city,
+        dealStage: deal.stage,
+        recipientName: seller?.name ?? "Verkoper",
+      }),
+    });
+    const data = await res.json();
+    setRapport(data.message ?? "");
+    setGenerating(false);
+  }
+
+  async function handleSaveAsWhatsApp() {
+    if (!rapport || !deal.seller_id) return;
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    await supabase.from("messages").insert({
+      owner_id: user.id,
+      deal_id: deal.id,
+      contact_id: deal.seller_id,
+      content: rapport,
+      trigger_event: "Weekrapport verkoper",
+      status: "concept",
+    });
+    setSaved(true);
+    setToast("Opgeslagen als WhatsApp concept");
+    setTimeout(() => setToast(""), 3000);
+  }
+
   if (!seller) return (
     <SectionWrap title="Verkoper">
-      <Card style={{ textAlign: "center", padding: "40px" }}><p style={{ fontSize: "13px", color: "#94a3b8", margin: 0 }}>Geen verkoper gekoppeld aan deze deal</p></Card>
+      <Card style={{ textAlign: "center", padding: "40px" }}>
+        <p style={{ fontSize: "13px", color: "#94a3b8", margin: 0 }}>Geen verkoper gekoppeld aan deze deal</p>
+      </Card>
     </SectionWrap>
   );
+
   return (
     <SectionWrap title="Verkoper">
-      <Card>
+      {toast && (
+        <div style={{ position: "fixed", bottom: 24, right: 24, background: "#0f172a", color: "#fff", padding: "12px 18px", borderRadius: 10, fontSize: 13, fontWeight: 600, zIndex: 999, boxShadow: "0 4px 16px rgba(0,0,0,0.15)" }}>
+          {toast}
+        </div>
+      )}
+
+      {/* Seller contact */}
+      <Card style={{ marginBottom: "12px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "16px" }}>
           <div style={{ width: "48px", height: "48px", borderRadius: "50%", background: "linear-gradient(135deg, #10b981, #059669)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: "20px", fontWeight: "700", flexShrink: 0 }}>
             {seller.name.charAt(0).toUpperCase()}
@@ -811,11 +1032,11 @@ function VerkoperSection({ deal }: { deal: DealWithContacts }) {
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "16px" }}>
-          {[
+          {([
             { icon: "📞", label: "Telefoon", value: seller.phone },
             { icon: "✉️", label: "E-mail",   value: seller.email },
             { icon: "📍", label: "Object",   value: deal.address },
-          ].filter(r => r.value).map(row => (
+          ] as { icon: string; label: string; value: string | null | undefined }[]).filter(r => r.value).map(row => (
             <div key={row.label} style={{ display: "flex", alignItems: "center", gap: "12px", padding: "10px 14px", background: "#f8fafc", border: "1px solid #e8ecf0", borderRadius: "8px" }}>
               <span style={{ fontSize: "16px" }}>{row.icon}</span>
               <div style={{ flex: 1 }}>
@@ -826,9 +1047,57 @@ function VerkoperSection({ deal }: { deal: DealWithContacts }) {
           ))}
         </div>
         {seller.phone && (
-          <a href={`https://wa.me/${seller.phone.replace(/\D/g,"")}`} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "7px 14px", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "8px", color: "#16a34a", fontSize: "12px", fontWeight: "600", textDecoration: "none" }}>
+          <a href={`https://wa.me/${seller.phone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "7px 14px", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "8px", color: "#16a34a", fontSize: "12px", fontWeight: "600", textDecoration: "none" }}>
             WhatsApp sturen
           </a>
+        )}
+      </Card>
+
+      {/* AI weekrapport generator */}
+      <Card>
+        <div style={{ fontSize: "10px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "4px" }}>
+          AI Weekrapport
+        </div>
+        <div style={{ fontSize: "11px", color: "#94a3b8", marginBottom: "14px" }}>
+          Stuur wekelijks een update naar de verkoper over de voortgang van de verkoop
+        </div>
+        <button
+          onClick={handleGenerateRapport}
+          disabled={generating}
+          style={{
+            width: "100%", padding: "10px 16px",
+            background: generating ? "#94a3b8" : "linear-gradient(135deg, #0284c7, #0369a1)",
+            color: "#fff", border: "none", borderRadius: "8px",
+            fontSize: "13px", fontWeight: "700", cursor: generating ? "default" : "pointer",
+            display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+            fontFamily: "DM Sans, Helvetica Neue, sans-serif",
+          }}
+        >
+          {generating ? "Genereren…" : "✦ Genereer weekrapport"}
+        </button>
+
+        {rapport && (
+          <div style={{ marginTop: 14 }}>
+            <div style={{ background: "#f8fafc", border: "1px solid #e8ecf0", borderRadius: 8, padding: "14px 16px", fontSize: "13px", color: "#0f172a", lineHeight: 1.7, whiteSpace: "pre-wrap", marginBottom: 10 }}>
+              {rapport}
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button
+                onClick={handleSaveAsWhatsApp}
+                disabled={saved}
+                style={{ padding: "7px 14px", background: saved ? "#f0fdf4" : "#0284c7", border: saved ? "1px solid #bbf7d0" : "none", borderRadius: 8, fontSize: 12, fontWeight: 600, color: saved ? "#16a34a" : "#fff", cursor: saved ? "default" : "pointer" }}
+              >
+                {saved ? "✓ Opgeslagen" : "WhatsApp naar verkoper"}
+              </button>
+              <button
+                onClick={handleGenerateRapport}
+                disabled={generating}
+                style={{ padding: "7px 14px", background: "#fff", border: "1px solid #e8ecf0", borderRadius: 8, fontSize: 12, fontWeight: 600, color: "#64748b", cursor: "pointer" }}
+              >
+                Opnieuw genereren
+              </button>
+            </div>
+          </div>
         )}
       </Card>
     </SectionWrap>
@@ -1182,72 +1451,235 @@ function GesprekkenSection({ dealId }: { dealId: string }) {
 
 // ─── Overdracht ───────────────────────────────────────────────────────────────
 
-function OverdrachtSection({ deal, dealId, currentStage, onAdvanceStage }: { deal: DealWithContacts; dealId: string; currentStage: DealStage; onAdvanceStage: (s: DealStage, msg: string) => Promise<void> }) {
-  const [notary,       setNotary]       = useState(deal.notary_name ?? "");
-  const [transferDate, setTransferDate] = useState(deal.transfer_date?.slice(0, 10) ?? "");
-  const [meterElec,    setMeterElec]    = useState("");
-  const [meterGas,     setMeterGas]     = useState("");
-  const [meterWater,   setMeterWater]   = useState("");
-  const [keys,         setKeys]         = useState("");
-  const [saving,       setSaving]       = useState(false);
-  const [saved,        setSaved]        = useState(false);
-  const [showOverdrachtBanner, setShowOverdrachtBanner] = useState(false);
+interface InvoiceState {
+  invoice_created_at: string | null;
+  invoice_created_by: string | null;
+  invoice_in_move: boolean | null;
+  invoice_move_uploaded_at: string | null;
+  invoice_move_uploaded_by: string | null;
+  invoice_paid: boolean | null;
+  invoice_paid_at: string | null;
+  created_by_name: string | null;
+  move_by_name: string | null;
+}
 
-  async function handleSave() {
-    setSaving(true);
+function TimelineStep({
+  label, completed, pending, last, children,
+}: {
+  label: string; completed: boolean; pending?: boolean; last?: boolean; children: React.ReactNode;
+}) {
+  const dotColor = completed ? "#16a34a" : pending ? "#f97316" : "#d1d5db";
+  return (
+    <div style={{ display: "flex", gap: 12, paddingBottom: last ? 0 : 20, position: "relative" }}>
+      {!last && (
+        <div style={{ position: "absolute", left: 5, top: 14, width: 2, bottom: 0, background: completed ? "#16a34a" : "#e8ecf0" }} />
+      )}
+      <div style={{ width: 12, height: 12, borderRadius: "50%", background: dotColor, flexShrink: 0, marginTop: 3 }} />
+      <div style={{ flex: 1 }}>
+        <div style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase" as const, letterSpacing: "0.5px", marginBottom: 4 }}>{label}</div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function OverdrachtSection({ deal, dealId }: { deal: DealWithContacts; dealId: string; currentStage: DealStage; onAdvanceStage: (s: DealStage, msg: string) => Promise<void> }) {
+  const [inv, setInv] = useState<InvoiceState>({
+    invoice_created_at: null, invoice_created_by: null,
+    invoice_in_move: null, invoice_move_uploaded_at: null, invoice_move_uploaded_by: null,
+    invoice_paid: null, invoice_paid_at: null,
+    created_by_name: null, move_by_name: null,
+  });
+  const [userId, setUserId] = useState<string | null>(null);
+
+  const loadInvoice = useCallback(async () => {
     const supabase = createClient();
-    await supabase.from("deals").update({ notary_name: notary || null, transfer_date: transferDate || null }).eq("id", dealId);
-    setSaving(false); setSaved(true); setTimeout(() => setSaved(false), 2500);
-    if (notary.trim() && transferDate && currentStage === "financiering") {
-      setShowOverdrachtBanner(true);
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) setUserId(user.id);
+
+    const { data } = await supabase
+      .from("deals")
+      .select("invoice_created_at, invoice_created_by, invoice_in_move, invoice_move_uploaded_at, invoice_move_uploaded_by, invoice_paid, invoice_paid_at")
+      .eq("id", dealId)
+      .single();
+
+    if (!data) return;
+
+    const row = data as Record<string, string | boolean | null>;
+    const state: InvoiceState = {
+      invoice_created_at:      (row.invoice_created_at as string | null) ?? null,
+      invoice_created_by:      (row.invoice_created_by as string | null) ?? null,
+      invoice_in_move:         (row.invoice_in_move as boolean | null) ?? null,
+      invoice_move_uploaded_at:(row.invoice_move_uploaded_at as string | null) ?? null,
+      invoice_move_uploaded_by:(row.invoice_move_uploaded_by as string | null) ?? null,
+      invoice_paid:            (row.invoice_paid as boolean | null) ?? null,
+      invoice_paid_at:         (row.invoice_paid_at as string | null) ?? null,
+      created_by_name: null, move_by_name: null,
+    };
+
+    const agentIds = Array.from(new Set([state.invoice_created_by, state.invoice_move_uploaded_by].filter(Boolean))) as string[];
+    if (agentIds.length > 0) {
+      const { data: agents } = await supabase.from("agents").select("id, name").in("id", agentIds);
+      const byId = Object.fromEntries((agents ?? []).map(a => [a.id, a.name]));
+      state.created_by_name = state.invoice_created_by ? (byId[state.invoice_created_by] ?? null) : null;
+      state.move_by_name    = state.invoice_move_uploaded_by ? (byId[state.invoice_move_uploaded_by] ?? null) : null;
     }
+
+    setInv(state);
+  }, [dealId]);
+
+  useEffect(() => { loadInvoice(); }, [loadInvoice]);
+
+  async function markCreated() {
+    if (!userId) return;
+    const supabase = createClient();
+    await supabase.from("deals").update({ invoice_created_at: new Date().toISOString(), invoice_created_by: userId }).eq("id", dealId);
+    await loadInvoice();
   }
 
-  const fields = [
-    { label: "Elektra (kWh)",  value: meterElec,  set: setMeterElec },
-    { label: "Gas (m³)",       value: meterGas,   set: setMeterGas },
-    { label: "Water (m³)",     value: meterWater,  set: setMeterWater },
-  ];
+  async function markInMove() {
+    if (!userId) return;
+    const supabase = createClient();
+    await supabase.from("deals").update({ invoice_in_move: true, invoice_move_uploaded_at: new Date().toISOString(), invoice_move_uploaded_by: userId }).eq("id", dealId);
+    await loadInvoice();
+  }
+
+  async function markPaid() {
+    const supabase = createClient();
+    await supabase.from("deals").update({ invoice_paid: true, invoice_paid_at: new Date().toISOString() }).eq("id", dealId);
+    await loadInvoice();
+  }
+
+  const courtageExcl = (deal.agreed_price ?? 0) * 0.015;
+  const courtageIncl = courtageExcl * 1.21;
+  const fmt = (n: number) => "€ " + Math.round(n).toLocaleString("nl-NL");
+  const fmtNl = (d: string | null) => d ? new Date(d).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" }) : null;
+
+  const daysUntilTransfer = deal.transfer_date
+    ? Math.ceil((new Date(deal.transfer_date).getTime() - Date.now()) / 86400000)
+    : null;
+
+  const btnPrimary: React.CSSProperties = { padding: "8px 16px", background: "#0284c7", color: "#fff", border: "none", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "DM Sans, Helvetica Neue, sans-serif" };
+  const btnOrange: React.CSSProperties  = { ...btnPrimary, background: "#f97316" };
+  const btnGhost:  React.CSSProperties  = { ...btnPrimary, background: "#fff", color: "#64748b", border: "1px solid #e8ecf0" };
 
   return (
     <SectionWrap title="Overdracht">
-      {showOverdrachtBanner && (
-        <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: "10px", padding: "14px 16px", marginBottom: "12px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div>
-            <div style={{ fontSize: "13px", fontWeight: "600", color: "#1d4ed8", marginBottom: "2px" }}>Notaris & datum ingesteld!</div>
-            <div style={{ fontSize: "12px", color: "#2563eb" }}>De financiering is rond. Wil je de fase naar Overdracht zetten?</div>
-          </div>
-          <div style={{ display: "flex", gap: "8px", flexShrink: 0 }}>
-            <button onClick={() => setShowOverdrachtBanner(false)} style={{ padding: "6px 12px", border: "1px solid #bfdbfe", background: "#fff", borderRadius: "6px", fontSize: "12px", color: "#1d4ed8", cursor: "pointer" }}>Later</button>
-            <button onClick={async () => { await onAdvanceStage("overdracht", "Fase bijgewerkt naar Overdracht"); setShowOverdrachtBanner(false); }} style={{ padding: "6px 12px", background: "#2563eb", border: "none", borderRadius: "6px", fontSize: "12px", fontWeight: "600", color: "#fff", cursor: "pointer" }}>Naar Overdracht →</button>
-          </div>
-        </div>
-      )}
+
+      {/* ── COURTAGE FACTUUR ── */}
       <Card>
-        <div style={{ fontSize: "10px", fontWeight: "600", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: "12px" }}>Notaris & Datum</div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "16px" }}>
-          <div><label style={sectionLbl}>Notaris</label><input value={notary} onChange={e => setNotary(e.target.value)} placeholder="Notariskantoor..." style={sectionInp} /></div>
-          <div><label style={sectionLbl}>Overdrachtsdatum</label><input type="date" value={transferDate} onChange={e => setTransferDate(e.target.value)} style={sectionInp} /></div>
+        <div style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: 14 }}>
+          Courtage factuur
         </div>
-        <div style={{ fontSize: "10px", fontWeight: "600", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: "12px" }}>Meterstanden bij overdracht</div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px", marginBottom: "16px" }}>
-          {fields.map(f => <div key={f.label}><label style={sectionLbl}>{f.label}</label><input type="number" value={f.value} onChange={e => f.set(e.target.value)} placeholder="0" style={sectionInp} /></div>)}
-        </div>
-        <div style={{ marginBottom: "16px" }}>
-          <label style={sectionLbl}>Sleuteloverdracht — opmerkingen</label>
-          <textarea value={keys} onChange={e => setKeys(e.target.value)} placeholder="Aantal sleutels, afspraken over overdracht..." rows={2} style={{ ...sectionInp, resize: "vertical", lineHeight: "1.5" }} />
-        </div>
-        <button onClick={handleSave} disabled={saving} style={{ background: "#0284c7", border: "none", borderRadius: "8px", padding: "9px 16px", fontSize: "13px", fontWeight: "600", color: "#fff", cursor: "pointer", opacity: saving ? 0.6 : 1 }}>
-          {saved ? "Opgeslagen ✓" : saving ? "Opslaan…" : "Opslaan"}
-        </button>
-      </Card>
-      {deal.transfer_date && (
-        <Card style={{ background: "#f0fdf4", border: "1px solid #bbf7d0" }}>
-          <div style={{ fontSize: "13px", color: "#16a34a", fontWeight: "500" }}>
-            ✓ Overdrachtsdatum ingesteld op {new Date(deal.transfer_date).toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+
+        {/* Bedragen */}
+        <div style={{ display: "flex", gap: 24, marginBottom: 20, padding: "12px 14px", background: "#f8fafc", borderRadius: 8, border: "1px solid #e8ecf0" }}>
+          <div>
+            <div style={{ fontSize: 10, color: "#94a3b8", marginBottom: 2 }}>Excl. BTW</div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: "#0f172a" }}>{fmt(courtageExcl)}</div>
           </div>
-        </Card>
-      )}
+          <div>
+            <div style={{ fontSize: 10, color: "#94a3b8", marginBottom: 2 }}>Incl. BTW (21%)</div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: "#0f172a" }}>{fmt(courtageIncl)}</div>
+          </div>
+        </div>
+
+        {/* Timeline */}
+        <TimelineStep label="Stap 1 — Factuur aangemaakt" completed={!!inv.invoice_created_at}>
+          {inv.invoice_created_at ? (
+            <div style={{ fontSize: 12, color: "#16a34a", fontWeight: 500 }}>
+              ✓ Aangemaakt door {inv.created_by_name ?? "makelaar"}<br />
+              <span style={{ color: "#94a3b8", fontWeight: 400 }}>{fmtNl(inv.invoice_created_at)}</span>
+            </div>
+          ) : (
+            <div>
+              <div style={{ fontSize: 12, color: "#94a3b8", marginBottom: 8 }}>Nog niet aangemaakt</div>
+              <button onClick={markCreated} style={btnPrimary}>Aanmaken in WeFact →</button>
+            </div>
+          )}
+        </TimelineStep>
+
+        <TimelineStep label="Stap 2 — In Move.nl geplaatst" completed={!!inv.invoice_in_move} pending={!!inv.invoice_created_at && !inv.invoice_in_move}>
+          {inv.invoice_in_move ? (
+            <div style={{ fontSize: 12, color: "#16a34a", fontWeight: 500 }}>
+              ✓ Geüpload door {inv.move_by_name ?? "makelaar"}<br />
+              <span style={{ color: "#94a3b8", fontWeight: 400 }}>{fmtNl(inv.invoice_move_uploaded_at)}</span><br />
+              <span style={{ color: "#94a3b8", fontWeight: 400 }}>Notaris kan factuur inzien</span>
+            </div>
+          ) : inv.invoice_created_at ? (
+            <div>
+              <div style={{ fontSize: 12, color: "#94a3b8", marginBottom: 8 }}>Nog niet gedeeld met notaris</div>
+              <button onClick={markInMove} style={btnOrange}>Markeer als geüpload →</button>
+            </div>
+          ) : (
+            <div style={{ fontSize: 12, color: "#d1d5db" }}>Volgt na aanmaken factuur</div>
+          )}
+        </TimelineStep>
+
+        <TimelineStep label="Stap 3 — Notaris geïnformeerd" completed={!!inv.invoice_in_move}>
+          {inv.invoice_in_move ? (
+            <div style={{ fontSize: 12, color: "#16a34a", fontWeight: 500 }}>
+              ✓ Notaris ontvangt factuur automatisch via Move.nl
+            </div>
+          ) : (
+            <div style={{ fontSize: 12, color: "#d1d5db" }}>Volgt na upload naar Move.nl</div>
+          )}
+        </TimelineStep>
+
+        <TimelineStep label="Stap 4 — Courtage ontvangen" completed={!!inv.invoice_paid} last>
+          {inv.invoice_paid ? (
+            <div style={{ fontSize: 12, color: "#16a34a", fontWeight: 500 }}>
+              ✓ Ontvangen op {fmtNl(inv.invoice_paid_at)}<br />
+              <span style={{ color: "#94a3b8", fontWeight: 400 }}>Via: WeFact</span>
+            </div>
+          ) : (
+            <div>
+              <div style={{ fontSize: 12, color: "#94a3b8", marginBottom: 8 }}>Wordt geboekt bij transport</div>
+              <button onClick={markPaid} style={btnGhost}>Markeer als ontvangen</button>
+            </div>
+          )}
+        </TimelineStep>
+      </Card>
+
+      {/* ── NOTARIS ── */}
+      <Card>
+        <div style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: 14 }}>
+          Notaris
+        </div>
+
+        {deal.notary_name ? (
+          <div style={{ fontSize: 14, fontWeight: 600, color: "#0f172a", marginBottom: 12 }}>{deal.notary_name}</div>
+        ) : (
+          <div style={{ fontSize: 13, color: "#94a3b8", fontStyle: "italic", marginBottom: 12 }}>Nog geen notaris gekoppeld</div>
+        )}
+
+        {deal.transfer_date && (
+          <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", background: "#f8fafc", border: "1px solid #e8ecf0", borderRadius: 8, marginBottom: 12 }}>
+            <div>
+              <div style={{ fontSize: 10, color: "#94a3b8", marginBottom: 2 }}>Overdracht datum</div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a" }}>
+                {fmtNl(deal.transfer_date)}
+              </div>
+            </div>
+            {daysUntilTransfer !== null && (
+              <div style={{ marginLeft: "auto", fontSize: 12, fontWeight: 700, color: daysUntilTransfer <= 7 ? "#ef4444" : daysUntilTransfer <= 14 ? "#f97316" : "#94a3b8" }}>
+                Over {daysUntilTransfer} dag{daysUntilTransfer === 1 ? "" : "en"}{daysUntilTransfer <= 7 ? " ⚠️" : ""}
+              </div>
+            )}
+          </div>
+        )}
+
+        {!deal.transfer_date && (
+          <div style={{ padding: "10px 14px", background: "#f8fafc", border: "1px solid #e8ecf0", borderRadius: 8, marginBottom: 12, fontSize: 13, color: "#94a3b8" }}>
+            Overdracht datum nog niet ingesteld
+          </div>
+        )}
+
+        <div style={{ fontSize: 10, color: "#94a3b8", fontStyle: "italic", lineHeight: 1.6 }}>
+          Notaris wordt automatisch gekoppeld via Move.nl zodra koper een notaris selecteert in hun dossier.
+        </div>
+      </Card>
+
     </SectionWrap>
   );
 }
@@ -1270,6 +1702,10 @@ function formatDate(d: string | null) {
 
 function daysSince(d: string) {
   return Math.floor((Date.now() - new Date(d).getTime()) / 86400000);
+}
+
+function daysUntil(d: string) {
+  return Math.ceil((new Date(d).getTime() - Date.now()) / 86400000);
 }
 
 function Avatar({ name, color }: { name: string; color: string }) {
@@ -1736,219 +2172,275 @@ function GastenlijstSection({ deal, dealId }: { deal: DealWithContacts; dealId: 
   );
 }
 
-// ─── Funda Tekst Generator ────────────────────────────────────────────────────
+interface NextAction {
+  nr: number;
+  title: string;
+  sub: string;
+  cta: string;
+  color: string;
+  href?: string;
+  section?: string;
+}
 
-function FundaSection({ deal }: { deal: DealWithContacts }) {
-  const [bijzonderheden, setBijzonderheden] = useState("");
-  const [highlights, setHighlights] = useState("");
-  const [tone, setTone] = useState("Vriendelijk & Persoonlijk");
-  const [length, setLength] = useState("Standaard (350 woorden)");
-  const [generating, setGenerating] = useState(false);
-  const [generatedText, setGeneratedText] = useState("");
-  const [copied, setCopied] = useState(false);
-  const [toast, setToast] = useState("");
+function getNextActions(stage: string): NextAction[] {
+  const s = stage?.toLowerCase();
+  if (s === "lead") return [
+    { nr: 1, title: "Bezichtiging inplannen",         sub: "Plan een tijdslot in Realworks",                   cta: "Open Realworks →",    color: "#0284c7", href: "https://crm.realworks.nl" },
+    { nr: 2, title: "Welkomst WhatsApp verkoper",     sub: "Stel jezelf voor als makelaar",                    cta: "Naar WhatsApp →",     color: "#16a34a", section: "whatsapp" },
+    { nr: 3, title: "Foto's bestellen bij Zibber",   sub: "Fotograaf inplannen voor publicatie",               cta: "Open Zibber →",       color: "#7c3aed", href: "https://myzibber.nl" },
+  ];
+  if (s === "bezichtiging") return [
+    { nr: 1, title: "Bezichtiging feedback loggen",   sub: "Na elke bezichtiging — 30 seconden",               cta: "Log feedback →",      color: "#0284c7", section: "bezichtigingen" },
+    { nr: 2, title: "Weekrapport naar verkoper",      sub: "Houd verkoper op de hoogte",                       cta: "Genereer rapport →",  color: "#16a34a", section: "verkoper" },
+    { nr: 3, title: "Move.nl voortgang checken",      sub: "Zijn vragenlijst en documenten ingevuld?",         cta: "Open Move.nl →",      color: "#f97316", href: "https://move.nl" },
+  ];
+  if (s === "bod") return [
+    { nr: 1, title: "Biedingen bekijken",             sub: "Biedlogboek via Move.nl",                          cta: "Open Move.nl →",      color: "#0284c7", href: "https://move.nl" },
+    { nr: 2, title: "Verkoper informeren over bod",   sub: "AI bericht klaar voor goedkeuring",                cta: "Stuur WhatsApp →",    color: "#16a34a", section: "whatsapp" },
+    { nr: 3, title: "Koopakte voorbereiden in RW",    sub: "Zodra overeenstemming bereikt",                    cta: "Open Realworks →",    color: "#7c3aed", href: "https://crm.realworks.nl" },
+  ];
+  if (s === "koopakte") return [
+    { nr: 1, title: "Koopakte opstellen in Realworks", sub: "NVM template gebruiken",                          cta: "Open Realworks →",    color: "#0284c7", href: "https://crm.realworks.nl" },
+    { nr: 2, title: "Wwft verificatie starten",       sub: "Verplicht voor koopakte fase",                     cta: "Start Wwft →",        color: "#ef4444", section: "wwft" },
+    { nr: 3, title: "Tekenafspraak plannen",           sub: "Koper en verkoper uitnodigen",                    cta: "Open Realworks →",    color: "#16a34a", href: "https://crm.realworks.nl" },
+  ];
+  if (s === "voorwaarden") return [
+    { nr: 1, title: "Financieringsdeadline bewaken",  sub: "Follow-up bij hypotheekadviseur",                  cta: "Bekijk deadlines →",  color: "#ef4444", section: "voorwaarden" },
+    { nr: 2, title: "Bouwkundige keuring plannen",    sub: "Indien van toepassing",                            cta: "Open Realworks →",    color: "#f97316", href: "https://crm.realworks.nl" },
+    { nr: 3, title: "Verkoper informeren voortgang",  sub: "Wekelijkse update",                                cta: "Stuur WhatsApp →",    color: "#16a34a", section: "whatsapp" },
+  ];
+  if (s === "financiering") return [
+    { nr: 1, title: "Hypotheek akkoord bevestigen",   sub: "Bank bevestiging ontvangen?",                      cta: "Markeer akkoord →",   color: "#0284c7", section: "voorwaarden" },
+    { nr: 2, title: "Notaris informeren",             sub: "Stuur dossier via Move.nl",                        cta: "Open Move.nl →",      color: "#16a34a", href: "https://move.nl" },
+    { nr: 3, title: "Transportdatum bevestigen",      sub: "Afstemmen met notaris",                            cta: "Bekijk overdracht →", color: "#7c3aed", section: "overdracht" },
+  ];
+  if (s === "overdracht") return [
+    { nr: 1, title: "Courtage factuur in Move.nl",    sub: "Notaris heeft factuur nodig voor transport",       cta: "Controleer →",        color: "#ef4444", section: "overdracht" },
+    { nr: 2, title: "Eindopname inplannen in RW",     sub: "2 weken voor transport",                           cta: "Open Realworks →",    color: "#f97316", href: "https://crm.realworks.nl" },
+    { nr: 3, title: "Koper informeren over transport", sub: "Datum, tijd en notarisadres sturen",              cta: "Stuur WhatsApp →",    color: "#16a34a", section: "whatsapp" },
+  ];
+  if (s === "gesloten") return [
+    { nr: 1, title: "Review vragen aan koper",        sub: "Stuur verzoek via WhatsApp",                       cta: "Stuur verzoek →",     color: "#0284c7", section: "whatsapp" },
+    { nr: 2, title: "Jubileum inplannen",             sub: "Automatisch over 1 jaar",                          cta: "Bekijk relaties →",   color: "#7c3aed", href: "/dashboard/relaties" },
+    { nr: 3, title: "Dossier archiveren in RW",       sub: "Zet status op overgedragen",                       cta: "Open Realworks →",    color: "#16a34a", href: "https://crm.realworks.nl" },
+  ];
+  return [];
+}
 
-  const priceFormatted = deal.agreed_price
-    ? "€ " + deal.agreed_price.toLocaleString("nl-NL")
-    : deal.asking_price
-      ? "€ " + deal.asking_price.toLocaleString("nl-NL")
-      : "";
+function OverviewSection({
+  deal,
+  dealId,
+  currentStage,
+  days,
+  setActiveNav,
+}: {
+  deal: DealWithContacts;
+  dealId: string;
+  currentStage: DealStage;
+  days: number;
+  setActiveNav: (nav: SubNav) => void;
+}) {
+  const [recentMessages, setRecentMessages] = useState<{ created_at: string }[] | null>(null);
+  const [viewingCount, setViewingCount] = useState<number>(0);
 
-  const wordCount = length.includes("200") ? "200" : length.includes("500") ? "500" : "350";
+  useEffect(() => {
+    async function load() {
+      const supabase = createClient();
+      const [msgRes, viewRes] = await Promise.all([
+        supabase.from("messages").select("created_at").eq("deal_id", dealId).order("created_at", { ascending: false }).limit(1),
+        supabase.from("viewings").select("*", { count: "exact", head: true }).eq("deal_id", dealId),
+      ]);
+      setRecentMessages(msgRes.data ?? []);
+      setViewingCount(viewRes.count ?? 0);
+    }
+    load();
+  }, [dealId]);
 
-  async function handleGenerate() {
-    setGenerating(true);
-    setGeneratedText("");
-    const res = await fetch("/api/generate-message", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        type: "funda-tekst",
-        dealAddress: deal.address,
-        dealCity: deal.city,
-        propertyType: deal.property_type,
-        price: priceFormatted,
-        highlights,
-        details: bijzonderheden,
-        tone,
-        length: wordCount,
-      }),
-    });
-    const data = await res.json();
-    setGeneratedText(data.message ?? "");
-    setGenerating(false);
+  const actions = getNextActions(currentStage);
+  const price = deal.agreed_price ?? deal.asking_price;
+  const isAgreed = ["bod", "koopakte", "voorwaarden", "financiering", "overdracht", "gesloten"].includes(currentStage?.toLowerCase());
+  const invoiceInMove = (deal as unknown as Record<string, unknown>).invoice_in_move as boolean | null;
+  const lastMsg = recentMessages?.[0];
+  const contactDays = lastMsg ? daysSince(lastMsg.created_at) : daysSince(deal.created_at);
+
+  function contactBadge(d: number) {
+    if (d < 3) return <span style={{ fontSize: "11px", color: "#16a34a" }}>Laatste contact: recent ✓</span>;
+    if (d < 7) return <span style={{ fontSize: "11px", color: "#f97316" }}>Laatste contact: {d} dagen geleden</span>;
+    return <span style={{ fontSize: "11px", color: "#ef4444" }}>Laatste contact: {d} dagen geleden ⚠️</span>;
   }
-
-  async function handleCopy() {
-    await navigator.clipboard.writeText(generatedText);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }
-
-  async function handleSaveAsWhatsApp() {
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user || !deal.seller_id) return;
-    await supabase.from("messages").insert({
-      owner_id: user.id,
-      deal_id: deal.id,
-      contact_id: deal.seller_id,
-      content: generatedText,
-      trigger_event: "Funda tekst concept",
-      status: "concept",
-    });
-    setToast("Opgeslagen als WhatsApp concept");
-    setTimeout(() => setToast(""), 3000);
-  }
-
-  const charCount = generatedText.length;
-  const FUNDA_MAX = 12500;
 
   return (
-    <div style={{ padding: "20px 24px" }}>
-      {/* Header */}
-      <div style={{ marginBottom: 4 }}>
-        <div style={{ fontSize: 10, fontWeight: 600, color: "#94a3b8", letterSpacing: "0.15em" }}>FUNDA TEKST GENERATOR</div>
-        <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>Vervangt Realworks taak 2.5 — tekst schrijven</div>
+    <div style={{ padding: "20px 24px", display: "flex", flexDirection: "column", gap: "12px" }}>
+
+      {/* Compact stat pills */}
+      <div style={{ display: "flex", gap: "8px", marginBottom: "4px" }}>
+        {[
+          { label: "Koopsom",  value: price != null ? formatEuro(price) : "—" },
+          { label: "Looptijd", value: `${days} dagen` },
+          { label: "Status",   value: STAGES.find((s) => s.id === currentStage)?.label ?? "—" },
+        ].map((stat) => (
+          <div key={stat.label} style={{ background: "#f8fafc", border: "1px solid #e8ecf0", borderRadius: "8px", padding: "6px 14px" }}>
+            <div style={{ fontSize: "9px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.6px" }}>{stat.label}</div>
+            <div style={{ fontSize: "13px", fontWeight: "600", color: "#0f172a" }}>{stat.value}</div>
+          </div>
+        ))}
       </div>
 
-      {/* Info banner */}
-      <div style={{ background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 8, padding: "10px 14px", marginTop: 12, marginBottom: 16, fontSize: 11, color: "#0369a1" }}>
-        ✓ Gegenereerde tekst kopiëren naar Realworks → Teksten → Aanbiedingstekst
-      </div>
-
-      {/* Input form */}
-      <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: 12, padding: 16, marginBottom: 14 }}>
-        {/* Read-only deal info */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 16, paddingBottom: 14, borderBottom: "1px solid #f1f5f9" }}>
-          {[
-            { label: "ADRES", value: [deal.address, deal.city].filter(Boolean).join(", ") || "—" },
-            { label: "TYPE", value: deal.property_type || "—" },
-            { label: "PRIJS", value: priceFormatted || "—" },
-          ].map((f) => (
-            <div key={f.label}>
-              <div style={lbl}>{f.label}</div>
-              <div style={{ fontSize: 13, color: "#0f172a", fontWeight: 500 }}>{f.value}</div>
+      {/* Section 1: Wat moet nu gebeuren */}
+      {actions.length > 0 && (
+        <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "16px" }}>
+          <div style={{ fontSize: "10px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "14px" }}>Wat moet nu gebeuren?</div>
+          {actions.map((action, i) => (
+            <div
+              key={action.nr}
+              style={{ display: "flex", alignItems: "center", gap: "14px", padding: "12px 0", borderBottom: i < actions.length - 1 ? "1px solid #f8fafc" : "none", cursor: "pointer" }}
+              onClick={() => { if (action.href) window.open(action.href, "_blank"); else if (action.section) setActiveNav(action.section as SubNav); }}
+            >
+              <div style={{ width: "28px", height: "28px", borderRadius: "50%", background: action.color + "15", color: action.color, fontSize: "12px", fontWeight: "700", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                {action.nr}
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: "13px", fontWeight: "600", color: "#0f172a" }}>{action.title}</div>
+                <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "2px" }}>{action.sub}</div>
+              </div>
+              <button
+                onClick={(e) => { e.stopPropagation(); if (action.href) window.open(action.href, "_blank"); else if (action.section) setActiveNav(action.section as SubNav); }}
+                style={{ background: action.color + "10", border: "1px solid " + action.color + "25", color: action.color, fontSize: "11px", fontWeight: "600", padding: "5px 12px", borderRadius: "6px", whiteSpace: "nowrap", cursor: "pointer", flexShrink: 0 }}
+              >
+                {action.cta}
+              </button>
             </div>
           ))}
         </div>
+      )}
 
-        {/* Editable fields */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <div>
-            <label style={lbl}>BIJZONDERHEDEN</label>
-            <textarea
-              rows={3}
-              value={bijzonderheden}
-              onChange={(e) => setBijzonderheden(e.target.value)}
-              placeholder="Bijv. recent gerenoveerde keuken, zonnepanelen, dakterras, garage, rustige ligging..."
-              style={{ ...inp, resize: "vertical" }}
-            />
-          </div>
-          <div>
-            <label style={lbl}>HIGHLIGHTS</label>
-            <textarea
-              rows={2}
-              value={highlights}
-              onChange={(e) => setHighlights(e.target.value)}
-              placeholder="Bijv. 5 slaapkamers, energielabel A, bouwjaar 2001..."
-              style={{ ...inp, resize: "vertical" }}
-            />
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-            <div>
-              <label style={lbl}>TONE OF VOICE</label>
-              <select value={tone} onChange={(e) => setTone(e.target.value)} style={inp}>
-                <option>Professioneel &amp; Formeel</option>
-                <option>Vriendelijk &amp; Persoonlijk</option>
-                <option>Direct &amp; Kort</option>
-                <option>Luxe &amp; Exclusief</option>
-              </select>
-            </div>
-            <div>
-              <label style={lbl}>LENGTE</label>
-              <select value={length} onChange={(e) => setLength(e.target.value)} style={inp}>
-                <option>Kort (200 woorden)</option>
-                <option>Standaard (350 woorden)</option>
-                <option>Uitgebreid (500 woorden)</option>
-              </select>
-            </div>
-          </div>
+      {/* Section 2: 3 cards */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "12px" }}>
+
+        {/* Verkoper card */}
+        <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "14px", display: "flex", flexDirection: "column" }}>
+          <div style={{ fontSize: "9px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "10px" }}>Verkoper</div>
+          {deal.seller ? (
+            <>
+              <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
+                <div style={{ width: "36px", height: "36px", borderRadius: "50%", background: "#7c3aed", color: "#fff", fontWeight: "700", fontSize: "14px", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                  {deal.seller.name.charAt(0).toUpperCase()}
+                </div>
+                <div style={{ fontSize: "13px", fontWeight: "600", color: "#0f172a" }}>{deal.seller.name}</div>
+              </div>
+              {deal.seller.phone && <a href={`tel:${deal.seller.phone}`} style={{ fontSize: "12px", color: "#64748b", textDecoration: "none", marginBottom: "4px" }}>{deal.seller.phone}</a>}
+              {deal.seller.email && <a href={`mailto:${deal.seller.email}`} style={{ fontSize: "12px", color: "#64748b", textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginBottom: "4px" }}>{deal.seller.email}</a>}
+              <div style={{ marginTop: "10px" }}>{contactBadge(contactDays)}</div>
+              <div style={{ fontSize: "10px", color: "#94a3b8", marginTop: "4px" }}>Move.nl: voortgang gesynchroniseerd</div>
+              <button onClick={() => setActiveNav("whatsapp")} style={{ marginTop: "12px", background: "#f0fdf4", color: "#16a34a", border: "1px solid #bbf7d0", borderRadius: "8px", padding: "8px 0", fontSize: "12px", fontWeight: "600", cursor: "pointer", width: "100%", textAlign: "center" }}>
+                WhatsApp
+              </button>
+            </>
+          ) : (
+            <div style={{ fontSize: "11px", color: "#94a3b8", fontStyle: "italic" }}>Nog geen verkoper gekoppeld</div>
+          )}
         </div>
 
-        {/* Generate button */}
-        <button
-          onClick={handleGenerate}
-          disabled={generating}
-          style={{
-            marginTop: 16, width: "100%", padding: 12,
-            background: generating ? "#94a3b8" : "linear-gradient(135deg,#0284c7,#0369a1)",
-            color: "#fff", border: "none", borderRadius: 8,
-            fontSize: 13, fontWeight: 700, cursor: generating ? "default" : "pointer",
-            display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-          }}
-        >
-          {generating ? (
-            <>
-              <span style={{ display: "inline-block", width: 14, height: 14, border: "2px solid rgba(255,255,255,0.4)", borderTopColor: "#fff", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
-              Tekst wordt gegenereerd...
-            </>
-          ) : "✦ Genereer Funda tekst"}
-        </button>
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        {/* Object card */}
+        {(() => {
+          const td = deal.transfer_date ? daysUntil(deal.transfer_date) : null;
+          return (
+            <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "14px", display: "flex", flexDirection: "column" }}>
+              <div style={{ fontSize: "9px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "10px" }}>Object</div>
+              {deal.property_type && <div style={{ fontSize: "13px", fontWeight: "600", color: "#0f172a", textTransform: "capitalize", marginBottom: "4px" }}>{deal.property_type}</div>}
+              {(deal.city || deal.postcode) && <div style={{ fontSize: "12px", color: "#64748b", marginBottom: "4px" }}>{[deal.postcode, deal.city].filter(Boolean).join(" ")}</div>}
+              {price != null && (
+                <div style={{ marginTop: "10px" }}>
+                  <div style={{ fontSize: "9px", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: "2px" }}>{isAgreed ? "Koopsom" : "Vraagprijs"}</div>
+                  <div style={{ fontSize: "18px", fontWeight: "700", color: "#0284c7", letterSpacing: "-0.4px" }}>{formatEuro(price)}</div>
+                </div>
+              )}
+              {deal.transfer_date && td !== null && (
+                <div style={{ marginTop: "10px" }}>
+                  <div style={{ fontSize: "9px", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: "4px" }}>Overdracht</div>
+                  <div style={{ fontSize: "12px", fontWeight: "600", color: "#0f172a", marginBottom: "4px" }}>{formatDate(deal.transfer_date)}</div>
+                  <span style={{ display: "inline-block", fontSize: "10px", fontWeight: "600", padding: "2px 8px", borderRadius: "20px", background: td <= 14 ? "#fef2f2" : td <= 30 ? "#fff7ed" : "#f1f5f9", color: td <= 14 ? "#ef4444" : td <= 30 ? "#f97316" : "#64748b" }}>
+                    Over {td} dagen
+                  </span>
+                </div>
+              )}
+              <div style={{ marginTop: "10px", fontSize: "11px", color: "#94a3b8" }}>
+                {viewingCount === 0 ? "Nog geen bezichtigingen" : `${viewingCount} bezichtiging(en) geweest`}
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* Notaris card */}
+        {(() => {
+          const td = deal.transfer_date ? daysUntil(deal.transfer_date) : null;
+          return (
+            <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "14px", display: "flex", flexDirection: "column" }}>
+              <div style={{ fontSize: "9px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "10px" }}>Notaris</div>
+              {deal.notary_name ? (
+                <>
+                  <div style={{ fontSize: "13px", fontWeight: "600", color: "#0f172a", marginBottom: "6px" }}>{deal.notary_name}</div>
+                  {deal.transfer_date && td !== null && (
+                    <div style={{ fontSize: "12px", color: td <= 14 ? "#ef4444" : td <= 30 ? "#f97316" : "#64748b", marginBottom: "8px" }}>
+                      Transport over {td} dagen
+                    </div>
+                  )}
+                  <div style={{ marginTop: "10px" }}>
+                    <span style={{ display: "inline-block", fontSize: "11px", fontWeight: "600", padding: "4px 10px", borderRadius: "6px", background: invoiceInMove ? "#f0fdf4" : "#fef2f2", color: invoiceInMove ? "#16a34a" : "#ef4444", border: `1px solid ${invoiceInMove ? "#bbf7d0" : "#fecaca"}` }}>
+                      {invoiceInMove ? "Factuur in Move.nl ✓" : "Factuur ontbreekt ✗"}
+                    </span>
+                  </div>
+                  <button onClick={() => window.open("https://move.nl")} style={{ marginTop: "12px", background: "#f0f9ff", color: "#0284c7", border: "1px solid #bae6fd", borderRadius: "8px", padding: "8px 0", fontSize: "12px", fontWeight: "600", cursor: "pointer", width: "100%", textAlign: "center" }}>
+                    Open Move.nl →
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div style={{ fontSize: "11px", color: "#94a3b8", fontStyle: "italic" }}>Nog geen notaris gekoppeld</div>
+                  <div style={{ fontSize: "10px", color: "#94a3b8", marginTop: "6px" }}>Koper selecteert notaris via Move.nl</div>
+                </>
+              )}
+            </div>
+          );
+        })()}
       </div>
 
-      {/* Output */}
-      {generatedText && (
-        <div style={{ background: "#fff", border: "1px solid #bae6fd", borderRadius: 12, padding: 20, marginTop: 14 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-            <div style={{ fontSize: 10, fontWeight: 600, color: "#0369a1", letterSpacing: "0.1em" }}>GEGENEREERDE TEKST</div>
-            <div style={{ fontSize: 11, color: "#94a3b8" }}>{charCount.toLocaleString("nl-NL")} karakters</div>
-          </div>
-
-          <div style={{ fontSize: 13, color: "#374151", lineHeight: 1.8, whiteSpace: "pre-wrap", fontFamily: "Georgia, serif", marginBottom: 16 }}>
-            {generatedText}
-          </div>
-
-          {/* Action buttons */}
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-            <button
-              onClick={handleCopy}
-              style={{ padding: "8px 16px", background: "#f0f9ff", border: "1px solid #bae6fd", color: "#0284c7", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer" }}
-            >
-              {copied ? "✓ Gekopieerd!" : "Kopieer tekst"}
+      {/* Section 3: Koper */}
+      {(() => {
+        const isEarly = ["lead", "bezichtiging"].includes(currentStage?.toLowerCase());
+        if (isEarly && !deal.buyer) {
+          return (
+            <div style={{ background: "#f8fafc", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "14px", display: "flex", alignItems: "center", gap: "12px" }}>
+              <div style={{ fontSize: "24px" }}>👤</div>
+              <div>
+                <div style={{ fontSize: "13px", fontWeight: "600", color: "#64748b" }}>Nog geen koper in beeld</div>
+                <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "4px" }}>In de {STAGES.find((s) => s.id === currentStage)?.label} fase worden potentiële kopers gevonden via bezichtigingen</div>
+              </div>
+            </div>
+          );
+        }
+        if (!deal.buyer) return null;
+        return (
+          <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "14px", display: "flex", flexDirection: "column" }}>
+            <div style={{ fontSize: "9px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "10px" }}>Koper</div>
+            <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
+              <div style={{ width: "36px", height: "36px", borderRadius: "50%", background: "#0284c7", color: "#fff", fontWeight: "700", fontSize: "14px", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                {deal.buyer.name.charAt(0).toUpperCase()}
+              </div>
+              <div>
+                <div style={{ fontSize: "13px", fontWeight: "600", color: "#0f172a" }}>{deal.buyer.name}</div>
+                {deal.buyer.partner_name && <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "2px" }}>& {deal.buyer.partner_name}</div>}
+              </div>
+            </div>
+            {deal.buyer.phone && <a href={`tel:${deal.buyer.phone}`} style={{ fontSize: "12px", color: "#64748b", textDecoration: "none", marginBottom: "4px" }}>{deal.buyer.phone}</a>}
+            {deal.buyer.email && <a href={`mailto:${deal.buyer.email}`} style={{ fontSize: "12px", color: "#64748b", textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginBottom: "4px" }}>{deal.buyer.email}</a>}
+            <div style={{ marginTop: "10px" }}>{contactBadge(contactDays)}</div>
+            <button onClick={() => setActiveNav("whatsapp")} style={{ marginTop: "12px", background: "#f0fdf4", color: "#16a34a", border: "1px solid #bbf7d0", borderRadius: "8px", padding: "8px 0", fontSize: "12px", fontWeight: "600", cursor: "pointer", width: "100%", textAlign: "center" }}>
+              WhatsApp
             </button>
-            <button
-              onClick={handleGenerate}
-              disabled={generating}
-              style={{ padding: "8px 16px", background: "transparent", border: "1px solid #e8ecf0", color: "#64748b", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer" }}
-            >
-              Opnieuw genereren
-            </button>
-            {deal.seller_id && (
-              <button
-                onClick={handleSaveAsWhatsApp}
-                style={{ padding: "8px 16px", background: "#f0fdf4", border: "1px solid #bbf7d0", color: "#16a34a", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer" }}
-              >
-                WhatsApp naar verkoper
-              </button>
-            )}
           </div>
-
-          {/* Karakter teller */}
-          <div style={{ fontSize: 11, color: charCount > FUNDA_MAX ? "#ef4444" : "#16a34a", fontWeight: 500 }}>
-            {charCount.toLocaleString("nl-NL")} / {FUNDA_MAX.toLocaleString("nl-NL")} karakters
-            {charCount > FUNDA_MAX && " — te lang voor Funda"}
-          </div>
-        </div>
-      )}
-
-      {/* Toast */}
-      {toast && (
-        <div style={{ position: "fixed", bottom: 24, right: 24, background: "#0f172a", color: "#fff", borderRadius: 8, padding: "10px 16px", fontSize: 13, fontWeight: 500, zIndex: 100, boxShadow: "0 4px 12px rgba(0,0,0,0.2)" }}>
-          {toast}
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
@@ -2082,12 +2574,6 @@ export default function DealDetailPage() {
   const days = daysSince(deal.created_at);
   const progress = stageProgress[currentStage] ?? 0;
 
-  const ACTIONS = [
-    { label: "Document genereren",    color: "#0284c7", bg: "#f0f9ff", border: "rgba(2,132,199,0.2)", onClick: () => setActiveNav("documenten") },
-    { label: "WhatsApp sturen",        color: "#16a34a", bg: "#f0fdf4", border: "rgba(22,163,74,0.2)", onClick: () => setActiveNav("whatsapp") },
-    { label: "Kadaster check",         color: "#7c3aed", bg: "#f5f3ff", border: "rgba(124,58,237,0.2)", onClick: () => alert("Kadaster check — komt binnenkort. Verbinding via Kadaster API wordt toegevoegd in de volgende versie.") },
-    { label: "Voorwaarden toevoegen",  color: "#ef4444", bg: "#fff1f2", border: "rgba(239,68,68,0.2)", onClick: () => setActiveNav("voorwaarden") },
-  ];
 
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
@@ -2244,60 +2730,11 @@ export default function DealDetailPage() {
 
         {/* Right content */}
         <div style={{ flex: 1, overflowY: "auto", background: "#f8fafc" }}>
-          {activeNav === "overzicht" && (
-            <div style={{ padding: "20px 24px", display: "flex", flexDirection: "column", gap: "12px" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "10px" }}>
-                {[
-                  { label: "Koopsom",   value: deal.agreed_price ? formatEuro(deal.agreed_price) : "—" },
-                  { label: "Looptijd",  value: `${days} dagen` },
-                  { label: "Voortgang", value: `${progress}%` },
-                  { label: "Status",    value: STAGES.find((s) => s.id === currentStage)?.label ?? "—" },
-                ].map((stat) => (
-                  <div key={stat.label} style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "10px", padding: "14px" }}>
-                    <div style={{ fontSize: "9px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.7px", marginBottom: "6px" }}>{stat.label}</div>
-                    <div style={{ fontSize: "16px", fontWeight: "700", color: "#0f172a", letterSpacing: "-0.3px" }}>{stat.value}</div>
-                  </div>
-                ))}
-              </div>
-              <div style={{ display: "flex", gap: "12px" }}>
-                <ContactCard title="Koper" contact={deal.buyer} avatarColor="#0284c7" />
-                <ContactCard title="Verkoper" contact={deal.seller} avatarColor="#16a34a" />
-              </div>
-              <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "16px 20px" }}>
-                <div style={{ fontSize: "9px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "16px" }}>Dealgegevens</div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
-                  {[
-                    { label: "Adres",           value: deal.address ?? "—" },
-                    { label: "Postcode + Stad",  value: [deal.postcode, deal.city].filter(Boolean).join(" ") || "—" },
-                    { label: "Type object",      value: deal.property_type ?? "—" },
-                    { label: "Overdrachtsdatum", value: formatDate(deal.transfer_date) },
-                    { label: "Notaris",          value: deal.notary_name ?? "Nog niet ingesteld" },
-                    { label: "Aangemaakt op",    value: formatDate(deal.created_at) },
-                  ].map((field) => (
-                    <div key={field.label}>
-                      <div style={{ fontSize: "9px", fontWeight: "600", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: "3px" }}>{field.label}</div>
-                      <div style={{ fontSize: "13px", fontWeight: "500", color: field.value === "Nog niet ingesteld" ? "#94a3b8" : "#0f172a" }}>{field.value}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "16px 20px" }}>
-                <div style={{ fontSize: "9px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "12px" }}>Snelle acties</div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
-                  {ACTIONS.map((a) => (
-                    <button key={a.label} onClick={a.onClick} style={{ padding: "10px 12px", background: a.bg, border: `1px solid ${a.border}`, borderRadius: "8px", color: a.color, fontSize: "12px", fontWeight: "600", cursor: "pointer", textAlign: "left" }}>
-                      {a.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
+          {activeNav === "overzicht" && <OverviewSection deal={deal} dealId={dealId} currentStage={currentStage} days={days} setActiveNav={setActiveNav} />}
 
           {activeNav === "bezichtigingen" && <BezichtigingenSection dealId={dealId} currentStage={currentStage} onAdvanceStage={advanceStage} />}
           {activeNav === "gastenlijst" && <GastenlijstSection deal={deal} dealId={dealId} />}
           {activeNav === "verkoper" && <VerkoperSection deal={deal} />}
-          {activeNav === "funda" && <FundaSection deal={deal} />}
           {activeNav === "documenten" && <DocumentenSection dealId={dealId} currentStage={currentStage} onAdvanceStage={advanceStage} />}
           {activeNav === "marketing" && <MarketingSection deal={deal} dealId={dealId} />}
           {activeNav === "voorwaarden" && <VoorwaardenSection dealId={dealId} currentStage={currentStage} onAdvanceStage={advanceStage} />}
