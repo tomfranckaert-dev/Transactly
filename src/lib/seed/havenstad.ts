@@ -342,6 +342,13 @@ function buildDeal(r: Rng, data: SeedData, key: string, agent: string, kind: Kin
     const waarborg = addDays(bt, r.int(10, 14));
     ms("waarborgsom", waarborg, waarborg < today ? { evidence_kind: "mail", evidence_ref: "Mail notaris: waarborgsom ontvangen" } : {});
     waarborgsomReceived = waarborg < today;
+    // Notary linked right after the deed; commission invoice a week before transfer; inspection 1-2 days before.
+    const notaris = addDays(koopakte, 2);
+    ms("notaris_gekoppeld", notaris, notaris < today ? { evidence_kind: "mail", evidence_ref: "Mail notaris: dossier geopend" } : { status: "open", done_at: null, evidence_kind: null, evidence_ref: null });
+    const factuur = addDays(transfer, -7);
+    ms("courtage_factuur", factuur, factuur < today ? { evidence_kind: "mail", evidence_ref: "Mail aan notaris: courtagefactuur verstuurd" } : { status: "open", done_at: null, evidence_kind: null, evidence_ref: null });
+    const inspectie = addDays(transfer, -1);
+    ms("inspectie", inspectie, inspectie < today ? { evidence_kind: "mail", evidence_ref: "Mail koper: inspectie akkoord, meterstanden vastgelegd" } : { status: "open", done_at: null, evidence_kind: null, evidence_ref: null });
     ms("transport", transfer, stage === "gesloten" ? { evidence_ref: "Akte van levering getekend" } : { status: "open", done_at: null, evidence_kind: null, evidence_ref: null });
   }
 
