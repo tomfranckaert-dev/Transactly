@@ -114,10 +114,17 @@ export interface Bid {
   created_at: string;
 }
 
-export type MilestoneType =
+/** Steps after the deed (afwikkeling tab). */
+export type AfwikkelingMilestoneType =
   | "koopakte_overhandigd" | "bedenktijd" | "notaris_gekoppeld"
   | "voorwaarde_financiering" | "voorwaarde_bouwkundige_keuring" | "voorwaarde_nhg" | "voorwaarde_overig"
   | "bankgarantie" | "waarborgsom" | "verkocht" | "courtage_factuur" | "inspectie" | "transport" | "na_transport";
+/** Dates around the listing, the sale and the aftercare (agenda, phase 5b). */
+export type PlanMilestoneType =
+  | "opdracht_getekend" | "opdracht_einde" | "plattegrond_klaar" | "energielabel_aanvragen" | "energielabel_geldig_tot"
+  | "vragenlijst_retour" | "lijst_van_zaken_retour" | "bord_plaatsen" | "live_funda" | "bieddeadline"
+  | "concept_akte" | "nota_afrekening" | "bord_ophalen" | "reviewverzoek" | "huur_ingang" | "huur_einde";
+export type MilestoneType = AfwikkelingMilestoneType | PlanMilestoneType;
 export type MilestoneStatus = "open" | "vervuld" | "verlengd" | "ingeroepen" | "verlopen" | "nvt";
 export type EvidenceKind = "document" | "mail" | "datum";
 

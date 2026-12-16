@@ -28,7 +28,7 @@ export interface AgendaDeal { id: string; address: string | null; title: string 
 export interface AgendaViewing { id: string; deal_id: string; scheduled_at: string; status: string | null }
 export interface AgendaMilestone { id: string; deal_id: string; type: MilestoneType; label: string | null; due_date: string | null; extended_until: string | null; status: MilestoneStatus }
 
-export const MILESTONE_LABEL: Record<MilestoneType, string> = {
+export const MILESTONE_LABEL: Partial<Record<MilestoneType, string>> = {
   koopakte_overhandigd: "Koopakte overhandigd aan koper",
   bedenktijd: "Einde bedenktijd",
   notaris_gekoppeld: "Notaris koppelen",
@@ -89,7 +89,7 @@ export function buildAgenda(
     items.push({
       id: `m-${m.id}`, dealId: m.deal_id, address: address.get(m.deal_id)!,
       kind: m.type === "transport" ? "transport" : "afwikkeling",
-      label: m.label ?? MILESTONE_LABEL[m.type],
+      label: m.label ?? MILESTONE_LABEL[m.type] ?? m.type,
       date, time: null,
       state: done ? "klaar" : date < today ? "te_laat" : "open",
       section: SECTION[m.type] ?? "overdracht",
