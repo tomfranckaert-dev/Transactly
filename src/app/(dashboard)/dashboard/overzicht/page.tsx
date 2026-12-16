@@ -1,18 +1,10 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import type { Deal, DealStage } from "@/types/database";
-
-const STAGE_BADGE: Record<DealStage, { bg: string; text: string; dot: string; label: string }> = {
-  lead:         { bg: "#f1f5f9", text: "#64748b", dot: "#94a3b8",  label: "Lead" },
-  bezichtiging: { bg: "#fef9c3", text: "#854d0e", dot: "#eab308",  label: "Bezichtiging" },
-  bod:          { bg: "#dbeafe", text: "#1e40af", dot: "#3b82f6",  label: "Bod" },
-  koopakte:     { bg: "#ede9fe", text: "#5b21b6", dot: "#8b5cf6",  label: "Koopakte" },
-  voorwaarden:  { bg: "#fee2e2", text: "#991b1b", dot: "#ef4444",  label: "Voorwaarden" },
-  financiering: { bg: "#ffedd5", text: "#9a3412", dot: "#f97316",  label: "Financiering" },
-  overdracht:   { bg: "#dcfce7", text: "#14532d", dot: "#22c55e",  label: "Overdracht" },
-  gesloten:     { bg: "#f1f5f9", text: "#374151", dot: "#6b7280",  label: "Gesloten" },
-};
+import type { Deal } from "@/types/database";
+import TodoList from "@/components/TodoList";
+import { buildDashboard, loadDashboardExtras } from "@/lib/dashboard-data";
+import { todayISO } from "@/lib/dates";
 
 function formatEuro(v: number) {
   return "€ " + v.toLocaleString("nl-NL");
@@ -29,16 +21,6 @@ function timeAgo(d: string) {
   return `${Math.floor(diff / 1440)}d geleden`;
 }
 
-function StagePill({ stage }: { stage: DealStage }) {
-  const b = STAGE_BADGE[stage] ?? STAGE_BADGE.lead;
-  return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", padding: "2px 8px", borderRadius: "20px", fontSize: "11px", fontWeight: "600", background: b.bg, color: b.text }}>
-      <span style={{ width: "5px", height: "5px", borderRadius: "50%", background: b.dot }} />
-      {b.label}
-    </span>
-  );
-}
-
 export default async function OverzichtPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -52,30 +34,8 @@ export default async function OverzichtPage() {
     .order("created_at", { ascending: false });
 
   const allDeals = (deals ?? []) as Deal[];
-  const now = Date.now();
-  const startOfYear = new Date(new Date().getFullYear(), 0, 1).toISOString();
-  const startOfToday = new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
-
-  // --- KPIs ---
-  const active = allDeals.filter((d) => d.stage !== "gesloten");
-  const pipelineValue = active.reduce((s, d) => s + (d.agreed_price ?? d.value ?? 0), 0);
-  const closedThisYear = allDeals.filter((d) => d.stage === "gesloten" && d.created_at >= startOfYear).length;
-  const avgDays = active.length
-    ? Math.round(active.reduce((s, d) => s + (now - new Date(d.created_at).getTime()) / 86400000, 0) / active.length)
-    : 0;
-
-  // --- Deals needing attention today ---
-  const attention = allDeals.filter((d) => {
-    if (d.stage === "gesloten") return false;
-    // voorwaarden deadline within 7 days
-    if (d.stage === "voorwaarden" && d.transfer_date) {
-      const daysLeft = Math.floor((new Date(d.transfer_date).getTime() - now) / 86400000);
-      if (daysLeft >= 0 && daysLeft <= 7) return true;
-    }
-    // created today
-    if (d.created_at >= startOfToday) return true;
-    return false;
-  }).slice(0, 5);
+  const extras = await loadDashboardExtras(supabase);
+  const { alerts, metrics } = buildDashboard(allDeals, extras, todayISO());
 
   // --- Recent messages ---
   const { data: messages = [] } = await supabase
@@ -114,10 +74,10 @@ export default async function OverzichtPage() {
         {/* KPI row */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "12px" }}>
           {[
-            { label: "Actieve deals",     value: active.length,           sub: "In behandeling" },
-            { label: "Pipeline waarde",   value: formatEuro(pipelineValue), sub: "Excl. gesloten" },
-            { label: "Gesloten dit jaar", value: closedThisYear,          sub: "Afgerond" },
-            { label: "Gem. looptijd",     value: `${avgDays} dagen`,      sub: "Actieve deals" },
+            { label: "Actieve deals",     value: metrics.activeDeals,     sub: "In behandeling" },
+            { label: "Pipeline waarde",   value: formatEuro(metrics.pipelineValue), sub: "Overeengekomen of vraagprijs, excl. gesloten" },
+            { label: "Gesloten dit jaar", value: metrics.closedThisYear,  sub: "Dit jaar (op overdrachtsdatum)" },
+            { label: "Gem. dagen tot verkoop", value: metrics.avgDaysToSale == null ? "—" : `${metrics.avgDaysToSale} dagen`, sub: "Intake tot koopakte, laatste 12 maanden" },
           ].map((kpi) => (
             <div key={kpi.label} style={{ ...card, padding: "16px 18px" }}>
               <div style={{ fontSize: "10px", fontWeight: "600", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: "6px" }}>{kpi.label}</div>
@@ -130,36 +90,8 @@ export default async function OverzichtPage() {
         {/* Two-column row */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
 
-          {/* Mijn deals vandaag */}
-          <div style={card}>
-            <div style={{ padding: "14px 18px", borderBottom: "1px solid #f1f5f9" }}>
-              <span style={{ fontSize: "13px", fontWeight: "600", color: "#0f172a" }}>Mijn deals vandaag</span>
-              <span style={{ fontSize: "11px", color: "#94a3b8", marginLeft: "8px" }}>vereisen aandacht</span>
-            </div>
-            {attention.length === 0 ? (
-              <div style={{ padding: "32px 18px", textAlign: "center", fontSize: "13px", color: "#94a3b8" }}>
-                Geen urgente deals vandaag
-              </div>
-            ) : (
-              <div>
-                {attention.map((deal, i) => (
-                  <div key={deal.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 18px", borderBottom: i < attention.length - 1 ? "1px solid #f8fafc" : "none" }}>
-                    <div style={{ minWidth: 0, marginRight: "12px" }}>
-                      <div style={{ fontSize: "13px", fontWeight: "500", color: "#0f172a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                        {deal.address ?? deal.title}
-                      </div>
-                      <div style={{ marginTop: "4px" }}>
-                        <StagePill stage={deal.stage as DealStage} />
-                      </div>
-                    </div>
-                    <Link href={`/dashboard/${deal.id}`} style={{ fontSize: "12px", color: "#0284c7", fontWeight: "600", textDecoration: "none", whiteSpace: "nowrap", flexShrink: 0 }}>
-                      Bekijk deal →
-                    </Link>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          {/* Vandaag doen: the same list as on the Pipeline page */}
+          <TodoList alerts={alerts} />
 
           {/* Recente activiteit */}
           <div style={card}>

@@ -4,7 +4,12 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import type { DealWithContacts, DealStage } from "@/types/database";
+import type { Condition, DealWithContacts, DealStage } from "@/types/database";
+import TodoList from "@/components/TodoList";
+import { buildDashboard } from "@/lib/dashboard-data";
+import { todayISO } from "@/lib/dates";
+import { courtageOf } from "@/lib/metrics";
+import { href as alertHref } from "@/lib/alert-links";
 
 const STAGES: { id: DealStage; label: string; short: string; bg: string; text: string; dot: string }[] = [
   { id: "lead",         label: "Lead",         short: "Lead",  bg: "#f1f5f9", text: "#64748b", dot: "#94a3b8" },
@@ -37,226 +42,12 @@ function daysUntil(d: string) {
   return Math.ceil((new Date(d).getTime() - Date.now()) / 86400000);
 }
 
-function timeAgo(d: string) {
-  const diff = Math.floor((Date.now() - new Date(d).getTime()) / 60000);
-  if (diff < 60) return `${diff}m geleden`;
-  if (diff < 1440) return `${Math.floor(diff / 60)}u geleden`;
-  return `${Math.floor(diff / 1440)}d geleden`;
-}
-
 function getGreeting() {
   const hour = new Date().getHours();
   if (hour >= 7 && hour < 12) return "Goedemorgen";
   if (hour >= 12 && hour <= 17) return "Goedemiddag";
   if (hour >= 18 && hour <= 23) return "Goedenavond";
   return "Goedenacht";
-}
-
-interface Alert {
-  id: string;
-  type: "deadline" | "actie" | "update" | "stale" | "wwft" | "overdracht";
-  title: string;
-  subtitle: string;
-  timeAgo: string;
-  borderColor: string;
-  icon: string;
-  deal?: { id: string; address?: string | null; city?: string | null };
-  action?: string;
-  daysLeft?: number;
-  cta: string;
-}
-
-function getAlertUrl(alert: Alert): string {
-  if (!alert.deal?.id) return "/dashboard";
-  const base = `/dashboard/${alert.deal.id}`;
-  switch (alert.action) {
-    case "whatsapp":    return `${base}?section=whatsapp`;
-    case "voorwaarden": return `${base}?section=voorwaarden`;
-    case "wwft":        return `${base}?section=wwft`;
-    case "documents":   return `${base}?section=documenten`;
-    case "transfer":    return `${base}?section=overdracht`;
-    case "deal":
-    default:            return base;
-  }
-}
-
-function buildAlerts(deals: DealWithContacts[]): Alert[] {
-  const alerts: Alert[] = [];
-  const now = Date.now();
-
-  const daysUntilFn = (dateStr: string) =>
-    Math.ceil((new Date(dateStr).getTime() - now) / 86400000);
-
-  for (const deal of deals) {
-    const name = deal.address ?? deal.title ?? "Deal";
-    const dealRef = { id: deal.id, address: deal.address, city: deal.city };
-
-    // Voorwaarden + transfer_date deadline alerts
-    if (deal.stage === "voorwaarden" && deal.transfer_date) {
-      const daysLeft = Math.floor((new Date(deal.transfer_date).getTime() - now) / 86400000);
-      if (daysLeft >= 0 && daysLeft < 3) {
-        alerts.push({
-          id: `deadline-${deal.id}`,
-          type: "deadline",
-          title: "Voorwaarden vervallen binnenkort",
-          subtitle: `Controleer en verwerk alle ontbindende voorwaarden`,
-          timeAgo: timeAgo(deal.created_at),
-          borderColor: "#ef4444",
-          icon: "🔴",
-          deal: dealRef,
-          action: "voorwaarden",
-          daysLeft,
-          cta: "Voorwaarden bekijken",
-        });
-        continue;
-      }
-      if (daysLeft >= 3 && daysLeft <= 7) {
-        alerts.push({
-          id: `actie-${deal.id}`,
-          type: "actie",
-          title: `Voorwaarden verlopen over ${daysLeft} dagen`,
-          subtitle: `Zorg dat alle ontbindende voorwaarden zijn afgehandeld`,
-          timeAgo: timeAgo(deal.created_at),
-          borderColor: "#f59e0b",
-          icon: "🟡",
-          deal: dealRef,
-          action: "voorwaarden",
-          daysLeft,
-          cta: "Voorwaarden afhandelen",
-        });
-        continue;
-      }
-    }
-
-    // Voorwaarden stage > 14 days with no transfer_date
-    if (deal.stage === "voorwaarden") {
-      const daysIn = Math.floor((now - new Date(deal.created_at).getTime()) / 86400000);
-      if (daysIn > 14) {
-        alerts.push({
-          id: `vw-stale-${deal.id}`,
-          type: "actie",
-          title: "Voorwaarden al lang open",
-          subtitle: `Deal staat al ${daysIn} dagen in fase Voorwaarden`,
-          timeAgo: timeAgo(deal.created_at),
-          borderColor: "#f59e0b",
-          icon: "🟡",
-          deal: dealRef,
-          action: "voorwaarden",
-          cta: "Voorwaarden verwerken",
-        });
-      }
-    }
-
-    // No activity > 7 days (any non-closed deal)
-    if (deal.stage !== "gesloten") {
-      const daysSinceActivity = Math.floor((now - new Date(deal.created_at).getTime()) / 86400000);
-      if (daysSinceActivity > 7) {
-        alerts.push({
-          id: `stale-${deal.id}`,
-          type: "update",
-          title: "Geen activiteit",
-          subtitle: `Laatste activiteit ${daysSinceActivity} dagen geleden — neem contact op`,
-          timeAgo: timeAgo(deal.created_at),
-          borderColor: "#0284c7",
-          icon: "🔵",
-          deal: dealRef,
-          action: "whatsapp",
-          cta: "WhatsApp sturen",
-        });
-      }
-    }
-
-    // Waarborgsom alert
-    if (deal.transfer_date) {
-      const stage = deal.stage?.toLowerCase();
-      if (["koopakte", "voorwaarden", "financiering"].includes(stage)) {
-        const transferDate = new Date(deal.transfer_date);
-        const waarborgsomDate = new Date(transferDate);
-        waarborgsomDate.setMonth(waarborgsomDate.getMonth() - 4);
-        const daysUntilWaarborgsom = Math.ceil((waarborgsomDate.getTime() - now) / 86400000);
-        if (daysUntilWaarborgsom <= 7 && daysUntilWaarborgsom >= -3) {
-          alerts.push({
-            id: `waarborgsom-${deal.id}`,
-            type: "deadline",
-            title: daysUntilWaarborgsom <= 0 ? "Waarborgsom — controleer betaling" : "Waarborgsom verwacht",
-            subtitle: daysUntilWaarborgsom <= 0
-              ? `Controleer of de waarborgsom is gestort`
-              : `Verwacht over ${daysUntilWaarborgsom} dagen`,
-            timeAgo: timeAgo(deal.created_at),
-            borderColor: daysUntilWaarborgsom <= 2 ? "#ef4444" : "#f97316",
-            icon: "🏦",
-            deal: dealRef,
-            action: "documents",
-            daysLeft: daysUntilWaarborgsom > 0 ? daysUntilWaarborgsom : 0,
-            cta: "Documenten bekijken",
-          });
-        }
-      }
-    }
-
-    // Inspectie reminder — 14 days before transport
-    if (deal.transfer_date) {
-      const stage = deal.stage?.toLowerCase();
-      if (["financiering", "overdracht"].includes(stage)) {
-        const days = daysUntilFn(deal.transfer_date);
-        if (days <= 14 && days > 7) {
-          alerts.push({
-            id: `inspectie-${deal.id}`,
-            type: "actie",
-            title: "Inspectie inplannen",
-            subtitle: `Transport over ${days} dagen — plan de pre-oplevering in`,
-            timeAgo: timeAgo(deal.created_at),
-            borderColor: "#f59e0b",
-            icon: "🔍",
-            deal: dealRef,
-            action: "transfer",
-            daysLeft: days,
-            cta: "Overdracht plannen",
-          });
-        }
-      }
-    }
-
-    // Wwft incomplete — flag all koopakte+ deals
-    if (["koopakte", "voorwaarden", "financiering", "overdracht"].includes(deal.stage?.toLowerCase() ?? "")) {
-      alerts.push({
-        id: `wwft-${deal.id}`,
-        type: "wwft",
-        title: "Wwft dossier controleren",
-        subtitle: `Identiteitsverificatie vereist voor koopakte fase`,
-        timeAgo: timeAgo(deal.created_at),
-        borderColor: "#7c3aed",
-        icon: "🛡",
-        deal: dealRef,
-        action: "wwft",
-        cta: "Wwft invullen",
-      });
-    }
-
-    // Overdracht without transfer_date
-    if (deal.stage?.toLowerCase() === "overdracht" && !deal.transfer_date) {
-      alerts.push({
-        id: `transfer-missing-${deal.id}`,
-        type: "overdracht",
-        title: "Overdrachtsdatum niet ingesteld",
-        subtitle: `Stel datum in om de notaris te kunnen informeren`,
-        timeAgo: timeAgo(deal.created_at),
-        borderColor: "#f97316",
-        icon: "📅",
-        deal: dealRef,
-        action: "transfer",
-        cta: "Datum instellen",
-      });
-    }
-  }
-
-  return alerts;
-}
-
-function isUrgent(deal: DealWithContacts) {
-  if (!deal.transfer_date) return false;
-  const days = Math.floor((new Date(deal.transfer_date).getTime() - Date.now()) / 86400000);
-  return days >= 0 && days <= 7;
 }
 
 function StageBadge({ stage }: { stage: DealStage }) {
@@ -366,11 +157,15 @@ function DealCard({ deal, onClick }: { deal: DealWithContacts; onClick: () => vo
 }
 
 
+interface TodayViewing { id: string; scheduled_at: string; status: string; deal_id: string; deals?: { address?: string | null } | null }
+
 interface Props {
   deals: DealWithContacts[];
+  conditions?: Condition[];
+  lastActivity?: Record<string, string>;
 }
 
-export default function PipelinePage({ deals }: Props) {
+export default function PipelinePage({ deals, conditions = [], lastActivity = {} }: Props) {
   const router = useRouter();
   const alertsRef = useRef<HTMLDivElement>(null);
   const [activeFilter, setActiveFilter] = useState<DealStage | "alle">("alle");
@@ -381,7 +176,7 @@ export default function PipelinePage({ deals }: Props) {
   const [today, setToday] = useState("");
   const [tip, setTip] = useState("");
   const [tipLoading, setTipLoading] = useState(true);
-  const [viewings, setViewings] = useState<any[]>([]);
+  const [viewings, setViewings] = useState<TodayViewing[]>([]);
   useEffect(() => {
     setToday(new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
     const supabase = createClient();
@@ -433,7 +228,7 @@ export default function PipelinePage({ deals }: Props) {
       .map((deal) => ({ searcher, deal }))
   );
 
-  const alerts = buildAlerts(deals);
+  const { alerts, metrics } = buildDashboard(deals, { conditions, lastActivity }, todayISO());
   const hasAlerts = alerts.length > 0 && !read;
 
   const filtered = deals.filter((deal) => {
@@ -448,11 +243,6 @@ export default function PipelinePage({ deals }: Props) {
       deal.stage?.toLowerCase().includes(q)
     );
   });
-  const totalValue = deals.filter((d) => d.stage !== "gesloten").reduce((s, d) => s + (d.agreed_price ?? d.value ?? 0), 0);
-  const activeCount = deals.filter((d) => d.stage !== "gesloten").length;
-  const wonCount = deals.filter((d) => d.stage === "gesloten").length;
-  const urgentCount = deals.filter(isUrgent).length;
-
   const greeting = getGreeting();
 
   return (
@@ -514,20 +304,16 @@ export default function PipelinePage({ deals }: Props) {
                       </div>
                     ) : (
                       <div style={{ maxHeight: "340px", overflowY: "auto" }}>
-                        {alerts.map((alert) => (
+                        {alerts.slice(0, 5).map((alert) => (
                           <div
-                            key={alert.id}
-                            onClick={() => { router.push(getAlertUrl(alert)); setBellOpen(false); }}
-                            style={{ display: "flex", alignItems: "flex-start", gap: "10px", padding: "12px 16px", borderLeft: `3px solid ${alert.borderColor}`, borderBottom: "1px solid #f8fafc", cursor: "pointer", transition: "background 0.1s" }}
-                            onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
-                            onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                            key={alert.dealId}
+                            onClick={() => { router.push(alertHref(alert)); setBellOpen(false); }}
+                            style={{ display: "flex", alignItems: "flex-start", gap: "10px", padding: "12px 16px", borderBottom: "1px solid #f8fafc", cursor: "pointer" }}
                           >
-                            <span style={{ fontSize: "14px", flexShrink: 0, marginTop: "1px" }}>{alert.icon}</span>
                             <div style={{ flex: 1, minWidth: 0 }}>
                               <div style={{ fontSize: "13px", fontWeight: "500", color: "#0f172a", marginBottom: "2px" }}>{alert.title}</div>
-                              <div style={{ fontSize: "11px", color: "#64748b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{alert.subtitle}</div>
+                              <div style={{ fontSize: "11px", color: "#64748b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{alert.dealLabel}</div>
                             </div>
-                            <span style={{ fontSize: "10px", color: "#94a3b8", whiteSpace: "nowrap", flexShrink: 0, marginTop: "2px" }}>{alert.timeAgo}</span>
                           </div>
                         ))}
                       </div>
@@ -566,19 +352,19 @@ export default function PipelinePage({ deals }: Props) {
       <div style={{ background: "#fff", borderBottom: "1px solid #e8ecf0", display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", flexShrink: 0 }}>
         {[
           {
-            label: "Actieve deals",     value: activeCount,            sub: "In behandeling",
+            label: "Actieve deals",     value: metrics.activeDeals,     sub: "In behandeling",
             onClick: () => router.push("/dashboard"),
           },
           {
-            label: "Pipeline waarde",   value: formatEuro(totalValue), sub: "Excl. gesloten",
+            label: "Pipeline waarde",   value: formatEuro(metrics.pipelineValue), sub: "Overeengekomen of vraagprijs, excl. gesloten",
             onClick: null as (() => void) | null,
           },
           {
-            label: "Gesloten",          value: wonCount,               sub: "Dit jaar",
+            label: "Gesloten",          value: metrics.closedThisYear,  sub: "Dit jaar (op overdrachtsdatum)",
             onClick: () => router.push("/dashboard/statistieken"),
           },
           {
-            label: "Urgente deadlines", value: urgentCount,            sub: "Binnen 7 dagen",
+            label: "Urgente deadlines", value: metrics.urgentDeadlines, sub: "Binnen 7 dagen of te laat",
             onClick: () => alertsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
           },
         ].map((s, i) => (
@@ -599,61 +385,9 @@ export default function PipelinePage({ deals }: Props) {
       {/* Scrollable content — everything below topbar + stats row */}
       <div style={{ flex: 1, overflowY: "auto", minHeight: 0 }}>
 
-        {/* KRITIEK alerts */}
+        {/* Vandaag doen: one alert per deal, max 5, same list as the Overview page */}
         <div ref={alertsRef} style={{ background: "#f8fafc", padding: "0 24px" }}>
-          <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: 12, padding: "16px 20px", marginBottom: 16 }}>
-            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.15em", marginBottom: 12, color: alerts.length > 0 ? "#ef4444" : "#16a34a" }}>
-              {alerts.length > 0 ? `KRITIEK — ${alerts.length} ACTIE${alerts.length === 1 ? "" : "S"} VEREIST` : "KRITIEK — ALLES OP SCHEMA"}
-            </div>
-            {alerts.length === 0 ? (
-              <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 10, padding: "14px 20px", display: "flex", alignItems: "center", gap: 10 }}>
-                <span style={{ fontSize: 20 }}>✅</span>
-                <div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: "#16a34a" }}>Alles op schema</div>
-                  <div style={{ fontSize: 11, color: "#16a34a", opacity: 0.8 }}>Geen urgente acties voor vandaag</div>
-                </div>
-              </div>
-            ) : (
-              alerts.map((alert) => {
-                const base = `/dashboard/${alert.deal?.id}`;
-                const sectionParam = alert.action === "voorwaarden" ? "voorwaarden"
-                  : alert.action === "wwft" ? "wwft"
-                  : alert.action === "documents" ? "documenten"
-                  : alert.action === "transfer" ? "overdracht"
-                  : alert.action === "whatsapp" ? "whatsapp"
-                  : "";
-                const href = alert.deal?.id ? (sectionParam ? `${base}?section=${sectionParam}` : base) : "/dashboard";
-                return (
-                  <div
-                    key={alert.id}
-                    onClick={() => router.push(href)}
-                    style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", borderLeft: `4px solid ${alert.borderColor}`, background: "#fff", border: `1px solid #e8ecf0`, borderRadius: 8, marginBottom: 6, cursor: "pointer", transition: "all 0.15s" }}
-                    onMouseEnter={(e) => { e.currentTarget.style.background = "#fafafa"; e.currentTarget.style.boxShadow = "0 2px 8px rgba(0,0,0,0.06)"; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.background = "#fff"; e.currentTarget.style.boxShadow = "none"; }}
-                  >
-                    <span style={{ fontSize: 20, flexShrink: 0 }}>{alert.icon}</span>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a", marginBottom: 2 }}>{alert.title}</div>
-                      <div style={{ fontSize: 11, color: "#64748b" }}>
-                        {alert.deal?.address ?? ""}{alert.deal?.city ? ` · ${alert.deal.city}` : ""}
-                      </div>
-                      <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 2 }}>{alert.subtitle}</div>
-                    </div>
-                    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6, flexShrink: 0 }}>
-                      {alert.daysLeft !== undefined && (
-                        <div style={{ fontSize: 11, fontWeight: 700, color: alert.daysLeft <= 1 ? "#ef4444" : alert.daysLeft <= 3 ? "#f97316" : "#eab308", background: alert.daysLeft <= 1 ? "#fef2f2" : alert.daysLeft <= 3 ? "#fff7ed" : "#fefce8", padding: "2px 8px", borderRadius: 20 }}>
-                          {alert.daysLeft <= 0 ? "VERLOPEN" : alert.daysLeft === 1 ? "Morgen" : `${alert.daysLeft} dagen`}
-                        </div>
-                      )}
-                      <div style={{ fontSize: 11, fontWeight: 600, color: alert.borderColor, background: `${alert.borderColor}18`, border: `1px solid ${alert.borderColor}30`, padding: "4px 10px", borderRadius: 6, whiteSpace: "nowrap" }}>
-                        {alert.cta} →
-                      </div>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
+          <TodoList alerts={alerts} />
         </div>
 
         {/* Agenda vandaag */}
@@ -696,13 +430,8 @@ export default function PipelinePage({ deals }: Props) {
 
         {/* Financieel overzicht */}
         {(() => {
-          const courtage_pct = 0.015;
           const overdrachtDeals = deals.filter((d) => d.stage?.toLowerCase() === "overdracht");
-          const totalCourtage = deals
-            .filter((d) => d.stage?.toLowerCase() !== "gesloten")
-            .reduce((sum, d) => sum + ((d.agreed_price || 0) * courtage_pct), 0);
-          const overdrachtCourtage = overdrachtDeals.reduce((sum, d) => sum + ((d.agreed_price || 0) * courtage_pct), 0);
-          const activeDeals = deals.filter((d) => d.stage?.toLowerCase() !== "gesloten");
+          const overdrachtCourtage = overdrachtDeals.reduce((sum, d) => sum + courtageOf(d), 0);
           return (
             <div style={{ background: "#f8fafc", padding: "0 24px" }}>
               <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: 12, padding: "16px 20px", marginBottom: 16 }}>
@@ -712,8 +441,8 @@ export default function PipelinePage({ deals }: Props) {
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10, marginBottom: 16 }}>
                   {[
                     { label: "OVERDRACHTEN", value: overdrachtDeals.length.toString(), sub: "€ " + overdrachtCourtage.toLocaleString("nl-NL", { maximumFractionDigits: 0 }) + " verwacht", bg: "#f0fdf4", border: "#bbf7d0", color: "#16a34a" },
-                    { label: "OPENSTAANDE FACTUREN", value: "€ 0", sub: "Gesynchroniseerd via WeFact", bg: "#fef9c3", border: "#fde047", color: "#854d0e" },
-                    { label: "VERWACHT DEZE MAAND", value: "€ " + totalCourtage.toLocaleString("nl-NL", { maximumFractionDigits: 0 }), sub: activeDeals.length + " actieve deals", bg: "#f0f9ff", border: "#bae6fd", color: "#0284c7" },
+                    { label: "OPENSTAANDE FACTUREN", value: "—", sub: "Demo-koppeling (WeFact): niet verbonden", bg: "#fef9c3", border: "#fde047", color: "#854d0e" },
+                    { label: "COURTAGE VERWACHT DEZE MAAND", value: "€ " + metrics.courtageExpectedThisMonth.toLocaleString("nl-NL", { maximumFractionDigits: 0 }), sub: metrics.dealsTransferringThisMonth + " overdracht(en) deze maand · 1,5% van de overeengekomen prijs", bg: "#f0f9ff", border: "#bae6fd", color: "#0284c7" },
                   ].map((card, i) => (
                     <div key={i} style={{ background: card.bg, border: `1px solid ${card.border}`, borderRadius: 10, padding: 14 }}>
                       <div style={{ fontSize: 9, color: card.color, fontWeight: 600, letterSpacing: "0.08em", marginBottom: 6, textTransform: "uppercase" }}>{card.label}</div>
@@ -729,7 +458,7 @@ export default function PipelinePage({ deals }: Props) {
                     </div>
                     {overdrachtDeals.map((d, i) => {
                       const days = d.transfer_date ? Math.ceil((new Date(d.transfer_date).getTime() - Date.now()) / 86400000) : null;
-                      const courtage = (d.agreed_price || 0) * courtage_pct;
+                      const courtage = courtageOf(d);
                       return (
                         <div key={d.id} onClick={() => router.push(`/dashboard/${d.id}`)} style={{ display: "flex", justifyContent: "space-between", padding: "8px 6px", fontSize: 12, borderBottom: i < overdrachtDeals.length - 1 ? "1px solid #f8fafc" : "none", alignItems: "center", cursor: "pointer", borderRadius: 6, transition: "background 0.1s" }} onMouseEnter={(e) => { e.currentTarget.style.background = "#f0fdf4"; }} onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
                           <div>
@@ -813,7 +542,7 @@ export default function PipelinePage({ deals }: Props) {
           {/* Match alerts */}
           <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: 12, padding: "16px 20px", marginBottom: 16, marginTop: 16 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-              <div style={{ fontSize: 10, fontWeight: 600, color: "#94a3b8", letterSpacing: "0.15em" }}>MATCH ALERTS</div>
+              <div style={{ fontSize: 10, fontWeight: 600, color: "#94a3b8", letterSpacing: "0.15em" }}>MATCH ALERTS <span style={{ color: "#a78bfa", letterSpacing: 0, textTransform: "none", marginLeft: 6 }}>demo-koppeling: voorbeeldzoekers, geen echte data</span></div>
               <div style={{ fontSize: 11, background: "#f5f3ff", color: "#7c3aed", border: "1px solid #ddd6fe", borderRadius: 20, padding: "2px 10px" }}>
                 {matches.length} matches
               </div>

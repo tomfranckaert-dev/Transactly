@@ -13,6 +13,7 @@ import {
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { useDroppable } from "@dnd-kit/core";
 import { createClient } from "@/lib/supabase/client";
+import { onStageEntered } from "@/lib/deal-actions";
 import type { Deal, DealStage } from "@/types/database";
 import Link from "next/link";
 import DealCard from "./DealCard";
@@ -118,6 +119,8 @@ export default function PipelineBoard({ initialDeals, userEmail }: Props) {
 
     const supabase = createClient();
     await supabase.from("deals").update({ stage: targetStage }).eq("id", draggedDeal.id);
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) await onStageEntered(supabase, draggedDeal.id, user.id, targetStage).catch(() => {});
   }
 
   function handleDealCreated(deal: Deal) {

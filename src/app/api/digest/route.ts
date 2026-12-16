@@ -1,5 +1,15 @@
+import { loadConditions } from "@/lib/condition-store";
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
+import { COURTAGE_RATE } from "@/lib/metrics";
+import { deadlineItems, digestReminders } from "@/lib/deadlines";
+import { todayISO } from "@/lib/dates";
+import type { Condition, Deal } from "@/types/database";
+
+// Vercel cron calls this route with GET; keep POST for manual triggers.
+export async function GET(req: Request) {
+  return POST(req);
+}
 
 export async function POST(req: Request) {
   // Cron secret guard
@@ -27,12 +37,13 @@ export async function POST(req: Request) {
 
   for (const agent of agents) {
     if (!agent.email) continue;
+    if (process.env.DEMO_EMAIL && agent.email.toLowerCase() === process.env.DEMO_EMAIL.toLowerCase()) continue; // the shared demo account never gets real email
 
     try {
       // 2. Fetch data for this agent
       const { data: deals } = await supabase
         .from("deals")
-        .select("id, address, agreed_price, stage")
+        .select("id, address, agreed_price, stage, transfer_date, koopakte_date, waarborgsom_deadline, waarborgsom_received, notary_date")
         .eq("owner_id", agent.id)
         .neq("stage", "gesloten");
 
@@ -40,8 +51,8 @@ export async function POST(req: Request) {
 
       const [conditionsRes, viewingsRes, messagesRes] = await Promise.all([
         dealIds.length > 0
-          ? supabase.from("conditions").select("id, label, deadline").in("deal_id", dealIds).eq("status", "open")
-          : Promise.resolve({ data: [] }),
+          ? loadConditions(supabase, { dealIds, openOnly: true }).catch(() => [] as Condition[])
+          : Promise.resolve([] as Condition[]),
         dealIds.length > 0
           ? supabase.from("viewings").select("id, scheduled_at").in("deal_id", dealIds)
           : Promise.resolve({ data: [] }),
@@ -50,14 +61,14 @@ export async function POST(req: Request) {
           : Promise.resolve({ data: [] }),
       ]);
 
-      const conditions = (conditionsRes.data ?? []) as { id: string; label: string; deadline: string }[];
+      const conditions = conditionsRes;
       const viewings = (viewingsRes.data ?? []) as { id: string; scheduled_at: string }[];
       const pending = (messagesRes.data ?? []) as { id: string; status: string }[];
 
       // 3. Calculations
-      const urgent = conditions.filter((c) =>
-        Math.ceil((new Date(c.deadline).getTime() - Date.now()) / 86400000) <= 3
-      );
+      // Reminders at 5, 2 and 1 working days ahead (and when late), from the same deadline logic as the dashboard.
+      const reminders = digestReminders(deadlineItems((deals ?? []) as unknown as Deal[], conditions, todayISO()));
+      const urgent = reminders;
 
       const today = new Date().toDateString();
       const todayViewings = viewings.filter(
@@ -65,7 +76,7 @@ export async function POST(req: Request) {
       );
 
       const courtage = (deals ?? []).reduce(
-        (s, d) => s + ((d.agreed_price ?? 0) * 0.015),
+        (s, d) => s + ((d.agreed_price ?? 0) * COURTAGE_RATE),
         0
       );
 
@@ -82,12 +93,12 @@ export async function POST(req: Request) {
       const urgentBlock = urgent.length > 0
         ? `<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:16px;margin-bottom:16px;">
             <div style="font-size:10px;font-weight:700;color:#991b1b;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:12px;">
-              🔴 URGENTE ACTIES — ${urgent.length} deadline(s) vandaag/morgen
+              🔴 DEADLINES — ${urgent.length} herinnering(en)
             </div>
-            ${urgent.slice(0, 3).map((c) => {
-              const days = Math.ceil((new Date(c.deadline).getTime() - Date.now()) / 86400000);
+            ${urgent.slice(0, 5).map((c) => {
+              const when = c.workingDaysLeft < 0 ? "te laat" : c.workingDaysLeft === 0 ? "vandaag" : `over ${c.workingDaysLeft} werkdag${c.workingDaysLeft === 1 ? "" : "en"}`;
               return `<div style="padding:8px 0;border-bottom:1px solid #fee2e2;font-size:13px;color:#0f172a;">
-                ⏱ ${c.label}<span style="color:#ef4444;font-weight:600;"> — verloopt ${days <= 0 ? "vandaag" : "morgen"}</span>
+                ⏱ ${c.label}<span style="color:#ef4444;font-weight:600;"> — ${when} (${c.date})</span>
               </div>`;
             }).join("")}
             <a href="https://transactly.nl/dashboard" style="display:inline-block;margin-top:12px;background:#ef4444;color:white;padding:8px 16px;border-radius:8px;font-size:12px;font-weight:600;text-decoration:none;">

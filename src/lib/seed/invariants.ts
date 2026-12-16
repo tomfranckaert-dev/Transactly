@@ -1,0 +1,92 @@
+/**
+ * F5: rules the demo data must obey. `checkInvariants` returns every broken rule as a readable line;
+ * the seed script refuses to write data that breaks one, and the tests require an empty list.
+ */
+import type { SeedData, SeedDeal } from "./havenstad";
+import { isViewingSlot, SALE_STAGES } from "./havenstad";
+
+const PRE_VOORWAARDEN = ["lead", "bezichtiging", "bod", "koopakte"];
+
+/** Wwft is complete for a party when the identity, PEP and sanctions checks are done and a risk is recorded. */
+export function wwftComplete(data: SeedData, deal: string, contact: string | null): boolean {
+  if (!contact) return false;
+  return data.wwft.some((w) => w.deal === deal && w.contact === contact && w.pep_check && w.sanctions_check && !!w.risk_score && !!w.verified_at
+    && (w.party === "verkoper" || !!w.funding_source));
+}
+
+export function checkInvariants(data: SeedData): string[] {
+  const errors: string[] = [];
+  const fail = (d: SeedDeal, msg: string) => errors.push(`${d.key} (${d.kind}, ${d.stage}): ${msg}`);
+  const { today } = data;
+
+  for (const v of data.viewings) {
+    if (v.date >= today && v.feedback) errors.push(`${v.key}: future viewing has feedback`);
+    if (v.date < today && (!v.feedback || v.status !== "afgerond")) errors.push(`${v.key}: past viewing without feedback`);
+    if (!isViewingSlot(v.date, v.time)) errors.push(`${v.key}: ${v.date} ${v.time} is not a viewing slot`);
+  }
+
+  for (const d of data.deals) {
+    const views = data.viewings.filter((v) => v.deal === d.key);
+    const past = views.filter((v) => v.date < today);
+    const bids = data.bids.filter((b) => b.deal === d.key);
+    const accepted = bids.filter((b) => b.status === "geaccepteerd");
+    const ms = data.milestones.filter((m) => m.deal === d.key);
+    const sale = d.kind === "koop" && SALE_STAGES.includes(d.stage);
+
+    // Order of events
+    const first = past.map((v) => v.date).sort()[0];
+    for (const b of bids) {
+      if (!first || b.date < first) fail(d, `bid ${b.key} before the first viewing`);
+      const own = views.find((v) => v.contact === b.contact);
+      if (!own || own.date > b.date) fail(d, `bid ${b.key} by someone who had not viewed`);
+    }
+    if (d.live_date && views.some((v) => v.date < d.live_date!)) fail(d, "viewing before the listing went live");
+    if (d.created_at > today) fail(d, "created in the future");
+
+    // Sales
+    if (sale) {
+      if (accepted.length !== 1) fail(d, `${accepted.length} accepted bids, expected 1`);
+      else if (d.agreed_price !== accepted[0]!.amount) fail(d, "agreed price differs from the accepted bid");
+      if (!d.koopakte_date) fail(d, "sold without koopakte date");
+      if (accepted[0] && d.koopakte_date && accepted[0].date > d.koopakte_date) fail(d, "koopakte before the accepted bid");
+      if (d.buyer !== accepted[0]?.contact) fail(d, "buyer is not the accepted bidder");
+      const condEnd = ms.filter((m) => m.type.startsWith("voorwaarde_")).map((m) => m.extended_until ?? m.due_date!).sort().pop();
+      if (!d.transfer_date || (condEnd && d.transfer_date <= condEnd)) fail(d, "transfer not after the conditions end");
+    } else if (accepted.length > 0) fail(d, "accepted bid on a deal that is not sold");
+
+    if (d.kind === "koop" && d.stage === "gesloten") {
+      if (past.length < 3) fail(d, `sold with ${past.length} viewings, expected at least 3`);
+      if (!wwftComplete(data, d.key, d.seller) || !wwftComplete(data, d.key, d.buyer)) fail(d, "sold without complete Wwft for both parties");
+      if (!ms.some((m) => m.type === "transport" && m.status === "vervuld")) fail(d, "sold without signed deed (transport)");
+      if (!d.transfer_date || d.transfer_date >= today) fail(d, "closed deal without a past transfer date");
+    }
+    if (d.kind === "koop" && !PRE_VOORWAARDEN.includes(d.stage)) {
+      if (!wwftComplete(data, d.key, d.seller) || !wwftComplete(data, d.key, d.buyer)) fail(d, "Wwft incomplete from voorwaarden on");
+    }
+
+    // Evidence rule (A2)
+    for (const m of ms) {
+      if ((m.status === "vervuld" || m.status === "ingeroepen") && !m.evidence_kind) fail(d, `${m.type} done without evidence`);
+      if (m.status === "verlengd" && (m.evidence_kind !== "mail" || !m.extended_until)) fail(d, `${m.type} extended without written proof and new date`);
+      if (m.status === "vervuld" && m.done_at && m.done_at > today) fail(d, `${m.type} done in the future`);
+    }
+
+    // Funda funnel (G2): shown > viewed > saved >= requests >= viewings >= bids; sold => at least one bid
+    const f = data.funnels.find((x) => x.deal === d.key);
+    if (d.live_date && d.live_date < today && !f) fail(d, "live listing without Funda figures");
+    if (f) {
+      const rv = f.viewed / f.shown, rs = f.saved / f.viewed;
+      if (rv < 0.10 || rv > 0.18) fail(d, `viewed/shown ${rv.toFixed(3)} outside 10-18%`);
+      if (rs < 0.04 || rs > 0.07) fail(d, `saved/viewed ${rs.toFixed(3)} outside 4-7%`);
+      if (f.requests > f.saved) fail(d, "more requests than saves");
+      if (views.length > f.requests) fail(d, "more viewings than requests");
+      if (bids.length > past.length) fail(d, "more bids than viewings");
+    }
+    for (const row of data.funda.filter((x) => x.deal === d.key)) {
+      if (row.viewed > row.shown || row.saved > row.viewed) fail(d, `Funda day ${row.export_date} does not narrow`);
+      if (row.export_date >= today) fail(d, `Funda figures for ${row.export_date}, which has not ended`);
+    }
+    if (sale && bids.length < 1) fail(d, "sold without a bid");
+  }
+  return errors;
+}

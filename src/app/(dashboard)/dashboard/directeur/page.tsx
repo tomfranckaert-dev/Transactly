@@ -4,6 +4,9 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Deal } from "@/types/database";
+import { buildDashboard, loadDashboardExtras, type Dashboard } from "@/lib/dashboard-data";
+import { todayISO } from "@/lib/dates";
+import { courtageOf, dealPrice } from "@/lib/metrics";
 
 const supabase = createClient();
 
@@ -79,7 +82,8 @@ const tdStyle: React.CSSProperties = {
 
 export default function DirecteurPage() {
   const router = useRouter();
-  const [deals, setDeals]     = useState<Deal[]>([]);
+  const [allDeals, setAllDeals] = useState<Deal[]>([]);
+  const [dash, setDash]        = useState<Dashboard | null>(null);
   const [viewings, setViewings] = useState<Viewing[]>([]);
   const [loading, setLoading]  = useState(true);
 
@@ -88,27 +92,29 @@ export default function DirecteurPage() {
     const tomorrow = new Date(Date.now() + 86_400_000).toISOString().split("T")[0];
 
     Promise.all([
-      supabase.from("deals").select("*").neq("stage", "gesloten"),
+      supabase.from("deals").select("*"),
       supabase
         .from("viewings")
         .select("id, scheduled_at, status, deals(address, city)")
         .gte("scheduled_at", today)
         .lt("scheduled_at", tomorrow),
     ]).then(([{ data: d }, { data: v }]) => {
-      setDeals((d as Deal[]) ?? []);
+      const all = (d as Deal[]) ?? [];
+      setAllDeals(all);
+      loadDashboardExtras(supabase).then((extras) => setDash(buildDashboard(all, extras, todayISO())));
       setViewings((v as unknown as Viewing[]) ?? []);
       setLoading(false);
     });
   }, []);
 
   // Distribute by index % 5
+  const deals = allDeals.filter((d) => d.stage !== "gesloten");
   const memberDeals    = TEAM.map((_, i) => deals.filter((_, idx) => idx % 5 === i));
   const memberViewings = TEAM.map((_, i) => viewings.filter((_, idx) => idx % 5 === i));
 
-  const totalValue    = deals.reduce((s, d) => s + (d.agreed_price ?? d.asking_price ?? 0), 0);
-  const totalCourtage = deals.reduce((s, d) => s + ((d.agreed_price ?? d.asking_price ?? 0) * 0.015), 0);
-  const voorwaarden   = deals.filter(d => d.stage === "voorwaarden").length;
-  const geslotenDeals = deals.filter(d => d.stage === "gesloten").length;
+  // One metrics layer (src/lib/metrics.ts): the same numbers as the Pipeline and Overview pages.
+  const totalValue    = dash?.metrics.pipelineValue ?? 0;
+  const totalCourtage = dash?.metrics.courtageExpectedThisMonth ?? 0;
   const maxDeals      = Math.max(...memberDeals.map(m => m.length), 1);
 
   if (loading) return (
@@ -125,7 +131,7 @@ export default function DirecteurPage() {
         <div style={{ marginBottom: 24 }}>
           <h1 style={{ fontSize: 24, fontWeight: 700, color: "#0f172a", margin: 0 }}>Kantoor Dashboard 🏢</h1>
           <p style={{ fontSize: 13, color: "#94a3b8", margin: "4px 0 0" }}>
-            Transactly Makelaars · Directeur overzicht
+            Voorbeeldteam (demo: de deals zijn op volgorde over 5 fictieve makelaars verdeeld) · Directeur overzicht
           </p>
         </div>
 
@@ -134,11 +140,11 @@ export default function DirecteurPage() {
         ───────────────────────────────────────────── */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(5,1fr)", gap: 12, marginBottom: 16 }}>
           {[
-            { label: "Actieve deals",     value: deals.length,        sub: "open trajecten",       accent: "#0284c7", href: "/dashboard" },
-            { label: "Pipeline waarde",   value: fmt(totalValue),     sub: "totale verkoopwaarde", accent: "#7c3aed", href: null },
-            { label: "Courtage (1,5%)",   value: fmt(totalCourtage),  sub: "verwachte omzet",      accent: "#16a34a", href: null },
-            { label: "Voorwaarden deals", value: voorwaarden,         sub: "actiepunten vandaag",  accent: voorwaarden > 0 ? "#dc2626" : "#64748b", href: "/dashboard?filter=Voorwaarden" },
-            { label: "Gesloten deals",    value: geslotenDeals,       sub: "afgeronde trajecten",  accent: "#16a34a", href: null },
+            { label: "Actieve deals",     value: dash?.metrics.activeDeals ?? deals.length, sub: "open trajecten",       accent: "#0284c7", href: "/dashboard" },
+            { label: "Pipeline waarde",   value: fmt(totalValue),     sub: "overeengekomen of vraagprijs", accent: "#7c3aed", href: null },
+            { label: "Courtage deze maand", value: fmt(totalCourtage), sub: "1,5% van overeengekomen prijs, overdracht deze maand",      accent: "#16a34a", href: null },
+            { label: "Urgente deadlines", value: dash?.metrics.urgentDeadlines ?? 0, sub: "binnen 7 dagen of te laat", accent: (dash?.metrics.urgentDeadlines ?? 0) > 0 ? "#dc2626" : "#64748b", href: "/dashboard" },
+            { label: "Gesloten dit jaar", value: dash?.metrics.closedThisYear ?? 0, sub: "op overdrachtsdatum",  accent: "#16a34a", href: null },
           ].map(({ label, value, sub, accent, href }) => (
             <div
               key={label}
@@ -174,7 +180,8 @@ export default function DirecteurPage() {
             <tbody>
               {TEAM.map((member, i) => {
                 const md    = memberDeals[i];
-                const val   = md.reduce((s, d) => s + (d.agreed_price ?? d.asking_price ?? 0), 0);
+                const val   = md.reduce((s, d) => s + dealPrice(d), 0);
+                const cour  = md.reduce((s, d) => s + courtageOf(d), 0);
                 const pct   = Math.round((md.length / maxDeals) * 100);
                 return (
                   <tr
@@ -194,7 +201,7 @@ export default function DirecteurPage() {
                     </td>
                     <td style={{ ...tdStyle, fontWeight: 700, color: "#0f172a" }}>{md.length}</td>
                     <td style={tdStyle}>{fmt(val)}</td>
-                    <td style={{ ...tdStyle, color: "#16a34a", fontWeight: 600 }}>{fmt(val * 0.015)}</td>
+                    <td style={{ ...tdStyle, color: "#16a34a", fontWeight: 600 }}>{fmt(cour)}</td>
                     <td style={{ ...tdStyle, minWidth: 130 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                         <div style={{ flex: 1, background: "#f1f5f9", borderRadius: 4, height: 6 }}>
