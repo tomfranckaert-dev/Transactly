@@ -33,21 +33,21 @@ export default async function WeekrapportPage({ params }: { params: { dealId: st
   const fmt = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("nl-NL", { day: "numeric", month: "long" });
 
   return (
-    <main style={{ maxWidth: 720, margin: "0 auto", padding: 32, fontFamily: "DM Sans, Helvetica Neue, sans-serif", color: "#0f172a", background: "#fff", minHeight: "100vh" }}>
+    <main className="max-w-[720px] my-0 mx-auto p-[32px] text-ink bg-surface min-h-[100vh]">
       <style>{`@media print { .no-print, aside { display: none !important; } main { padding: 0 !important; } }`}</style>
-      <div className="no-print" style={{ display: "flex", justifyContent: "flex-end", marginBottom: 16 }}><PrintButton /></div>
-      <h1 style={{ fontSize: 24, margin: "0 0 4px" }}>Weekrapport</h1>
-      <p style={{ color: "#64748b", margin: "0 0 24px" }}>{d.address ?? d.title}{d.city ? `, ${d.city}` : ""} · {fmt(r.periodStart)} t/m {fmt(r.periodEnd)}{d.seller ? ` · voor ${d.seller.name}` : ""}</p>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 24 }}>
+      <div className="no-print flex justify-end mb-[16px]" ><PrintButton /></div>
+      <h1 className="text-[24px] mt-0 mx-0 mb-[4px]">Weekrapport</h1>
+      <p className="text-ink-muted mt-0 mx-0 mb-[24px]">{d.address ?? d.title}{d.city ? `, ${d.city}` : ""} · {fmt(r.periodStart)} t/m {fmt(r.periodEnd)}{d.seller ? ` · voor ${d.seller.name}` : ""}</p>
+      <div className="grid grid-cols-[repeat(3,_1fr)] gap-[12px] mb-[24px]">
         {[["Bezichtigingen", String(r.viewings)], ["Gemiddelde beoordeling", r.averageRating != null ? `${r.averageRating} / 5` : "n.v.t."], ["Dagen op de markt", String(daysOnMarket)]].map(([k, v]) => (
-          <div key={k} style={{ border: "1px solid #e8ecf0", borderRadius: 10, padding: 14 }}><div style={{ fontSize: 11, color: "#94a3b8", textTransform: "uppercase" }}>{k}</div><div style={{ fontSize: 22, fontWeight: 700 }}>{v}</div></div>
+          <div key={k} className="border border-line rounded-lg p-[14px]"><div className="text-[11px] text-ink-muted uppercase">{k}</div><div className="text-[22px] font-bold">{v}</div></div>
         ))}
       </div>
-      <h2 style={{ fontSize: 15 }}>Reacties van bezoekers</h2>
-      {r.feedback.length === 0 ? <p style={{ color: "#94a3b8" }}>Nog geen reacties deze week.</p> : <ul>{r.feedback.map((f, i) => <li key={i} style={{ marginBottom: 6 }}>{f}</li>)}</ul>}
-      <h2 style={{ fontSize: 15, marginTop: 24 }}>Advies</h2>
-      <p style={{ lineHeight: 1.6 }}>{r.advice}</p>
-      <p style={{ fontSize: 11, color: "#94a3b8", marginTop: 32 }}>Automatisch samengesteld uit de bezichtigingen in Transactly. Het advies is een standaardtekst op basis van het aantal bezichtigingen en de gemiddelde beoordeling.</p>
+      <h2 className="text-[15px]">Reacties van bezoekers</h2>
+      {r.feedback.length === 0 ? <p className="text-ink-muted">Nog geen reacties deze week.</p> : <ul>{r.feedback.map((f, i) => <li key={i} className="mb-[6px]">{f}</li>)}</ul>}
+      <h2 className="text-[15px] mt-[24px]">Advies</h2>
+      <p className="leading-[1.6]">{r.advice}</p>
+      <p className="text-[11px] text-ink-muted mt-[32px]">Automatisch samengesteld uit de bezichtigingen in Transactly. Het advies is een standaardtekst op basis van het aantal bezichtigingen en de gemiddelde beoordeling.</p>
     </main>
   );
 }

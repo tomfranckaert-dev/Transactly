@@ -28,9 +28,9 @@ function groupLabel(date: Date): string {
 const GROUP_ORDER = ["Vandaag", "Deze week", "Volgende week", "Later", "Verlopen"];
 
 const TYPE_STYLE: Record<string, { icon: string; bg: string; color: string; border: string }> = {
-  bezichtiging: { icon: "👁", bg: "#f0f9ff", color: "#0284c7", border: "#bae6fd" },
-  overdracht:   { icon: "🔑", bg: "#f0fdf4", color: "#16a34a", border: "#bbf7d0" },
-  deadline:     { icon: "⏰", bg: "#fff7ed", color: "#c2410c", border: "#fed7aa" },
+  bezichtiging: { icon: "", bg: "var(--petrol-tint)", color: "var(--petrol)", border: "var(--line)" },
+  overdracht:   { icon: "", bg: "var(--done-tint)", color: "var(--done)", border: "var(--line)" },
+  deadline:     { icon: "", bg: "var(--deadline-tint)", color: "var(--deadline)", border: "var(--line)" },
 };
 
 export default function AgendaPage() {
@@ -82,55 +82,55 @@ export default function AgendaPage() {
   const totalUpcoming = items.filter((i) => i.date >= new Date()).length;
 
   if (loading) return (
-    <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", background: "#f8fafc" }}>
-      <span style={{ fontSize: "13px", color: "#94a3b8" }}>Laden…</span>
+    <div className="flex-1 flex items-center justify-center bg-surface-sunken">
+      <span className="text-[13px] text-ink-muted">Laden…</span>
     </div>
   );
 
   return (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      <div style={{ height: "56px", background: "#fff", borderBottom: "1px solid #e8ecf0", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 24px", flexShrink: 0 }}>
+    <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="h-[56px] bg-surface border-b border-line flex items-center justify-between py-0 px-[24px] shrink-0">
         <div>
-          <span style={{ fontSize: "20px", fontWeight: "700", color: "#0f172a", letterSpacing: "-0.5px" }}>Agenda</span>
-          <span style={{ fontSize: "13px", color: "#94a3b8", marginLeft: "12px" }}>Aankomende events over alle deals</span>
+          <span className="text-[20px] font-bold text-ink tracking-[-0.5px]">Agenda</span>
+          <span className="text-[13px] text-ink-muted ml-[12px]">Aankomende events over alle deals</span>
         </div>
-        <span style={{ fontSize: "13px", color: "#94a3b8" }}>{totalUpcoming} aankomend</span>
+        <span className="text-[13px] text-ink-muted">{totalUpcoming} aankomend</span>
       </div>
 
-      <div style={{ flex: 1, overflowY: "auto", background: "#f8fafc", padding: "20px 24px", display: "flex", flexDirection: "column", gap: "20px" }}>
+      <div className="flex-1 overflow-y-auto bg-surface-sunken py-[20px] px-[24px] flex flex-col gap-[20px]">
         {items.length === 0 ? (
-          <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "64px 24px", textAlign: "center" }}>
-            <div style={{ fontSize: "32px", marginBottom: "12px" }}>📅</div>
-            <div style={{ fontSize: "14px", fontWeight: "600", color: "#0f172a", marginBottom: "6px" }}>Geen aankomende events</div>
-            <div style={{ fontSize: "13px", color: "#94a3b8" }}>Plan bezichtigingen of stel overdrachtsdatums in vanuit een deal</div>
+          <div className="bg-surface border border-line rounded-lg py-[64px] px-[24px] text-center">
+            <div className="text-[32px] mb-[12px]"></div>
+            <div className="text-[14px] font-semibold text-ink mb-[6px]">Geen aankomende events</div>
+            <div className="text-[13px] text-ink-muted">Plan bezichtigingen of stel overdrachtsdatums in vanuit een deal</div>
           </div>
         ) : GROUP_ORDER.filter((g) => grouped.has(g)).map((groupName) => (
           <div key={groupName}>
-            <div style={{ fontSize: "11px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "8px" }}>{groupName}</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+            <div className="text-[11px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[8px]">{groupName}</div>
+            <div className="flex flex-col gap-[8px]">
               {grouped.get(groupName)!.map((item) => {
                 const style = TYPE_STYLE[item.type];
                 return (
                   <div
                     key={item.id}
                     onClick={() => router.push(`/dashboard/${item.dealId}`)}
-                    style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", padding: "14px 16px", display: "flex", alignItems: "center", gap: "14px", cursor: "pointer" }}
-                    onMouseEnter={(e) => (e.currentTarget.style.borderColor = "#cbd5e1")}
-                    onMouseLeave={(e) => (e.currentTarget.style.borderColor = "#e8ecf0")}
+                    className="bg-surface border border-line rounded-lg py-[14px] px-[16px] flex items-center gap-[14px] cursor-pointer"
+                    onMouseEnter={(e) => (e.currentTarget.style.borderColor = "var(--line-strong)")}
+                    onMouseLeave={(e) => (e.currentTarget.style.borderColor = "var(--line)")}
                   >
-                    <div style={{ width: "36px", height: "36px", borderRadius: "10px", background: style.bg, border: `1px solid ${style.border}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "16px", flexShrink: 0 }}>
+                    <div className="w-[36px] h-[36px] rounded-lg flex items-center justify-center text-[16px] shrink-0" style={{ background: style.bg, border: `1px solid ${style.border}` }}>
                       {style.icon}
                     </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: "13px", fontWeight: "600", color: "#0f172a", marginBottom: "2px" }}>{item.label}</div>
-                      <div style={{ fontSize: "11px", color: "#94a3b8", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{item.dealAddress}</div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[13px] font-semibold text-ink mb-[2px]">{item.label}</div>
+                      <div className="text-[11px] text-ink-muted whitespace-nowrap overflow-hidden text-ellipsis">{item.dealAddress}</div>
                     </div>
-                    <div style={{ textAlign: "right", flexShrink: 0 }}>
-                      <div style={{ fontSize: "12px", fontWeight: "600", color: style.color }}>
+                    <div className="text-right shrink-0">
+                      <div className="text-[12px] font-semibold" style={{ color: style.color }}>
                         {item.date.toLocaleDateString("nl-NL", { day: "numeric", month: "short" })}
                       </div>
                       {item.date.getHours() + item.date.getMinutes() > 0 && (
-                        <div style={{ fontSize: "11px", color: "#94a3b8" }}>{item.date.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })}</div>
+                        <div className="text-[11px] text-ink-muted">{item.date.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })}</div>
                       )}
                     </div>
                   </div>

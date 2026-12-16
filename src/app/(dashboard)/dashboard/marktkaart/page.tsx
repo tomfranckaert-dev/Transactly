@@ -22,36 +22,36 @@ export interface DealPin {
 }
 
 const STAGE_COLORS: Record<string, string> = {
-  lead:         "#94a3b8",
-  bezichtiging: "#eab308",
-  bod:          "#3b82f6",
-  koopakte:     "#8b5cf6",
-  voorwaarden:  "#ef4444",
-  financiering: "#f97316",
-  overdracht:   "#22c55e",
-  gesloten:     "#6b7280",
+  lead:         "var(--ink-muted)",
+  bezichtiging: "var(--deadline)",
+  bod:          "var(--petrol)",
+  koopakte:     "var(--petrol)",
+  voorwaarden:  "var(--risk)",
+  financiering: "var(--deadline)",
+  overdracht:   "var(--done)",
+  gesloten:     "var(--ink-muted)",
 };
 
 const LAYER_DEFS = [
-  { key: "objecten", label: "Objecten",    icon: "🏠", color: "#0284c7" },
-  { key: "prijzen",  label: "Prijsanalyse", icon: "💰", color: "#16a34a" },
+  { key: "objecten", label: "Objecten",    icon: "", color: "var(--petrol)" },
+  { key: "prijzen",  label: "Prijsanalyse", icon: "", color: "var(--done)" },
 ];
 
 const DROP_STYLE = {
-  border: "1px solid #e8ecf0", borderRadius: 20, padding: "5px 14px",
+  border: "1px solid var(--line)", borderRadius: 20, padding: "5px 14px",
   fontSize: 12, fontWeight: 500, cursor: "pointer", outline: "none",
-  background: "#fff", color: "#64748b", flexShrink: 0,
+  background: "var(--surface)", color: "var(--ink-muted)", flexShrink: 0,
 } as const;
 
 const DROP_ACTIVE = {
-  ...DROP_STYLE, color: "#0284c7", background: "#f0f9ff",
+  ...DROP_STYLE, color: "var(--petrol)", background: "var(--petrol-tint)",
 } as const;
 
 const MapView = dynamic(() => import("./MapView"), {
   ssr: false,
   loading: () => (
-    <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "#f1f5f9" }}>
-      <span style={{ fontSize: 13, color: "#94a3b8" }}>Kaart laden…</span>
+    <div className="w-full h-full flex items-center justify-center bg-surface-sunken">
+      <span className="text-[13px] text-ink-muted">Kaart laden…</span>
     </div>
   ),
 });
@@ -61,10 +61,10 @@ function formatEuro(v: number) {
 }
 
 function getPrijsColor(eurPerM2: number): string {
-  if (eurPerM2 < 2000) return "#16a34a";
-  if (eurPerM2 < 2500) return "#eab308";
-  if (eurPerM2 < 3000) return "#f97316";
-  return "#ef4444";
+  if (eurPerM2 < 2000) return "var(--done)";
+  if (eurPerM2 < 2500) return "var(--deadline)";
+  if (eurPerM2 < 3000) return "var(--deadline)";
+  return "var(--risk)";
 }
 
 function periodeLabel(v: string) {
@@ -299,34 +299,27 @@ export default function MarktkaartPage() {
     : bothStats !== null;
 
   return (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: "DM Sans, Helvetica Neue, sans-serif" }}>
+    <div className="flex-1 flex flex-col overflow-hidden">
 
       {/* TOP BAR */}
-      <div style={{ height: 52, background: "#fff", borderBottom: "1px solid #e8ecf0", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 20px", flexShrink: 0 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ fontSize: 17, fontWeight: 700, color: "#0f172a", letterSpacing: "-0.3px" }}>Marktkaart</span>
+      <div className="h-[52px] bg-surface border-b border-line flex items-center justify-between py-0 px-[20px] shrink-0">
+        <div className="flex items-center gap-[10px]">
+          <span className="text-[17px] font-bold text-ink tracking-[-0.3px]">Marktkaart</span>
           {!loading && (
-            <span style={{ fontSize: 11, color: "#94a3b8" }}>
+            <span className="text-[11px] text-ink-muted">
               {filteredDeals.length} objecten · {cityData.length} gemeenten
             </span>
           )}
         </div>
         {/* Layer toggles */}
-        <div style={{ display: "flex", gap: 6 }}>
+        <div className="flex gap-[6px]">
           {LAYER_DEFS.map((layer) => {
             const on = activeLayers.includes(layer.key);
             return (
               <button
                 key={layer.key}
                 onClick={() => toggleLayer(layer.key)}
-                style={{
-                  display: "flex", alignItems: "center", gap: 4,
-                  padding: "5px 12px", borderRadius: 20, fontSize: 12, fontWeight: 600,
-                  cursor: "pointer", border: "1px solid", transition: "all 0.15s",
-                  borderColor: on ? layer.color : "#e8ecf0",
-                  background: on ? layer.color + "12" : "#fff",
-                  color: on ? layer.color : "#64748b",
-                }}
+                className="flex items-center gap-[4px] py-[5px] px-[12px] rounded-lg text-[12px] font-semibold cursor-pointer transition-colors" style={{ border: "1px solid", borderColor: on ? layer.color : "var(--line)", background: on ? layer.color + "12" : "var(--surface)", color: on ? layer.color : "var(--ink-muted)" }}
               >
                 {layer.icon} {layer.label}
               </button>
@@ -336,7 +329,7 @@ export default function MarktkaartPage() {
       </div>
 
       {/* FILTER BAR */}
-      <div style={{ background: "#fff", borderBottom: "1px solid #e8ecf0", padding: "8px 16px", display: "flex", alignItems: "center", gap: 8, flexShrink: 0, flexWrap: "wrap" }}>
+      <div className="bg-surface border-b border-line py-[8px] px-[16px] flex items-center gap-[8px] shrink-0 flex-wrap">
         {showPrijzen ? (
           <>
             {/* Periode */}
@@ -358,7 +351,7 @@ export default function MarktkaartPage() {
               onChange={(e) => { setTypeFilter(e.target.value); setSelectedCity(null); }}
               style={typeFilter !== "alle" ? DROP_ACTIVE : DROP_STYLE}
             >
-              <option value="alle">🏠 Alle types</option>
+              <option value="alle">Alle types</option>
               <option value="tussenwoning">Tussenwoning</option>
               <option value="hoekwoning">Hoekwoning</option>
               <option value="twee-onder-een-kapwoning">2-onder-1-kap</option>
@@ -375,12 +368,12 @@ export default function MarktkaartPage() {
               onChange={(e) => { setGemeenteFilter(e.target.value); setSelectedCity(null); }}
               style={gemeenteFilter !== "alle" ? DROP_ACTIVE : DROP_STYLE}
             >
-              <option value="alle">📍 Alle gemeenten</option>
+              <option value="alle">Alle gemeenten</option>
               {cities.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
 
-            <div style={{ flex: 1 }} />
-            <span style={{ background: "#f1f5f9", color: "#64748b", fontSize: 11, borderRadius: 20, padding: "4px 12px", flexShrink: 0 }}>
+            <div className="flex-1" />
+            <span className="bg-surface-sunken text-ink-muted text-[11px] rounded-lg py-[4px] px-[12px] shrink-0">
               {filteredGesloten.length} gesloten
             </span>
           </>
@@ -389,7 +382,7 @@ export default function MarktkaartPage() {
             {/* Stage pills */}
             <button
               onClick={() => setActiveStage(null)}
-              style={{ padding: "4px 10px", borderRadius: 20, fontSize: 11, fontWeight: 600, cursor: "pointer", border: "1px solid", flexShrink: 0, borderColor: activeStage === null ? "#0284c7" : "#e8ecf0", background: activeStage === null ? "#f0f9ff" : "#fff", color: activeStage === null ? "#0284c7" : "#64748b" }}
+              className="py-[4px] px-[10px] rounded-lg text-[11px] font-semibold cursor-pointer shrink-0" style={{ border: "1px solid", borderColor: activeStage === null ? "var(--petrol)" : "var(--line)", background: activeStage === null ? "var(--petrol-tint)" : "var(--surface)", color: activeStage === null ? "var(--petrol)" : "var(--ink-muted)" }}
             >
               Alle
             </button>
@@ -397,14 +390,14 @@ export default function MarktkaartPage() {
               <button
                 key={stage}
                 onClick={() => setActiveStage(activeStage === stage ? null : stage)}
-                style={{ padding: "4px 10px", borderRadius: 20, fontSize: 11, fontWeight: 600, cursor: "pointer", border: "1px solid", flexShrink: 0, borderColor: activeStage === stage ? STAGE_COLORS[stage] : "#e8ecf0", background: activeStage === stage ? (STAGE_COLORS[stage] ?? "#94a3b8") + "18" : "#fff", color: activeStage === stage ? STAGE_COLORS[stage] : "#64748b" }}
+                className="py-[4px] px-[10px] rounded-lg text-[11px] font-semibold cursor-pointer shrink-0" style={{ border: "1px solid", borderColor: activeStage === stage ? STAGE_COLORS[stage] : "var(--line)", background: activeStage === stage ? (STAGE_COLORS[stage] ?? "var(--ink-muted)") + "18" : "var(--surface)", color: activeStage === stage ? STAGE_COLORS[stage] : "var(--ink-muted)" }}
               >
-                <span style={{ display: "inline-block", width: 5, height: 5, borderRadius: "50%", background: STAGE_COLORS[stage] ?? "#94a3b8", marginRight: 4, verticalAlign: "middle" }} />
+                <span className="inline-block w-[5px] h-[5px] rounded-full mr-[4px] align-middle" style={{ background: STAGE_COLORS[stage] ?? "var(--ink-muted)" }} />
                 {stage.charAt(0).toUpperCase() + stage.slice(1)} ({count})
               </button>
             ))}
-            <div style={{ flex: 1 }} />
-            <span style={{ background: "#f1f5f9", color: "#64748b", fontSize: 11, borderRadius: 20, padding: "4px 12px", flexShrink: 0 }}>
+            <div className="flex-1" />
+            <span className="bg-surface-sunken text-ink-muted text-[11px] rounded-lg py-[4px] px-[12px] shrink-0">
               {filteredDeals.length} objecten
             </span>
           </>
@@ -412,13 +405,13 @@ export default function MarktkaartPage() {
       </div>
 
       {/* MAIN SPLIT */}
-      <div style={{ display: "flex", flex: 1, overflow: "hidden", minHeight: 0 }}>
+      <div className="flex flex-1 overflow-hidden min-h-0">
 
         {/* LEFT — MAP 65% */}
-        <div style={{ flex: "0 0 65%", position: "relative", overflow: "hidden" }}>
+        <div className="flex-[0_0_65%] relative overflow-hidden">
           {loading ? (
-            <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "#f1f5f9" }}>
-              <span style={{ fontSize: 13, color: "#94a3b8" }}>Laden…</span>
+            <div className="absolute inset-0 flex items-center justify-center bg-surface-sunken">
+              <span className="text-[13px] text-ink-muted">Laden…</span>
             </div>
           ) : (
             <MapView
@@ -436,45 +429,37 @@ export default function MarktkaartPage() {
 
           {/* Empty state when prijzen active but no gesloten deals match */}
           {showPrijzen && !loading && filteredGesloten.length === 0 && (
-            <div style={{
-              position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)",
-              zIndex: 999, background: "#fff", borderRadius: 12, padding: "18px 28px",
-              boxShadow: "0 4px 20px rgba(0,0,0,0.1)", textAlign: "center", pointerEvents: "none",
-            }}>
-              <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a", marginBottom: 4 }}>
+            <div className="absolute top-[50%] left-[50%] [transform:translate(-50%,_-50%)] z-[999] bg-surface rounded-lg py-[18px] px-[28px] text-center pointer-events-none">
+              <div className="text-[13px] font-semibold text-ink mb-[4px]">
                 Geen gesloten transacties gevonden
               </div>
-              <div style={{ fontSize: 11, color: "#94a3b8" }}>voor deze filters</div>
+              <div className="text-[11px] text-ink-muted">voor deze filters</div>
             </div>
           )}
 
           {/* Deal detail overlay */}
           {selectedDeal && (
-            <div style={{
-              position: "absolute", bottom: 20, right: 20, zIndex: 1000,
-              width: 264, background: "#fff", borderRadius: 12,
-              boxShadow: "0 8px 28px rgba(0,0,0,0.14)", overflow: "hidden",
-            }}>
-              <div style={{ background: "#0f172a", padding: "10px 14px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                <span style={{ fontSize: 12, fontWeight: 700, color: "#fff", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginRight: 8 }}>
+            <div className="absolute bottom-[20px] right-[20px] z-[1000] w-[264px] bg-surface rounded-lg overflow-hidden">
+              <div className="bg-ink py-[10px] px-[14px] flex items-center justify-between">
+                <span className="text-[12px] font-bold text-on-petrol overflow-hidden text-ellipsis whitespace-nowrap mr-[8px]">
                   {selectedDeal.address ?? "Object"}
                 </span>
-                <button onClick={() => setSelectedDeal(null)} style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer", fontSize: 17, lineHeight: 1, padding: 0, flexShrink: 0 }}>×</button>
+                <button onClick={() => setSelectedDeal(null)} className="bg-transparent border-0 text-ink-muted cursor-pointer text-[17px] leading-[1] p-0 shrink-0">×</button>
               </div>
-              <div style={{ padding: "12px 14px" }}>
-                {selectedDeal.city && <div style={{ fontSize: 11, color: "#64748b", marginBottom: 6 }}>{selectedDeal.city}</div>}
-                <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
-                  <span style={{ width: 7, height: 7, borderRadius: "50%", background: STAGE_COLORS[selectedDeal.stage] ?? "#94a3b8", display: "inline-block" }} />
-                  <span style={{ fontSize: 11, fontWeight: 600, color: "#0f172a", textTransform: "capitalize" }}>{selectedDeal.stage}</span>
+              <div className="py-[12px] px-[14px]">
+                {selectedDeal.city && <div className="text-[11px] text-ink-muted mb-[6px]">{selectedDeal.city}</div>}
+                <div className="flex items-center gap-[6px] mb-[6px]">
+                  <span className="w-[7px] h-[7px] rounded-full inline-block" style={{ background: STAGE_COLORS[selectedDeal.stage] ?? "var(--ink-muted)" }} />
+                  <span className="text-[11px] font-semibold text-ink capitalize">{selectedDeal.stage}</span>
                 </div>
                 {dealPrice > 0 && (
                   <>
-                    <div style={{ fontSize: 16, fontWeight: 700, color: "#0284c7", marginBottom: 3 }}>{formatEuro(dealPrice)}</div>
+                    <div className="text-[16px] font-bold text-petrol mb-[3px]">{formatEuro(dealPrice)}</div>
                     {dealEurM2 > 0 && (
-                      <div style={{ fontSize: 10, color: "#64748b", marginBottom: 10 }}>
+                      <div className="text-[10px] text-ink-muted mb-[10px]">
                         €{dealEurM2.toLocaleString("nl-NL")}/m²
                         {dealCityAvgM2 > 0 && (
-                          <span style={{ marginLeft: 3, fontWeight: 600, color: m2Diff > 0 ? "#ef4444" : m2Diff < 0 ? "#16a34a" : "#94a3b8" }}>
+                          <span className="ml-[3px] font-semibold" style={{ color: m2Diff > 0 ? "var(--risk)" : m2Diff < 0 ? "var(--done)" : "var(--ink-muted)" }}>
                             {m2Diff > 0 ? ` · +${m2DiffPct}% boven gem.` : m2Diff < 0 ? ` · ${Math.abs(m2DiffPct)}% onder gem.` : " · Gem."}
                           </span>
                         )}
@@ -483,12 +468,12 @@ export default function MarktkaartPage() {
                   </>
                 )}
                 {(selectedDeal.has_buyer || selectedDeal.viewing_count > 0) && (
-                  <div style={{ display: "flex", gap: 8, fontSize: 10, color: "#64748b", marginBottom: 10 }}>
-                    {selectedDeal.has_buyer && <span>👤 Koper</span>}
-                    {selectedDeal.viewing_count > 0 && <span>👁 {selectedDeal.viewing_count} bezichtiging{selectedDeal.viewing_count !== 1 ? "en" : ""}</span>}
+                  <div className="flex gap-[8px] text-[10px] text-ink-muted mb-[10px]">
+                    {selectedDeal.has_buyer && <span>Koper</span>}
+                    {selectedDeal.viewing_count > 0 && <span>{selectedDeal.viewing_count} bezichtiging{selectedDeal.viewing_count !== 1 ? "en" : ""}</span>}
                   </div>
                 )}
-                <a href={`/dashboard/${selectedDeal.id}`} style={{ display: "block", textAlign: "center", background: "#0284c7", color: "#fff", borderRadius: 7, padding: "7px 0", fontSize: 11, fontWeight: 600, textDecoration: "none" }}>
+                <a href={`/dashboard/${selectedDeal.id}`} className="block text-center bg-petrol text-on-petrol rounded-lg py-[7px] px-0 text-[11px] font-semibold no-underline">
                   Open deal →
                 </a>
               </div>
@@ -497,41 +482,41 @@ export default function MarktkaartPage() {
         </div>
 
         {/* RIGHT — DATA PANEL 35% */}
-        <div style={{ flex: "0 0 35%", borderLeft: "1px solid #e8ecf0", background: "#ffffff", overflowY: "auto", display: "flex", flexDirection: "column" }}>
+        <div className="flex-[0_0_35%] border-l border-line bg-surface overflow-y-auto flex flex-col">
 
           {!showPrijzen ? (
             /* Prijsanalyse not active — invite user */
-            <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 32, textAlign: "center", gap: 12 }}>
-              <span style={{ fontSize: 36 }}>💰</span>
-              <div style={{ fontSize: 15, fontWeight: 700, color: "#0f172a" }}>Prijsanalyse</div>
-              <div style={{ fontSize: 12, color: "#94a3b8", lineHeight: 1.6, maxWidth: 220 }}>
+            <div className="flex-1 flex flex-col items-center justify-center p-[32px] text-center gap-[12px]">
+              <span className="text-[36px]"></span>
+              <div className="text-[15px] font-bold text-ink">Prijsanalyse</div>
+              <div className="text-[12px] text-ink-muted leading-[1.6] max-w-[220px]">
                 Activeer Prijsanalyse om per gemeente en woningtype te zien wat gesloten transacties gemiddeld opbrengen.
               </div>
               <button
                 onClick={() => setActiveLayers((prev) => [...prev, "prijzen"])}
-                style={{ marginTop: 4, padding: "10px 20px", background: "#16a34a", color: "#fff", border: "none", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+                className="mt-[4px] py-[10px] px-[20px] bg-done text-on-petrol border-0 rounded-lg text-[12px] font-semibold cursor-pointer"
               >
                 Activeer Prijsanalyse
               </button>
             </div>
           ) : (
-            <div style={{ padding: 20, flex: 1 }}>
+            <div className="p-[20px] flex-1">
 
               {/* Panel header */}
-              <div style={{ marginBottom: 14 }}>
-                <div style={{ fontSize: 15, fontWeight: 700, color: "#0f172a", letterSpacing: "-0.3px" }}>{panelTitle}</div>
-                <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 3 }}>{panelSubtitle}</div>
-                <div style={{ fontSize: 10, color: "#94a3b8", fontStyle: "italic", marginTop: 1 }}>Alleen gesloten transacties</div>
+              <div className="mb-[14px]">
+                <div className="text-[15px] font-bold text-ink tracking-[-0.3px]">{panelTitle}</div>
+                <div className="text-[11px] text-ink-muted mt-[3px]">{panelSubtitle}</div>
+                <div className="text-[10px] text-ink-muted italic mt-[1px]">Alleen gesloten transacties</div>
               </div>
 
-              <div style={{ borderTop: "1px solid #e8ecf0", marginBottom: 14 }} />
+              <div className="border-t border-line mb-[14px]" />
 
               {/* ── MODE A: type — city bars ─────────────────────────────── */}
               {mode === "type" && (
                 loading ? (
-                  <div style={{ fontSize: 12, color: "#94a3b8", textAlign: "center", padding: "24px 0" }}>Laden…</div>
+                  <div className="text-[12px] text-ink-muted text-center py-[24px] px-0">Laden…</div>
                 ) : cityData.length === 0 ? (
-                  <div style={{ fontSize: 12, color: "#94a3b8", textAlign: "center", padding: "24px 0" }}>Geen gesloten transacties voor deze filters</div>
+                  <div className="text-[12px] text-ink-muted text-center py-[24px] px-0">Geen gesloten transacties voor deze filters</div>
                 ) : (
                   cityData.map((c) => {
                     const isSelected   = selectedCity === c.city;
@@ -543,19 +528,19 @@ export default function MarktkaartPage() {
                         onMouseEnter={() => setHoveredCity(c.city)}
                         onMouseLeave={() => setHoveredCity(null)}
                         onClick={() => setSelectedCity(selectedCity === c.city ? null : c.city)}
-                        style={{ marginBottom: 12, cursor: "pointer", opacity: selectedCity && !isHighlighted ? 0.4 : 1, transition: "opacity 0.2s" }}
+                        className="mb-[12px] cursor-pointer transition-colors" style={{ opacity: selectedCity && !isHighlighted ? 0.4 : 1 }}
                       >
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 4 }}>
-                          <span style={{ fontSize: 13, fontWeight: isHighlighted ? 700 : 500, color: isHighlighted ? "#0f172a" : "#374151" }}>{c.city}</span>
-                          <div style={{ textAlign: "right" }}>
-                            <span style={{ fontSize: 13, fontWeight: 700, color: getPrijsColor(c.avgM2) }}>{formatEuro(c.avgPrice)}</span>
-                            <span style={{ fontSize: 10, color: "#94a3b8", marginLeft: 6 }}>€{c.avgM2.toLocaleString("nl-NL")}/m²</span>
+                        <div className="flex justify-between items-baseline mb-[4px]">
+                          <span className="text-[13px]" style={{ fontWeight: isHighlighted ? 700 : 500, color: isHighlighted ? "var(--ink)" : "var(--ink)" }}>{c.city}</span>
+                          <div className="text-right">
+                            <span className="text-[13px] font-bold" style={{ color: getPrijsColor(c.avgM2) }}>{formatEuro(c.avgPrice)}</span>
+                            <span className="text-[10px] text-ink-muted ml-[6px]">€{c.avgM2.toLocaleString("nl-NL")}/m²</span>
                           </div>
                         </div>
-                        <div style={{ height: 8, background: "#f1f5f9", borderRadius: 4, overflow: "hidden" }}>
-                          <div style={{ height: "100%", width: `${(c.avgPrice / maxAvgPrice) * 100}%`, background: getPrijsColor(c.avgM2), borderRadius: 4, transition: "width 0.4s", opacity: isHighlighted ? 1 : 0.7 }} />
+                        <div className="h-[8px] bg-surface-sunken rounded-sm overflow-hidden">
+                          <div className="h-full rounded-sm transition-colors" style={{ width: `${(c.avgPrice / maxAvgPrice) * 100}%`, background: getPrijsColor(c.avgM2), opacity: isHighlighted ? 1 : 0.7 }} />
                         </div>
-                        <div style={{ fontSize: 10, color: "#94a3b8", marginTop: 2 }}>{c.count} transactie{c.count !== 1 ? "s" : ""}</div>
+                        <div className="text-[10px] text-ink-muted mt-[2px]">{c.count} transactie{c.count !== 1 ? "s" : ""}</div>
                       </div>
                     );
                   })
@@ -565,21 +550,21 @@ export default function MarktkaartPage() {
               {/* ── MODE B: gemeente — type bars ─────────────────────────── */}
               {mode === "gemeente" && (
                 byType.length === 0 ? (
-                  <div style={{ fontSize: 12, color: "#94a3b8", textAlign: "center", padding: "24px 0" }}>Geen data voor {gemeenteFilter}</div>
+                  <div className="text-[12px] text-ink-muted text-center py-[24px] px-0">Geen data voor {gemeenteFilter}</div>
                 ) : (
                   byType.map((t) => (
-                    <div key={t.type} style={{ marginBottom: 12 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 4 }}>
-                        <span style={{ fontSize: 13, fontWeight: 500, color: "#374151", textTransform: "capitalize" }}>{t.type}</span>
-                        <div style={{ textAlign: "right" }}>
-                          <span style={{ fontSize: 13, fontWeight: 700, color: getPrijsColor(t.avgM2) }}>{formatEuro(t.avgPrice)}</span>
-                          <span style={{ fontSize: 10, color: "#94a3b8", marginLeft: 6 }}>€{t.avgM2.toLocaleString("nl-NL")}/m²</span>
+                    <div key={t.type} className="mb-[12px]">
+                      <div className="flex justify-between items-baseline mb-[4px]">
+                        <span className="text-[13px] font-medium text-ink capitalize">{t.type}</span>
+                        <div className="text-right">
+                          <span className="text-[13px] font-bold" style={{ color: getPrijsColor(t.avgM2) }}>{formatEuro(t.avgPrice)}</span>
+                          <span className="text-[10px] text-ink-muted ml-[6px]">€{t.avgM2.toLocaleString("nl-NL")}/m²</span>
                         </div>
                       </div>
-                      <div style={{ height: 8, background: "#f1f5f9", borderRadius: 4, overflow: "hidden" }}>
-                        <div style={{ height: "100%", width: `${(t.avgPrice / maxTypePrice) * 100}%`, background: getPrijsColor(t.avgM2), borderRadius: 4, opacity: 0.8 }} />
+                      <div className="h-[8px] bg-surface-sunken rounded-sm overflow-hidden">
+                        <div className="h-full rounded-sm opacity-[0.8]" style={{ width: `${(t.avgPrice / maxTypePrice) * 100}%`, background: getPrijsColor(t.avgM2) }} />
                       </div>
-                      <div style={{ fontSize: 10, color: "#94a3b8", marginTop: 2 }}>{t.count} transactie{t.count !== 1 ? "s" : ""}</div>
+                      <div className="text-[10px] text-ink-muted mt-[2px]">{t.count} transactie{t.count !== 1 ? "s" : ""}</div>
                     </div>
                   ))
                 )
@@ -588,33 +573,33 @@ export default function MarktkaartPage() {
               {/* ── MODE C: both — centered comparison ───────────────────── */}
               {mode === "both" && (
                 !bothStats ? (
-                  <div style={{ fontSize: 12, color: "#94a3b8", textAlign: "center", padding: "24px 0" }}>Geen data</div>
+                  <div className="text-[12px] text-ink-muted text-center py-[24px] px-0">Geen data</div>
                 ) : (
-                  <div style={{ textAlign: "center", paddingTop: 12 }}>
-                    <div style={{ fontSize: 28, fontWeight: 800, color: getPrijsColor(bothStats.avgM2), letterSpacing: "-0.5px" }}>
+                  <div className="text-center pt-[12px]">
+                    <div className="text-[28px] font-bold tracking-[-0.5px]" style={{ color: getPrijsColor(bothStats.avgM2) }}>
                       {formatEuro(bothStats.avgPrice)}
                     </div>
-                    <div style={{ fontSize: 14, color: "#64748b", marginTop: 4 }}>
+                    <div className="text-[14px] text-ink-muted mt-[4px]">
                       €{bothStats.avgM2.toLocaleString("nl-NL")}/m²
                     </div>
-                    <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 4 }}>
+                    <div className="text-[11px] text-ink-muted mt-[4px]">
                       {bothStats.count} transactie{bothStats.count !== 1 ? "s" : ""}
                     </div>
 
-                    <div style={{ borderTop: "1px solid #e8ecf0", marginTop: 20, paddingTop: 16 }}>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 10 }}>
+                    <div className="border-t border-line mt-[20px] pt-[16px]">
+                      <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.06em] mb-[10px]">
                         Vergelijking
                       </div>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid #f8fafc" }}>
-                        <span style={{ fontSize: 12, color: "#64748b" }}>vs Zeeland gem. {typeFilter}</span>
-                        <span style={{ fontSize: 13, fontWeight: 700, color: bothStats.diffPct > 0 ? "#ef4444" : bothStats.diffPct < 0 ? "#16a34a" : "#94a3b8" }}>
+                      <div className="flex justify-between items-center py-[8px] px-0 border-b border-line">
+                        <span className="text-[12px] text-ink-muted">vs Zeeland gem. {typeFilter}</span>
+                        <span className="text-[13px] font-bold" style={{ color: bothStats.diffPct > 0 ? "var(--risk)" : bothStats.diffPct < 0 ? "var(--done)" : "var(--ink-muted)" }}>
                           {bothStats.diffPct >= 0 ? `+${bothStats.diffPct}%` : `${bothStats.diffPct}%`}
                         </span>
                       </div>
                       {bothStats.zeelandAvg > 0 && (
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0" }}>
-                          <span style={{ fontSize: 12, color: "#64748b" }}>Zeeland gem.</span>
-                          <span style={{ fontSize: 12, fontWeight: 600, color: "#0f172a" }}>{formatEuro(bothStats.zeelandAvg)}</span>
+                        <div className="flex justify-between items-center py-[8px] px-0">
+                          <span className="text-[12px] text-ink-muted">Zeeland gem.</span>
+                          <span className="text-[12px] font-semibold text-ink">{formatEuro(bothStats.zeelandAvg)}</span>
                         </div>
                       )}
                     </div>
@@ -624,9 +609,9 @@ export default function MarktkaartPage() {
 
               {/* Zeeland gemiddelde — only in mode A */}
               {mode === "type" && zeelandGem > 0 && (
-                <div style={{ borderTop: "2px dashed #e8ecf0", paddingTop: 12, marginTop: 4, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: "#64748b" }}>Zeeland gemiddeld</span>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>{formatEuro(zeelandGem)}</span>
+                <div className="border-t-2 border-dashed border-line pt-[12px] mt-[4px] flex justify-between items-center">
+                  <span className="text-[12px] font-semibold text-ink-muted">Zeeland gemiddeld</span>
+                  <span className="text-[13px] font-bold text-ink">{formatEuro(zeelandGem)}</span>
                 </div>
               )}
 
@@ -634,9 +619,9 @@ export default function MarktkaartPage() {
               {canCopy && (
                 <button
                   onClick={handleCopy}
-                  style={{ width: "100%", marginTop: 20, padding: "10px 0", background: copied ? "#16a34a" : "#0284c7", color: "#fff", border: "none", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer", transition: "background 0.2s" }}
+                  className="w-full mt-[20px] py-[10px] px-0 text-on-petrol border-0 rounded-lg text-[12px] font-semibold cursor-pointer transition-colors" style={{ background: copied ? "var(--done)" : "var(--petrol)" }}
                 >
-                  {copied ? "✓ Gekopieerd naar klembord!" : "📋 Kopieer voor verkoopgesprek"}
+                  {copied ? "✓ Gekopieerd naar klembord!" : "Kopieer voor verkoopgesprek"}
                 </button>
               )}
             </div>

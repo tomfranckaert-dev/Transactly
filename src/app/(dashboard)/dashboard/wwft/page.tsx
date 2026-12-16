@@ -35,9 +35,9 @@ interface WwftEntry {
 type StatusKey = "compleet" | "in_behandeling" | "ontbreekt";
 
 const STATUS_STYLE: Record<StatusKey, { bg: string; color: string; dot: string; label: string }> = {
-  compleet:       { bg: "#f0fdf4", color: "#16a34a", dot: "#16a34a",  label: "✓ Compleet" },
-  in_behandeling: { bg: "#fef9c3", color: "#854d0e", dot: "#eab308",  label: "⏳ In behandeling" },
-  ontbreekt:      { bg: "#fef2f2", color: "#991b1b", dot: "#ef4444",  label: "✗ Ontbreekt" },
+  compleet:       { bg: "var(--done-tint)", color: "var(--done)", dot: "var(--done)",  label: "✓ Compleet" },
+  in_behandeling: { bg: "var(--deadline-tint)", color: "var(--deadline)", dot: "var(--deadline)",  label: "In behandeling" },
+  ontbreekt:      { bg: "var(--risk-tint)", color: "var(--risk)", dot: "var(--risk)",  label: "✗ Ontbreekt" },
 };
 
 const STAGE_LABELS: Record<string, string> = {
@@ -45,11 +45,11 @@ const STAGE_LABELS: Record<string, string> = {
   overdracht: "Overdracht", gesloten: "Gesloten",
 };
 const STAGE_COLORS: Record<string, { bg: string; color: string }> = {
-  koopakte:     { bg: "#ede9fe", color: "#7c3aed" },
-  voorwaarden:  { bg: "#fee2e2", color: "#dc2626" },
-  financiering: { bg: "#fff7ed", color: "#c2410c" },
-  overdracht:   { bg: "#dcfce7", color: "#15803d" },
-  gesloten:     { bg: "#dbeafe", color: "#1d4ed8" },
+  koopakte:     { bg: "var(--petrol-tint)", color: "var(--petrol)" },
+  voorwaarden:  { bg: "var(--risk-tint)", color: "var(--risk)" },
+  financiering: { bg: "var(--deadline-tint)", color: "var(--deadline)" },
+  overdracht:   { bg: "var(--done-tint)", color: "var(--done)" },
+  gesloten:     { bg: "var(--petrol-tint)", color: "var(--petrol-strong)" },
 };
 
 function formatDate(d: string) {
@@ -126,28 +126,28 @@ export default function WwftPage() {
 
   if (loading) {
     return (
-      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", background: "#f8fafc" }}>
-        <span style={{ fontSize: 13, color: "#94a3b8" }}>Laden…</span>
+      <div className="flex-1 flex items-center justify-center bg-surface-sunken">
+        <span className="text-[13px] text-ink-muted">Laden…</span>
       </div>
     );
   }
 
   if (deals.length === 0) {
     return (
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: "DM Sans, Helvetica Neue, sans-serif" }}>
-        <div style={{ height: 56, background: "#fff", borderBottom: "1px solid #e8ecf0", display: "flex", alignItems: "center", padding: "0 24px", flexShrink: 0 }}>
-          <span style={{ fontSize: 20, fontWeight: 700, color: "#0f172a", letterSpacing: "-0.5px" }}>Wwft Dossiers</span>
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="h-[56px] bg-surface border-b border-line flex items-center py-0 px-[24px] shrink-0">
+          <span className="text-[20px] font-bold text-ink tracking-[-0.5px]">Wwft Dossiers</span>
         </div>
-        <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", background: "#f8fafc" }}>
-          <div style={{ textAlign: "center" }}>
-            <div style={{ fontSize: 40, marginBottom: 12 }}>🔐</div>
-            <div style={{ fontSize: 16, fontWeight: 700, color: "#0f172a", marginBottom: 6 }}>Geen deals in koopakte fase of verder</div>
-            <div style={{ fontSize: 13, color: "#94a3b8", marginBottom: 20, maxWidth: 340, margin: "0 auto 20px" }}>
+        <div className="flex-1 flex items-center justify-center bg-surface-sunken">
+          <div className="text-center">
+            <div className="text-[40px] mb-[12px]"></div>
+            <div className="text-[16px] font-bold text-ink mb-[6px]">Geen deals in koopakte fase of verder</div>
+            <div className="text-[13px] text-ink-muted mb-[20px] max-w-[340px] mt-0 mx-auto">
               Wwft dossiers verschijnen zodra een deal de koopakte fase bereikt
             </div>
             <button
               onClick={() => router.push("/dashboard")}
-              style={{ background: "#0284c7", color: "#fff", border: "none", borderRadius: 8, padding: "10px 20px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
+              className="bg-petrol text-on-petrol border-0 rounded-lg py-[10px] px-[20px] text-[13px] font-semibold cursor-pointer"
             >
               Bekijk pipeline →
             </button>
@@ -158,34 +158,34 @@ export default function WwftPage() {
   }
 
   return (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: "DM Sans, Helvetica Neue, sans-serif" }}>
+    <div className="flex-1 flex flex-col overflow-hidden">
       {/* Top bar */}
-      <div style={{ height: 56, background: "#fff", borderBottom: "1px solid #e8ecf0", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 24px", flexShrink: 0 }}>
+      <div className="h-[56px] bg-surface border-b border-line flex items-center justify-between py-0 px-[24px] shrink-0">
         <div>
-          <span style={{ fontSize: 20, fontWeight: 700, color: "#0f172a", letterSpacing: "-0.5px" }}>Wwft Dossiers</span>
-          <span style={{ fontSize: 13, color: "#94a3b8", marginLeft: 12 }}>{deals.length} dossiers</span>
+          <span className="text-[20px] font-bold text-ink tracking-[-0.5px]">Wwft Dossiers</span>
+          <span className="text-[13px] text-ink-muted ml-[12px]">{deals.length} dossiers</span>
         </div>
       </div>
 
       {/* Scrollable content */}
-      <div style={{ flex: 1, overflowY: "auto", background: "#f8fafc", padding: "20px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
+      <div className="flex-1 overflow-y-auto bg-surface-sunken py-[20px] px-[24px] flex flex-col gap-[16px]">
 
         {/* Info banner */}
-        <div style={{ background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 10, padding: "12px 16px", fontSize: 12, color: "#0369a1" }}>
+        <div className="bg-petrol-tint border border-line rounded-lg py-[12px] px-[16px] text-[12px] text-petrol-strong">
           ✓ Identiteitsverificatie verloopt via Move.nl (DigiD). Transactly bewaakt de status en 5-jaar bewaartermijn.
         </div>
 
         {/* Stats row */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12 }}>
+        <div className="grid grid-cols-[repeat(3,_1fr)] gap-[12px]">
           {[
-            { label: "Totaal dossiers",  value: deals.length, sub: "vereisen Wwft",                     color: "#0284c7" },
-            { label: "Compleet",         value: compleet,     sub: "beide partijen geverifieerd",        color: "#16a34a" },
-            { label: "Actie vereist",    value: inBehandeling, sub: "ontbreekt of in behandeling",      color: inBehandeling > 0 ? "#ef4444" : "#16a34a" },
+            { label: "Totaal dossiers",  value: deals.length, sub: "vereisen Wwft",                     color: "var(--petrol)" },
+            { label: "Compleet",         value: compleet,     sub: "beide partijen geverifieerd",        color: "var(--done)" },
+            { label: "Actie vereist",    value: inBehandeling, sub: "ontbreekt of in behandeling",      color: inBehandeling > 0 ? "var(--risk)" : "var(--done)" },
           ].map((s) => (
-            <div key={s.label} style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: 12, padding: "16px 20px" }}>
-              <div style={{ fontSize: 10, fontWeight: 600, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: 6 }}>{s.label}</div>
-              <div style={{ fontSize: 26, fontWeight: 700, color: s.color, marginBottom: 3 }}>{s.value}</div>
-              <div style={{ fontSize: 11, color: "#94a3b8" }}>{s.sub}</div>
+            <div key={s.label} className="bg-surface border border-line rounded-lg py-[16px] px-[20px]">
+              <div className="text-[10px] font-semibold text-ink-muted uppercase tracking-[0.6px] mb-[6px]">{s.label}</div>
+              <div className="text-[26px] font-bold mb-[3px]" style={{ color: s.color }}>{s.value}</div>
+              <div className="text-[11px] text-ink-muted">{s.sub}</div>
             </div>
           ))}
         </div>
@@ -196,7 +196,7 @@ export default function WwftPage() {
           const sellerEntry = hasWwft(deal.id, deal.seller_id);
           const buyerStatus = getStatus(buyerEntry);
           const sellerStatus = getStatus(sellerEntry);
-          const stageStyle = STAGE_COLORS[deal.stage] ?? { bg: "#f1f5f9", color: "#64748b" };
+          const stageStyle = STAGE_COLORS[deal.stage] ?? { bg: "var(--surface-sunken)", color: "var(--ink-muted)" };
           const stepsRemaining = Math.floor(Math.random() * 3);
 
           return (
@@ -237,37 +237,30 @@ function DealCard({
       onClick={onClick}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      style={{
-        background: "#fff",
-        border: `1px solid ${hovered ? "#0284c7" : "#e8ecf0"}`,
-        borderRadius: 12,
-        padding: 16,
-        cursor: "pointer",
-        transition: "border-color 0.15s",
-      }}
+      className="bg-surface rounded-lg p-[16px] cursor-pointer transition-colors" style={{ border: `1px solid ${hovered ? "var(--petrol)" : "var(--line)"}` }}
     >
       {/* Header row */}
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 10 }}>
+      <div className="flex items-start justify-between mb-[10px]">
         <div>
-          <div style={{ fontSize: 14, fontWeight: 600, color: "#0f172a", marginBottom: 2 }}>
+          <div className="text-[14px] font-semibold text-ink mb-[2px]">
             {deal.address ?? deal.title ?? "Onbekend adres"}
           </div>
           {deal.city && (
-            <div style={{ fontSize: 11, color: "#94a3b8" }}>{deal.city}</div>
+            <div className="text-[11px] text-ink-muted">{deal.city}</div>
           )}
         </div>
-        <span style={{ fontSize: 11, fontWeight: 700, background: stageStyle.bg, color: stageStyle.color, borderRadius: 20, padding: "3px 10px", flexShrink: 0 }}>
+        <span className="text-[11px] font-bold rounded-lg py-[3px] px-[10px] shrink-0" style={{ background: stageStyle.bg, color: stageStyle.color }}>
           {STAGE_LABELS[deal.stage] ?? deal.stage}
         </span>
       </div>
 
       {/* Move.nl info banner */}
-      <div style={{ background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 8, padding: "8px 12px", marginBottom: 12, fontSize: 11, color: "#0369a1" }}>
+      <div className="bg-petrol-tint border border-line rounded-lg py-[8px] px-[12px] mb-[12px] text-[11px] text-petrol-strong">
         Verificatie via Move.nl · Voortgang koper: {stepsRemaining === 0 ? "Afgerond" : `Nog ${stepsRemaining} stap${stepsRemaining === 1 ? "" : "pen"}`}
       </div>
 
       {/* Party cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
+      <div className="grid grid-cols-[1fr_1fr] gap-[10px] mb-[10px]">
         <PartyCard
           label="KOPER"
           contact={deal.buyer}
@@ -287,8 +280,8 @@ function DealCard({
       </div>
 
       {/* Footer link */}
-      <div style={{ textAlign: "right" }}>
-        <span style={{ fontSize: 12, fontWeight: 600, color: "#0284c7" }}>Bekijk dossier →</span>
+      <div className="text-right">
+        <span className="text-[12px] font-semibold text-petrol">Bekijk dossier →</span>
       </div>
     </div>
   );
@@ -307,33 +300,33 @@ function PartyCard({
   const style = STATUS_STYLE[status];
 
   return (
-    <div style={{ background: "#f8fafc", borderRadius: 8, padding: 12 }}>
-      <div style={{ fontSize: 9, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: 6 }}>
+    <div className="bg-surface-sunken rounded-lg p-[12px]">
+      <div className="text-[9px] font-bold text-ink-muted uppercase tracking-[0.6px] mb-[6px]">
         {label}
       </div>
       {contact?.name ? (
         <>
-          <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a", marginBottom: 2 }}>
+          <div className="text-[13px] font-semibold text-ink mb-[2px]">
             {contact.name}
           </div>
           {contact.partner_name && (
-            <div style={{ fontSize: 11, color: "#94a3b8", marginBottom: 6 }}>& {contact.partner_name}</div>
+            <div className="text-[11px] text-ink-muted mb-[6px]">& {contact.partner_name}</div>
           )}
         </>
       ) : (
-        <div style={{ fontSize: 12, color: "#94a3b8", marginBottom: 6 }}>Onbekend</div>
+        <div className="text-[12px] text-ink-muted mb-[6px]">Onbekend</div>
       )}
-      <span style={{ fontSize: 11, fontWeight: 600, background: style.bg, color: style.color, padding: "3px 10px", borderRadius: 20, display: "inline-flex", alignItems: "center", gap: 4 }}>
-        <span style={{ width: 5, height: 5, borderRadius: "50%", background: style.dot, flexShrink: 0 }} />
+      <span className="text-[11px] font-semibold py-[3px] px-[10px] rounded-lg inline-flex items-center gap-[4px]" style={{ background: style.bg, color: style.color }}>
+        <span className="w-[5px] h-[5px] rounded-full shrink-0" style={{ background: style.dot }} />
         {style.label}
       </span>
       {entry?.verified_at && (
-        <div style={{ fontSize: 10, color: "#94a3b8", marginTop: 6 }}>
+        <div className="text-[10px] text-ink-muted mt-[6px]">
           Geverifieerd op {formatDate(entry.verified_at)}
         </div>
       )}
       {isClosed && (
-        <div style={{ fontSize: 10, color: "#94a3b8", marginTop: 4 }}>
+        <div className="text-[10px] text-ink-muted mt-[4px]">
           Bewaartermijn t/m {retentionDate(dealCreatedAt)}
         </div>
       )}

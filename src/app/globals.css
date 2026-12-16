@@ -2,16 +2,60 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Transactly "Precise tool" tokens. Source of truth: the Transactly design system. */
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --surface: #ffffff;
+  --surface-sunken: #f5f7f8;
+  --ink: #111418;
+  --ink-muted: #5b6670;
+  --line: #e3e8eb;
+  --line-strong: #c9d1d6;
+  --petrol: #0e5e6f;
+  --petrol-strong: #0a4855;
+  --petrol-tint: #e3f0f2;
+  --on-petrol: #ffffff;
+  --deadline: #8a5200;
+  --deadline-tint: #fbf0dc;
+  --risk: #b42318;
+  --risk-tint: #fdecea;
+  --done: #1e7a46;
+  --done-tint: #e6f4ec;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --surface: #0f1215;
+  --surface-sunken: #161a1e;
+  --ink: #eef1f3;
+  --ink-muted: #9aa5ae;
+  --line: #262c32;
+  --line-strong: #3a424a;
+  --petrol: #4fb3c4;
+  --petrol-strong: #7cc9d6;
+  --petrol-tint: #13343b;
+  --on-petrol: #06262d;
+  --deadline: #f0b54a;
+  --deadline-tint: #3a2a10;
+  --risk: #f38b80;
+  --risk-tint: #3d1714;
+  --done: #6fcf97;
+  --done-tint: #12301f;
+  color-scheme: dark;
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: "DM Sans", "Helvetica Neue", sans-serif;
+  color: var(--ink);
+  background: var(--surface-sunken);
+  font-family: var(--font-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+@layer utilities {
+  /* Every amount, count, percentage and table date. */
+  .num {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 ::-webkit-scrollbar {
@@ -19,8 +63,8 @@ body {
   height: 4px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #e2e8f0;
-  border-radius: 4px;
+  background: var(--line-strong);
+  border-radius: 3px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;

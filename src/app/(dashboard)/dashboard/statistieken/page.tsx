@@ -18,25 +18,14 @@ function InzichtenTabs() {
   const pathname = usePathname();
   const router = useRouter();
   return (
-    <div style={{ display: "flex", borderBottom: "1px solid #e8ecf0", background: "#fff", padding: "0 24px", flexShrink: 0 }}>
+    <div className="flex border-b border-line bg-surface py-0 px-[24px] shrink-0">
       {INZICHTEN_TABS.map((tab) => {
         const active = pathname === tab.href || pathname.startsWith(tab.href + "/");
         return (
           <button
             key={tab.id}
             onClick={() => router.push(tab.href)}
-            style={{
-              fontSize: 13,
-              fontWeight: active ? 600 : 400,
-              color: active ? "#0284c7" : "#64748b",
-              padding: "10px 16px",
-              border: "none",
-              borderBottom: `2px solid ${active ? "#0284c7" : "transparent"}`,
-              background: "transparent",
-              cursor: "pointer",
-              transition: "all 0.15s",
-              marginBottom: -1,
-            }}
+            className="text-[13px] py-[10px] px-[16px] border-0 bg-transparent cursor-pointer transition-colors mb-[-1px]" style={{ fontWeight: active ? 600 : 400, color: active ? "var(--petrol)" : "var(--ink-muted)", borderBottom: `2px solid ${active ? "var(--petrol)" : "transparent"}` }}
           >
             {tab.label}
           </button>
@@ -61,10 +50,10 @@ const euro = (v: number) => "€ " + Math.round(v).toLocaleString("nl-NL");
 
 function KpiCard({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
-    <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: 8, padding: "16px 18px" }}>
-      <div style={{ fontSize: 12, color: "#64748b", marginBottom: 6 }}>{label}</div>
-      <div style={{ fontSize: 22, fontWeight: 600, color: "#0f172a", fontVariantNumeric: "tabular-nums", marginBottom: 4 }}>{value}</div>
-      <div style={{ fontSize: 12, color: "#94a3b8" }}>{sub}</div>
+    <div className="bg-surface border border-line rounded-lg py-[16px] px-[18px]">
+      <div className="text-[12px] text-ink-muted mb-[6px]">{label}</div>
+      <div className="text-[22px] font-semibold text-ink [font-variant-numeric:tabular-nums] mb-[4px]">{value}</div>
+      <div className="text-[12px] text-ink-muted">{sub}</div>
     </div>
   );
 }
@@ -72,18 +61,18 @@ function KpiCard({ label, value, sub }: { label: string; value: string; sub: str
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 style={{ fontSize: 13, fontWeight: 600, color: "#334155", margin: "0 0 10px" }}>{title}</h2>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}>{children}</div>
+      <h2 className="text-[13px] font-semibold text-[#334155] mt-0 mx-0 mb-[10px]">{title}</h2>
+      <div className="grid grid-cols-[repeat(auto-fit,_minmax(180px,_1fr))] gap-[12px]">{children}</div>
     </section>
   );
 }
 
 function Shell({ sub, children }: { sub?: string; children: React.ReactNode }) {
   return (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      <div style={{ height: 56, background: "#fff", display: "flex", alignItems: "center", padding: "0 24px", flexShrink: 0 }}>
-        <span style={{ fontSize: 20, fontWeight: 600, color: "#0f172a" }}>Inzichten</span>
-        {sub && <span style={{ fontSize: 13, color: "#94a3b8", marginLeft: 12 }}>{sub}</span>}
+    <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="h-[56px] bg-surface flex items-center py-0 px-[24px] shrink-0">
+        <span className="text-[20px] font-semibold text-ink">Inzichten</span>
+        {sub && <span className="text-[13px] text-ink-muted ml-[12px]">{sub}</span>}
       </div>
       <InzichtenTabs />
       {children}
@@ -122,19 +111,19 @@ export default function StatistiekenPage() {
   }, [router]);
 
   const centered = (children: React.ReactNode) => (
-    <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", background: "#f8fafc", padding: 24, textAlign: "center" }}>{children}</div>
+    <div className="flex-1 flex items-center justify-center bg-surface-sunken p-[24px] text-center">{children}</div>
   );
 
-  if (state === "loading") return <Shell>{centered(<span style={{ fontSize: 13, color: "#94a3b8" }}>Laden…</span>)}</Shell>;
-  if (state === "error") return <Shell>{centered(<span style={{ fontSize: 13, color: "#b91c1c" }}>De cijfers konden niet worden geladen. Probeer het later opnieuw.</span>)}</Shell>;
+  if (state === "loading") return <Shell>{centered(<span className="text-[13px] text-ink-muted">Laden…</span>)}</Shell>;
+  if (state === "error") return <Shell>{centered(<span className="text-[13px] text-[#b91c1c]">De cijfers konden niet worden geladen. Probeer het later opnieuw.</span>)}</Shell>;
   if (deals.length === 0 || !dash) {
     return (
       <Shell>
         {centered(
           <div>
-            <div style={{ fontSize: 16, fontWeight: 600, color: "#0f172a", marginBottom: 6 }}>Nog geen deals</div>
-            <div style={{ fontSize: 13, color: "#64748b", marginBottom: 16 }}>Maak je eerste deal aan om statistieken te zien.</div>
-            <button onClick={() => router.push("/dashboard/new-deal")} style={{ background: "#0f172a", color: "#fff", border: "none", borderRadius: 6, padding: "9px 16px", fontSize: 13, fontWeight: 500, cursor: "pointer" }}>
+            <div className="text-[16px] font-semibold text-ink mb-[6px]">Nog geen deals</div>
+            <div className="text-[13px] text-ink-muted mb-[16px]">Maak je eerste deal aan om statistieken te zien.</div>
+            <button onClick={() => router.push("/dashboard/new-deal")} className="bg-ink text-on-petrol border-0 rounded-md py-[9px] px-[16px] text-[13px] font-medium cursor-pointer">
               Eerste deal aanmaken
             </button>
           </div>
@@ -149,7 +138,7 @@ export default function StatistiekenPage() {
 
   return (
     <Shell sub={`${deals.length} deals totaal`}>
-      <div style={{ flex: 1, overflowY: "auto", background: "#f8fafc", padding: "20px 24px", display: "flex", flexDirection: "column", gap: 20 }}>
+      <div className="flex-1 overflow-y-auto bg-surface-sunken py-[20px] px-[24px] flex flex-col gap-[20px]">
         <Section title="Verkoop">
           <KpiCard label="Actieve deals" value={String(m.activeDeals)} sub="Alles behalve gesloten" />
           <KpiCard label="Verkocht dit kwartaal" value={String(m.soldThisQuarter)} sub="Op datum koopakte" />
@@ -164,16 +153,16 @@ export default function StatistiekenPage() {
           <KpiCard label="Urgente deadlines" value={String(m.urgentDeadlines)} sub="Binnen 7 dagen of te laat" />
         </Section>
 
-        <section style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: 8, padding: "18px 20px" }}>
-          <h2 style={{ fontSize: 13, fontWeight: 600, color: "#334155", margin: "0 0 14px" }}>Deals per fase</h2>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <section className="bg-surface border border-line rounded-lg py-[18px] px-[20px]">
+          <h2 className="text-[13px] font-semibold text-[#334155] mt-0 mx-0 mb-[14px]">Deals per fase</h2>
+          <div className="flex flex-col gap-[8px]">
             {stageCounts.map((s) => (
-              <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <span style={{ fontSize: 12, color: "#64748b", width: 96, flexShrink: 0 }}>{s.label}</span>
-                <div style={{ flex: 1, background: "#f1f5f9", borderRadius: 3, height: 16, overflow: "hidden" }}>
-                  <div style={{ height: "100%", width: `${(s.count / maxCount) * 100}%`, background: "#334155", minWidth: s.count > 0 ? 3 : 0 }} />
+              <div key={s.id} className="flex items-center gap-[12px]">
+                <span className="text-[12px] text-ink-muted w-[96px] shrink-0">{s.label}</span>
+                <div className="flex-1 bg-surface-sunken rounded-sm h-[16px] overflow-hidden">
+                  <div className="h-full bg-[#334155]" style={{ width: `${(s.count / maxCount) * 100}%`, minWidth: s.count > 0 ? 3 : 0 }} />
                 </div>
-                <span style={{ fontSize: 12, fontWeight: 600, color: "#0f172a", width: 28, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{s.count}</span>
+                <span className="text-[12px] font-semibold text-ink w-[28px] text-right [font-variant-numeric:tabular-nums]">{s.count}</span>
               </div>
             ))}
           </div>

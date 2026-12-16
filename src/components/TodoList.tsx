@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { splitTodo, TODO_LIMIT, type Alert } from "@/lib/alerts";
 import { href as alertHref } from "@/lib/alert-links";
 
-const COLOR: Record<Alert["kind"], string> = { deadline: "#ef4444", missing: "#f97316", idle: "#0284c7" };
-const ICON: Record<Alert["kind"], string> = { deadline: "⏰", missing: "📅", idle: "💤" };
+const COLOR: Record<Alert["kind"], string> = { deadline: "var(--risk)", missing: "var(--deadline)", idle: "var(--petrol)" };
+const ICON: Record<Alert["kind"], string> = { deadline: "", missing: "", idle: "" };
 
 function Row({ alert }: { alert: Alert }) {
   const router = useRouter();
@@ -16,15 +16,15 @@ function Row({ alert }: { alert: Alert }) {
       role="link" tabIndex={0} data-testid="todo-row"
       onClick={() => router.push(alertHref(alert))}
       onKeyDown={(e) => { if (e.key === "Enter") router.push(alertHref(alert)); }}
-      style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", borderLeft: `4px solid ${color}`, background: "#fff", border: "1px solid #e8ecf0", borderLeftWidth: 4, borderLeftColor: color, borderRadius: 10, marginBottom: 8, cursor: "pointer" }}
+      className="flex items-center gap-[12px] py-[12px] px-[16px] bg-surface border border-line [border-left-width:4] rounded-lg mb-[8px] cursor-pointer" style={{ borderLeft: `4px solid ${color}`, borderLeftColor: color }}
     >
-      <span style={{ fontSize: 18, flexShrink: 0 }}>{ICON[alert.kind]}</span>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a" }}>{alert.title}</div>
-        <div style={{ fontSize: 11, color: "#64748b" }}>{alert.dealLabel}</div>
-        <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 2 }}>{alert.subtitle}</div>
+      <span className="text-[18px] shrink-0">{ICON[alert.kind]}</span>
+      <div className="flex-1 min-w-0">
+        <div className="text-[13px] font-semibold text-ink">{alert.title}</div>
+        <div className="text-[11px] text-ink-muted">{alert.dealLabel}</div>
+        <div className="text-[11px] text-ink-muted mt-[2px]">{alert.subtitle}</div>
       </div>
-      <div style={{ fontSize: 11, fontWeight: 600, color, background: `${color}18`, border: `1px solid ${color}30`, padding: "4px 10px", borderRadius: 6, whiteSpace: "nowrap" }}>{alert.cta} →</div>
+      <div className="text-[11px] font-semibold py-[4px] px-[10px] rounded-md whitespace-nowrap" style={{ color, background: `${color}18`, border: `1px solid ${color}30` }}>{alert.cta} →</div>
     </div>
   );
 }
@@ -35,18 +35,18 @@ export default function TodoList({ alerts }: { alerts: Alert[] }) {
   const { top, rest } = splitTodo(alerts, TODO_LIMIT);
   const shown = showAll ? alerts : top;
   return (
-    <div id="vandaag-doen" style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: 12, padding: "16px 20px", marginBottom: 16 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 12 }}>
-        <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.15em", color: alerts.length > 0 ? "#ef4444" : "#16a34a" }}>
+    <div id="vandaag-doen" className="bg-surface border border-line rounded-lg py-[16px] px-[20px] mb-[16px]">
+      <div className="flex justify-between items-baseline mb-[12px]">
+        <div className="text-[10px] font-bold tracking-[0.15em]" style={{ color: alerts.length > 0 ? "var(--risk)" : "var(--done)" }}>
           {alerts.length > 0 ? "VANDAAG DOEN" : "VANDAAG DOEN: ALLES OP SCHEMA"}
         </div>
-        {alerts.length > 0 && <div style={{ fontSize: 11, color: "#94a3b8" }}>{alerts.length} deal{alerts.length === 1 ? "" : "s"} met een actie · één actie per deal</div>}
+        {alerts.length > 0 && <div className="text-[11px] text-ink-muted">{alerts.length} deal{alerts.length === 1 ? "" : "s"} met een actie · één actie per deal</div>}
       </div>
       {alerts.length === 0 ? (
-        <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 10, padding: "14px 20px", fontSize: 13, color: "#16a34a" }}>Geen deadlines of acties die vandaag aandacht vragen.</div>
+        <div className="bg-done-tint border border-line rounded-lg py-[14px] px-[20px] text-[13px] text-done">Geen deadlines of acties die vandaag aandacht vragen.</div>
       ) : shown.map((a) => <Row key={a.dealId} alert={a} />)}
       {rest.length > 0 && (
-        <button onClick={() => setShowAll((s) => !s)} style={{ background: "none", border: "none", color: "#0284c7", fontSize: 12, fontWeight: 600, cursor: "pointer", padding: 0 }}>
+        <button onClick={() => setShowAll((s) => !s)} className="bg-transparent border-0 text-petrol text-[12px] font-semibold cursor-pointer p-0">
           {showAll ? "Minder tonen" : `Alles tonen (${rest.length} meer)`}
         </button>
       )}

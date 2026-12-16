@@ -36,8 +36,8 @@ function formatDateTime(d: string) {
 function avatarBg(name: string) {
   const code = name.charCodeAt(0) || 0;
   return code % 2 === 0
-    ? "linear-gradient(135deg, #0ea5e9, #0284c7)"
-    : "linear-gradient(135deg, #10b981, #059669)";
+    ? "var(--petrol)"
+    : "var(--petrol)";
 }
 
 function initials(name: string) {
@@ -47,14 +47,14 @@ function initials(name: string) {
 }
 
 const STAGE_BADGE: Record<string, { bg: string; color: string }> = {
-  lead:         { bg: "#f1f5f9", color: "#64748b" },
-  bezichtiging: { bg: "#fef9c3", color: "#854d0e" },
-  bod:          { bg: "#dbeafe", color: "#1e40af" },
-  koopakte:     { bg: "#ede9fe", color: "#5b21b6" },
-  voorwaarden:  { bg: "#fee2e2", color: "#991b1b" },
-  financiering: { bg: "#ffedd5", color: "#9a3412" },
-  overdracht:   { bg: "#dcfce7", color: "#14532d" },
-  gesloten:     { bg: "#f1f5f9", color: "#374151" },
+  lead:         { bg: "var(--surface-sunken)", color: "var(--ink-muted)" },
+  bezichtiging: { bg: "var(--deadline-tint)", color: "var(--deadline)" },
+  bod:          { bg: "var(--petrol-tint)", color: "var(--petrol-strong)" },
+  koopakte:     { bg: "var(--petrol-tint)", color: "var(--petrol-strong)" },
+  voorwaarden:  { bg: "var(--risk-tint)", color: "var(--risk)" },
+  financiering: { bg: "var(--deadline-tint)", color: "var(--deadline)" },
+  overdracht:   { bg: "var(--done-tint)", color: "var(--done)" },
+  gesloten:     { bg: "var(--surface-sunken)", color: "var(--ink)" },
 };
 
 // ── PendingCard ────────────────────────────────────────────────────────────
@@ -101,58 +101,44 @@ function PendingCard({ msg, onApproved, onDeleted }: {
   }
 
   return (
-    <div style={{
-      background: "#fff",
-      border: "1px solid #e8ecf0",
-      borderLeft: "4px solid #f59e0b",
-      borderRadius: 12,
-      padding: 16,
-      marginBottom: 10,
-      transition: "opacity 0.3s, max-height 0.3s",
-      opacity: removing ? 0 : 1,
-      overflow: "hidden",
-    }}>
+    <div className="bg-surface border border-line rounded-lg p-[16px] mb-[10px] transition-colors overflow-hidden" style={{ opacity: removing ? 0 : 1 }}>
       {/* Top row */}
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginBottom: 10 }}>
+      <div className="flex items-start justify-between gap-[12px] mb-[10px]">
         {/* Left: avatar + contact info */}
-        <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-          <div style={{
-            width: 36, height: 36, borderRadius: "50%", background: avatarBg(contactName),
-            display: "flex", alignItems: "center", justifyContent: "center",
-            color: "#fff", fontSize: 13, fontWeight: 700, flexShrink: 0,
-          }}>
+        <div className="flex items-start gap-[10px]">
+          <div className="w-[36px] h-[36px] rounded-full flex items-center justify-center text-on-petrol text-[13px] font-bold shrink-0" style={{ background: avatarBg(contactName) }}>
             {initials(contactName)}
           </div>
           <div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: "#0f172a", marginBottom: 1 }}>
+            <div className="text-[14px] font-semibold text-ink mb-[1px]">
               {contactName}
               {msg.contacts?.partner_name && (
-                <span style={{ fontSize: 11, color: "#94a3b8", fontWeight: 400, marginLeft: 6 }}>
+                <span className="text-[11px] text-ink-muted font-normal ml-[6px]">
                   & {msg.contacts.partner_name}
                 </span>
               )}
             </div>
             {msg.contacts?.phone && (
-              <div style={{ fontSize: 11, color: "#94a3b8", marginBottom: 4 }}>{msg.contacts.phone}</div>
+              <div className="text-[11px] text-ink-muted mb-[4px]">{msg.contacts.phone}</div>
             )}
-            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+            <div className="flex items-center gap-[6px] flex-wrap">
               <span
                 onClick={() => router.push(`/dashboard/${msg.deal_id}`)}
-                style={{ fontSize: 11, color: "#0284c7", background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 20, padding: "2px 10px", cursor: "pointer" }}
+                className="text-[11px] text-petrol bg-petrol-tint border border-line rounded-lg py-[2px] px-[10px] cursor-pointer"
               >
                 {dealAddress}
               </span>
               {msg.deals?.stage && (() => {
-                const s = STAGE_BADGE[msg.deals.stage] ?? { bg: "#f1f5f9", color: "#64748b" };
+                const s = STAGE_BADGE[msg.deals.stage] ?? { bg: "var(--surface-sunken)", color: "var(--ink-muted)" };
                 return (
-                  <span style={{ fontSize: 10, fontWeight: 600, background: s.bg, color: s.color, borderRadius: 20, padding: "2px 8px" }}>
+                  <span className="text-[10px] font-semibold rounded-lg py-[2px] px-[8px]" style={{ background: s.bg, color: s.color }}>
                     {msg.deals.stage.charAt(0).toUpperCase() + msg.deals.stage.slice(1)}
                   </span>
                 );
               })()}
             </div>
-            <div style={{ marginTop: 6 }}>
-              <span style={{ fontSize: 10, background: "#f1f5f9", color: "#64748b", borderRadius: 20, padding: "2px 10px" }}>
+            <div className="mt-[6px]">
+              <span className="text-[10px] bg-surface-sunken text-ink-muted rounded-lg py-[2px] px-[10px]">
                 {msg.trigger_event ?? "Handmatig"}
               </span>
             </div>
@@ -160,57 +146,48 @@ function PendingCard({ msg, onApproved, onDeleted }: {
         </div>
 
         {/* Right: trigger + time */}
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }}>
+        <div className="flex flex-col items-end gap-[4px] shrink-0">
           {msg.trigger_event && (
-            <span style={{ fontSize: 10, background: "#f1f5f9", color: "#64748b", borderRadius: 20, padding: "2px 8px" }}>
+            <span className="text-[10px] bg-surface-sunken text-ink-muted rounded-lg py-[2px] px-[8px]">
               {msg.trigger_event}
             </span>
           )}
-          <span style={{ fontSize: 10, color: "#94a3b8" }}>{timeAgo(msg.created_at)}</span>
+          <span className="text-[10px] text-ink-muted">{timeAgo(msg.created_at)}</span>
         </div>
       </div>
 
       {/* Message bubble / edit */}
       {editing ? (
-        <div style={{ marginBottom: 10 }}>
+        <div className="mb-[10px]">
           <textarea
             value={editText}
             onChange={(e) => setEditText(e.target.value)}
-            style={{
-              width: "100%", padding: "12px 16px", border: "1px solid #0284c7",
-              borderRadius: 12, fontSize: 13, color: "#0f172a", resize: "vertical",
-              minHeight: 80, boxSizing: "border-box", outline: "none",
-              fontFamily: "DM Sans, Helvetica Neue, sans-serif", lineHeight: 1.6,
-            }}
+            className="w-full py-[12px] px-[16px] border border-petrol rounded-lg text-[13px] text-ink resize-y min-h-[80px] box-border outline-none leading-[1.6]"
           />
           <button
             onClick={handleSaveEdit}
-            style={{ marginTop: 6, padding: "5px 12px", background: "#0284c7", color: "#fff", border: "none", borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: "pointer" }}
+            className="mt-[6px] py-[5px] px-[12px] bg-petrol text-on-petrol border-0 rounded-md text-[11px] font-semibold cursor-pointer"
           >
             Opslaan
           </button>
         </div>
       ) : (
-        <div style={{
-          background: "#dcfce7", borderRadius: "4px 12px 12px 12px",
-          padding: "12px 16px", margin: "10px 0",
-          fontSize: 13, color: "#0f172a", lineHeight: 1.6, maxWidth: "85%",
-        }}>
+        <div className="bg-done-tint rounded-sm py-[12px] px-[16px] my-[10px] mx-0 text-[13px] text-ink leading-[1.6] max-w-[85%]">
           {editText}
         </div>
       )}
 
       {/* Delete confirmation */}
       {confirming ? (
-        <div style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 8, padding: "10px 14px", marginBottom: 10 }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: "#dc2626", marginBottom: 8 }}>
+        <div className="bg-risk-tint border border-line rounded-lg py-[10px] px-[14px] mb-[10px]">
+          <div className="text-[12px] font-semibold text-risk mb-[8px]">
             Weet je zeker dat je dit bericht wilt verwijderen?
           </div>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button onClick={handleDelete} style={{ padding: "5px 12px", background: "#dc2626", color: "#fff", border: "none", borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: "pointer" }}>
+          <div className="flex gap-[8px]">
+            <button onClick={handleDelete} className="py-[5px] px-[12px] bg-risk text-on-petrol border-0 rounded-md text-[11px] font-semibold cursor-pointer">
               Ja, verwijderen
             </button>
-            <button onClick={() => setConfirming(false)} style={{ padding: "5px 12px", background: "#fff", color: "#64748b", border: "1px solid #e8ecf0", borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: "pointer" }}>
+            <button onClick={() => setConfirming(false)} className="py-[5px] px-[12px] bg-surface text-ink-muted border border-line rounded-md text-[11px] font-semibold cursor-pointer">
               Annuleren
             </button>
           </div>
@@ -218,16 +195,11 @@ function PendingCard({ msg, onApproved, onDeleted }: {
       ) : null}
 
       {/* Action buttons */}
-      <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+      <div className="flex gap-[8px] mt-[12px]">
         <button
           onClick={handleApprove}
           disabled={approving || done}
-          style={{
-            padding: "9px 18px", borderRadius: 8, fontSize: 13, fontWeight: 700,
-            background: done ? "#dcfce7" : "#16a34a", color: done ? "#16a34a" : "#fff",
-            border: done ? "1px solid #bbf7d0" : "none", cursor: approving || done ? "default" : "pointer",
-            transition: "all 0.2s",
-          }}
+          className="py-[9px] px-[18px] rounded-lg text-[13px] font-bold transition-colors" style={{ background: done ? "var(--done-tint)" : "var(--done)", color: done ? "var(--done)" : "var(--on-petrol)", border: done ? "1px solid var(--line)" : "none", cursor: approving || done ? "default" : "pointer" }}
         >
           {done ? "✓ Verstuurd!" : approving ? "Versturen…" : "✓ Goedkeuren"}
         </button>
@@ -235,13 +207,13 @@ function PendingCard({ msg, onApproved, onDeleted }: {
           <>
             <button
               onClick={() => { setEditing(!editing); setConfirming(false); }}
-              style={{ padding: "9px 18px", borderRadius: 8, fontSize: 13, fontWeight: 600, background: "#fff", color: "#64748b", border: "1px solid #e8ecf0", cursor: "pointer" }}
+              className="py-[9px] px-[18px] rounded-lg text-[13px] font-semibold bg-surface text-ink-muted border border-line cursor-pointer"
             >
-              ✏️ Aanpassen
+              Aanpassen
             </button>
             <button
               onClick={() => { setConfirming(true); setEditing(false); }}
-              style={{ padding: "9px 18px", borderRadius: 8, fontSize: 13, fontWeight: 600, background: "#fff", color: "#dc2626", border: "1px solid #fecaca", cursor: "pointer" }}
+              className="py-[9px] px-[18px] rounded-lg text-[13px] font-semibold bg-surface text-risk border border-line cursor-pointer"
             >
               ✗ Verwijderen
             </button>
@@ -259,40 +231,40 @@ function SentCard({ msg }: { msg: MessageRow }) {
   const contactName = msg.contacts?.name ?? "Onbekend";
   const dealAddress = msg.deals?.address ?? "Onbekend adres";
   return (
-    <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderLeft: "4px solid #16a34a", borderRadius: 12, padding: 16, marginBottom: 10 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginBottom: 10 }}>
-        <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-          <div style={{ width: 36, height: 36, borderRadius: "50%", background: avatarBg(contactName), display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 13, fontWeight: 700, flexShrink: 0 }}>
+    <div className="bg-surface border border-line rounded-lg p-[16px] mb-[10px]">
+      <div className="flex items-start justify-between gap-[12px] mb-[10px]">
+        <div className="flex items-start gap-[10px]">
+          <div className="w-[36px] h-[36px] rounded-full flex items-center justify-center text-on-petrol text-[13px] font-bold shrink-0" style={{ background: avatarBg(contactName) }}>
             {initials(contactName)}
           </div>
           <div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: "#0f172a", marginBottom: 1 }}>{contactName}</div>
+            <div className="text-[14px] font-semibold text-ink mb-[1px]">{contactName}</div>
             {msg.contacts?.phone && (
-              <div style={{ fontSize: 11, color: "#94a3b8", marginBottom: 4 }}>{msg.contacts.phone}</div>
+              <div className="text-[11px] text-ink-muted mb-[4px]">{msg.contacts.phone}</div>
             )}
-            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-              <span onClick={() => router.push(`/dashboard/${msg.deal_id}`)} style={{ fontSize: 11, color: "#0284c7", background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 20, padding: "2px 10px", cursor: "pointer" }}>
+            <div className="flex items-center gap-[6px] flex-wrap">
+              <span onClick={() => router.push(`/dashboard/${msg.deal_id}`)} className="text-[11px] text-petrol bg-petrol-tint border border-line rounded-lg py-[2px] px-[10px] cursor-pointer">
                 {dealAddress}
               </span>
               {msg.deals?.stage && (() => {
-                const s = STAGE_BADGE[msg.deals.stage] ?? { bg: "#f1f5f9", color: "#64748b" };
-                return <span style={{ fontSize: 10, fontWeight: 600, background: s.bg, color: s.color, borderRadius: 20, padding: "2px 8px" }}>{msg.deals.stage.charAt(0).toUpperCase() + msg.deals.stage.slice(1)}</span>;
+                const s = STAGE_BADGE[msg.deals.stage] ?? { bg: "var(--surface-sunken)", color: "var(--ink-muted)" };
+                return <span className="text-[10px] font-semibold rounded-lg py-[2px] px-[8px]" style={{ background: s.bg, color: s.color }}>{msg.deals.stage.charAt(0).toUpperCase() + msg.deals.stage.slice(1)}</span>;
               })()}
             </div>
-            <div style={{ marginTop: 6 }}>
-              <span style={{ fontSize: 10, background: "#f1f5f9", color: "#64748b", borderRadius: 20, padding: "2px 10px" }}>
+            <div className="mt-[6px]">
+              <span className="text-[10px] bg-surface-sunken text-ink-muted rounded-lg py-[2px] px-[10px]">
                 {msg.trigger_event ?? "Handmatig"}
               </span>
             </div>
           </div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }}>
-          <span style={{ fontSize: 10, color: "#94a3b8" }}>
+        <div className="flex flex-col items-end gap-[4px] shrink-0">
+          <span className="text-[10px] text-ink-muted">
             Verzonden op {msg.sent_at ? formatDateTime(msg.sent_at) : formatDateTime(msg.created_at)}
           </span>
         </div>
       </div>
-      <div style={{ background: "#dcfce7", borderRadius: "4px 12px 12px 12px", padding: "12px 16px", fontSize: 13, color: "#0f172a", lineHeight: 1.6, maxWidth: "85%" }}>
+      <div className="bg-done-tint rounded-sm py-[12px] px-[16px] text-[13px] text-ink leading-[1.6] max-w-[85%]">
         {msg.content}
       </div>
     </div>
@@ -306,46 +278,46 @@ function GenericCard({ msg }: { msg: MessageRow }) {
   const contactName = msg.contacts?.name ?? "Onbekend";
   const dealAddress = msg.deals?.address ?? "Onbekend adres";
   const statusBadge: Record<string, { bg: string; color: string; label: string }> = {
-    concept:   { bg: "#fef9c3", color: "#854d0e", label: "Concept" },
-    gepland:   { bg: "#dbeafe", color: "#1e40af", label: "Gepland" },
-    verzonden: { bg: "#dcfce7", color: "#14532d", label: "Verzonden" },
-    mislukt:   { bg: "#fee2e2", color: "#991b1b", label: "Mislukt" },
+    concept:   { bg: "var(--deadline-tint)", color: "var(--deadline)", label: "Concept" },
+    gepland:   { bg: "var(--petrol-tint)", color: "var(--petrol-strong)", label: "Gepland" },
+    verzonden: { bg: "var(--done-tint)", color: "var(--done)", label: "Verzonden" },
+    mislukt:   { bg: "var(--risk-tint)", color: "var(--risk)", label: "Mislukt" },
   };
   const badge = statusBadge[msg.status] ?? statusBadge.concept;
   return (
-    <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: 12, padding: 16, marginBottom: 10 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginBottom: 10 }}>
-        <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-          <div style={{ width: 36, height: 36, borderRadius: "50%", background: avatarBg(contactName), display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 13, fontWeight: 700, flexShrink: 0 }}>
+    <div className="bg-surface border border-line rounded-lg p-[16px] mb-[10px]">
+      <div className="flex items-start justify-between gap-[12px] mb-[10px]">
+        <div className="flex items-start gap-[10px]">
+          <div className="w-[36px] h-[36px] rounded-full flex items-center justify-center text-on-petrol text-[13px] font-bold shrink-0" style={{ background: avatarBg(contactName) }}>
             {initials(contactName)}
           </div>
           <div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: "#0f172a", marginBottom: 1 }}>{contactName}</div>
+            <div className="text-[14px] font-semibold text-ink mb-[1px]">{contactName}</div>
             {msg.contacts?.phone && (
-              <div style={{ fontSize: 11, color: "#94a3b8", marginBottom: 4 }}>{msg.contacts.phone}</div>
+              <div className="text-[11px] text-ink-muted mb-[4px]">{msg.contacts.phone}</div>
             )}
-            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-              <span onClick={() => router.push(`/dashboard/${msg.deal_id}`)} style={{ fontSize: 11, color: "#0284c7", background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 20, padding: "2px 10px", cursor: "pointer" }}>
+            <div className="flex items-center gap-[6px] flex-wrap">
+              <span onClick={() => router.push(`/dashboard/${msg.deal_id}`)} className="text-[11px] text-petrol bg-petrol-tint border border-line rounded-lg py-[2px] px-[10px] cursor-pointer">
                 {dealAddress}
               </span>
               {msg.deals?.stage && (() => {
-                const s = STAGE_BADGE[msg.deals.stage] ?? { bg: "#f1f5f9", color: "#64748b" };
-                return <span style={{ fontSize: 10, fontWeight: 600, background: s.bg, color: s.color, borderRadius: 20, padding: "2px 8px" }}>{msg.deals.stage.charAt(0).toUpperCase() + msg.deals.stage.slice(1)}</span>;
+                const s = STAGE_BADGE[msg.deals.stage] ?? { bg: "var(--surface-sunken)", color: "var(--ink-muted)" };
+                return <span className="text-[10px] font-semibold rounded-lg py-[2px] px-[8px]" style={{ background: s.bg, color: s.color }}>{msg.deals.stage.charAt(0).toUpperCase() + msg.deals.stage.slice(1)}</span>;
               })()}
             </div>
-            <div style={{ marginTop: 6 }}>
-              <span style={{ fontSize: 10, background: "#f1f5f9", color: "#64748b", borderRadius: 20, padding: "2px 10px" }}>
+            <div className="mt-[6px]">
+              <span className="text-[10px] bg-surface-sunken text-ink-muted rounded-lg py-[2px] px-[10px]">
                 {msg.trigger_event ?? "Handmatig"}
               </span>
             </div>
           </div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }}>
-          <span style={{ fontSize: 10, fontWeight: 600, background: badge.bg, color: badge.color, borderRadius: 20, padding: "2px 8px" }}>{badge.label}</span>
-          <span style={{ fontSize: 10, color: "#94a3b8" }}>{timeAgo(msg.created_at)}</span>
+        <div className="flex flex-col items-end gap-[4px] shrink-0">
+          <span className="text-[10px] font-semibold rounded-lg py-[2px] px-[8px]" style={{ background: badge.bg, color: badge.color }}>{badge.label}</span>
+          <span className="text-[10px] text-ink-muted">{timeAgo(msg.created_at)}</span>
         </div>
       </div>
-      <div style={{ background: "#dcfce7", borderRadius: "4px 12px 12px 12px", padding: "12px 16px", fontSize: 13, color: "#0f172a", lineHeight: 1.6, maxWidth: "85%" }}>
+      <div className="bg-done-tint rounded-sm py-[12px] px-[16px] text-[13px] text-ink leading-[1.6] max-w-[85%]">
         {msg.content}
       </div>
     </div>
@@ -403,47 +375,39 @@ export default function WhatsAppPage() {
 
   if (loading) {
     return (
-      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", background: "#f8fafc" }}>
-        <span style={{ fontSize: 13, color: "#94a3b8" }}>Laden…</span>
+      <div className="flex-1 flex items-center justify-center bg-surface-sunken">
+        <span className="text-[13px] text-ink-muted">Laden…</span>
       </div>
     );
   }
 
   return (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: "DM Sans, Helvetica Neue, sans-serif" }}>
+    <div className="flex-1 flex flex-col overflow-hidden">
       {/* Topbar */}
-      <div style={{ height: 56, background: "#fff", borderBottom: "1px solid #e8ecf0", display: "flex", alignItems: "center", padding: "0 24px", flexShrink: 0 }}>
+      <div className="h-[56px] bg-surface border-b border-line flex items-center py-0 px-[24px] shrink-0">
         <div>
-          <span style={{ fontSize: 20, fontWeight: 700, color: "#0f172a", letterSpacing: "-0.5px" }}>WhatsApp Inbox</span>
-          <span style={{ fontSize: 13, color: "#94a3b8", marginLeft: 12 }}>
+          <span className="text-[20px] font-bold text-ink tracking-[-0.5px]">WhatsApp Inbox</span>
+          <span className="text-[13px] text-ink-muted ml-[12px]">
             {pending.length > 0 ? `${pending.length} ${pending.length === 1 ? "bericht wacht" : "berichten wachten"} op goedkeuring` : "Alles goedgekeurd"}
           </span>
         </div>
       </div>
 
-      <div style={{ flex: 1, overflowY: "auto", background: "#f8fafc", padding: "20px 24px" }}>
+      <div className="flex-1 overflow-y-auto bg-surface-sunken py-[20px] px-[24px]">
         {/* Info banner */}
-        <div style={{ background: "#fef9c3", border: "1px solid #fde047", borderRadius: 10, padding: "12px 16px", marginBottom: 16, fontSize: 12, color: "#854d0e" }}>
-          📱 Koppel 360dialog om berichten echt te versturen. Nu worden berichten als verzonden gemarkeerd.
+        <div className="bg-deadline-tint border border-deadline rounded-lg py-[12px] px-[16px] mb-[16px] text-[12px] text-deadline">
+          Koppel 360dialog om berichten echt te versturen. Nu worden berichten als verzonden gemarkeerd.
         </div>
 
         {/* Tabs */}
-        <div style={{ display: "flex", borderBottom: "1px solid #e8ecf0", marginBottom: 16, background: "#fff", borderRadius: "12px 12px 0 0", padding: "0 4px" }}>
+        <div className="flex border-b border-line mb-[16px] bg-surface rounded-lg py-0 px-[4px]">
           {TABS.map((t) => {
             const active = tab === t.id;
             return (
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                style={{
-                  padding: "12px 16px", background: "transparent", border: "none",
-                  borderBottom: active ? "2px solid #0284c7" : "2px solid transparent",
-                  color: active ? "#0284c7" : t.urgent ? "#ef4444" : "#64748b",
-                  fontWeight: active ? 600 : 400,
-                  fontSize: 13, cursor: "pointer",
-                  whiteSpace: "nowrap",
-                  fontFamily: "DM Sans, Helvetica Neue, sans-serif",
-                }}
+                className="py-[12px] px-[16px] bg-transparent border-0 text-[13px] cursor-pointer whitespace-nowrap" style={{ borderBottom: active ? "2px solid var(--petrol)" : "2px solid transparent", color: active ? "var(--petrol)" : t.urgent ? "var(--risk)" : "var(--ink-muted)", fontWeight: active ? 600 : 400 }}
               >
                 {t.label} ({t.count})
               </button>
@@ -453,13 +417,13 @@ export default function WhatsAppPage() {
 
         {/* Bulk approve bar */}
         {tab === "pending" && pending.length > 1 && (
-          <div style={{ background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 10, padding: "10px 16px", display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: "#0284c7" }}>
+          <div className="bg-petrol-tint border border-line rounded-lg py-[10px] px-[16px] flex justify-between items-center mb-[12px]">
+            <span className="text-[13px] font-semibold text-petrol">
               {pending.length} berichten wachten op goedkeuring
             </span>
             <button
               onClick={approveAll}
-              style={{ padding: "8px 18px", background: "#0284c7", color: "#fff", border: "none", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+              className="py-[8px] px-[18px] bg-petrol text-on-petrol border-0 rounded-lg text-[12px] font-semibold cursor-pointer"
             >
               Alles goedkeuren
             </button>
@@ -469,15 +433,15 @@ export default function WhatsAppPage() {
         {/* Content */}
         {shown.length === 0 ? (
           tab === "pending" ? (
-            <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 12, padding: 40, textAlign: "center" }}>
-              <div style={{ fontSize: 14, fontWeight: 600, color: "#16a34a", marginBottom: 4 }}>✅ Alle berichten goedgekeurd</div>
-              <div style={{ fontSize: 12, color: "#94a3b8" }}>Geen berichten wachten op goedkeuring</div>
+            <div className="bg-done-tint border border-line rounded-lg p-[40px] text-center">
+              <div className="text-[14px] font-semibold text-done mb-[4px]">Alle berichten goedgekeurd</div>
+              <div className="text-[12px] text-ink-muted">Geen berichten wachten op goedkeuring</div>
             </div>
           ) : (
-            <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: 12, padding: 48, textAlign: "center" }}>
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ margin: "0 auto 12px", display: "block" }}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
-              <div style={{ fontSize: 14, fontWeight: 600, color: "#0f172a", marginBottom: 4 }}>Nog geen berichten</div>
-              <div style={{ fontSize: 12, color: "#94a3b8" }}>Berichten worden automatisch aangemaakt door Transactly</div>
+            <div className="bg-surface border border-line rounded-lg p-[48px] text-center">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--ink-muted)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mt-0 mx-auto mb-[12px] block"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+              <div className="text-[14px] font-semibold text-ink mb-[4px]">Nog geen berichten</div>
+              <div className="text-[12px] text-ink-muted">Berichten worden automatisch aangemaakt door Transactly</div>
             </div>
           )
         ) : (

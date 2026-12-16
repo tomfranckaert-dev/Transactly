@@ -1,5 +1,5 @@
 "use client";
 
 export default function PrintButton() {
-  return <button onClick={() => window.print()} style={{ padding: "8px 14px", background: "#0284c7", color: "#fff", border: "none", borderRadius: 8, fontWeight: 600, cursor: "pointer" }}>Afdrukken / opslaan als PDF</button>;
+  return <button onClick={() => window.print()} className="py-[8px] px-[14px] bg-petrol text-on-petrol border-0 rounded-lg font-semibold cursor-pointer">Afdrukken / opslaan als PDF</button>;
 }

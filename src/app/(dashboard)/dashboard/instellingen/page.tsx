@@ -4,46 +4,39 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 const inp: React.CSSProperties = {
-  width: "100%", padding: "9px 12px", border: "1px solid #e8ecf0", borderRadius: "8px",
-  fontSize: "13px", color: "#0f172a", background: "#fff", outline: "none",
-  boxSizing: "border-box", fontFamily: "DM Sans, Helvetica Neue, sans-serif",
+  width: "100%", padding: "9px 12px", border: "1px solid var(--line)", borderRadius: "8px",
+  fontSize: "13px", color: "var(--ink)", background: "var(--surface)", outline: "none",
+  boxSizing: "border-box", fontFamily: "inherit",
 };
 const lbl: React.CSSProperties = {
-  display: "block", fontSize: "10px", fontWeight: "600", color: "#94a3b8",
+  display: "block", fontSize: "10px", fontWeight: "600", color: "var(--ink-muted)",
   textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: "6px",
 };
 
 function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "12px", overflow: "hidden", marginBottom: "16px" }}>
-      <div style={{ padding: "16px 20px", borderBottom: "1px solid #f1f5f9" }}>
-        <div style={{ fontSize: "14px", fontWeight: "600", color: "#0f172a" }}>{title}</div>
-        {subtitle && <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "2px" }}>{subtitle}</div>}
+    <div className="bg-surface border border-line rounded-lg overflow-hidden mb-[16px]">
+      <div className="py-[16px] px-[20px] border-b border-line">
+        <div className="text-[14px] font-semibold text-ink">{title}</div>
+        {subtitle && <div className="text-[12px] text-ink-muted mt-[2px]">{subtitle}</div>}
       </div>
-      <div style={{ padding: "20px" }}>{children}</div>
+      <div className="p-[20px]">{children}</div>
     </div>
   );
 }
 
 function Toggle({ checked, onChange, label, sub }: { checked: boolean; onChange: (v: boolean) => void; label: string; sub?: string }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid #f8fafc" }}>
+    <div className="flex items-center justify-between py-[12px] px-0 border-b border-line">
       <div>
-        <div style={{ fontSize: "13px", fontWeight: "500", color: "#0f172a" }}>{label}</div>
-        {sub && <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "2px" }}>{sub}</div>}
+        <div className="text-[13px] font-medium text-ink">{label}</div>
+        {sub && <div className="text-[11px] text-ink-muted mt-[2px]">{sub}</div>}
       </div>
       <button
         onClick={() => onChange(!checked)}
-        style={{
-          width: "40px", height: "22px", borderRadius: "11px", border: "none", cursor: "pointer",
-          background: checked ? "#0284c7" : "#e2e8f0", position: "relative", transition: "background 0.2s", flexShrink: 0,
-        }}
+        className="w-[40px] h-[22px] rounded-lg border-0 cursor-pointer relative transition-colors shrink-0" style={{ background: checked ? "var(--petrol)" : "var(--line)" }}
       >
-        <span style={{
-          position: "absolute", top: "3px", left: checked ? "21px" : "3px",
-          width: "16px", height: "16px", borderRadius: "50%", background: "#fff",
-          transition: "left 0.2s", boxShadow: "0 1px 3px rgba(0,0,0,0.15)",
-        }} />
+        <span className="absolute top-[3px] w-[16px] h-[16px] rounded-full bg-surface transition-colors" style={{ left: checked ? "21px" : "3px" }} />
       </button>
     </div>
   );
@@ -123,35 +116,35 @@ export default function InstellingenPage() {
   }
 
   return (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <div className="flex-1 flex flex-col overflow-hidden">
       {toast && (
-        <div style={{ position: "fixed", bottom: "24px", right: "24px", background: "#0f172a", color: "#fff", padding: "12px 18px", borderRadius: "10px", fontSize: "13px", fontWeight: "600", zIndex: 999, boxShadow: "0 4px 16px rgba(0,0,0,0.15)" }}>
+        <div className="fixed bottom-[24px] right-[24px] bg-ink text-on-petrol py-[12px] px-[18px] rounded-lg text-[13px] font-semibold z-[999]">
           {toast}
         </div>
       )}
 
       {/* Top bar */}
-      <div style={{ height: "56px", background: "#fff", borderBottom: "1px solid #e8ecf0", display: "flex", alignItems: "center", padding: "0 24px", flexShrink: 0 }}>
-        <span style={{ fontSize: "20px", fontWeight: "700", color: "#0f172a", letterSpacing: "-0.5px" }}>Instellingen</span>
-        <span style={{ fontSize: "13px", color: "#94a3b8", marginLeft: "12px" }}>Beheer je account en voorkeuren</span>
+      <div className="h-[56px] bg-surface border-b border-line flex items-center py-0 px-[24px] shrink-0">
+        <span className="text-[20px] font-bold text-ink tracking-[-0.5px]">Instellingen</span>
+        <span className="text-[13px] text-ink-muted ml-[12px]">Beheer je account en voorkeuren</span>
       </div>
 
-      <div style={{ flex: 1, overflowY: "auto", background: "#f8fafc", padding: "20px 24px" }}>
-        <div style={{ maxWidth: "640px" }}>
+      <div className="flex-1 overflow-y-auto bg-surface-sunken py-[20px] px-[24px]">
+        <div className="max-w-[640px]">
 
           {/* Profile */}
           <Section title="Profiel" subtitle="Je persoonlijke gegevens als makelaar">
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "12px" }}>
+            <div className="grid grid-cols-[1fr_1fr] gap-[12px] mb-[12px]">
               <div><label style={lbl}>Volledige naam</label><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Jan de Vries" style={inp} /></div>
               <div><label style={lbl}>Telefoonnummer</label><input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+31 6 12 34 56 78" style={inp} /></div>
               <div><label style={lbl}>E-mailadres</label><input value={email} onChange={(e) => setEmail(e.target.value)} style={inp} /></div>
               <div><label style={lbl}>Kantoor / Bedrijfsnaam</label><input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="De Vries Makelaardij" style={inp} /></div>
             </div>
-            <div style={{ display: "flex", gap: "8px" }}>
-              <button onClick={handleSaveProfile} disabled={saving} style={{ background: "#0284c7", border: "none", borderRadius: "8px", padding: "9px 18px", fontSize: "13px", fontWeight: "600", color: "#fff", cursor: "pointer", opacity: saving ? 0.6 : 1 }}>
+            <div className="flex gap-[8px]">
+              <button onClick={handleSaveProfile} disabled={saving} className="bg-petrol border-0 rounded-lg py-[9px] px-[18px] text-[13px] font-semibold text-on-petrol cursor-pointer" style={{ opacity: saving ? 0.6 : 1 }}>
                 {saving ? "Opslaan…" : "Wijzigingen opslaan"}
               </button>
-              <button onClick={handleChangePassword} style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: "8px", padding: "9px 18px", fontSize: "13px", fontWeight: "600", color: "#64748b", cursor: "pointer" }}>
+              <button onClick={handleChangePassword} className="bg-surface border border-line rounded-lg py-[9px] px-[18px] text-[13px] font-semibold text-ink-muted cursor-pointer">
                 Wachtwoord wijzigen
               </button>
             </div>
@@ -169,56 +162,56 @@ export default function InstellingenPage() {
           {/* Integrations */}
           <Section title="Integraties" subtitle="Verbonden externe systemen">
             {[
-              { label: "Realworks API Key", value: realworksKey, set: setRealworksKey, status: "Verbonden", statusColor: "#16a34a", statusBg: "#f0fdf4", statusBorder: "#bbf7d0" },
-              { label: "Anthropic API Key (AI berichten)", value: anthropicKey, set: setAnthropicKey, status: "Verbonden", statusColor: "#16a34a", statusBg: "#f0fdf4", statusBorder: "#bbf7d0" },
+              { label: "Realworks API Key", value: realworksKey, set: setRealworksKey, status: "Verbonden", statusColor: "var(--done)", statusBg: "var(--done-tint)", statusBorder: "var(--line)" },
+              { label: "Anthropic API Key (AI berichten)", value: anthropicKey, set: setAnthropicKey, status: "Verbonden", statusColor: "var(--done)", statusBg: "var(--done-tint)", statusBorder: "var(--line)" },
             ].map((item) => (
-              <div key={item.label} style={{ marginBottom: "14px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+              <div key={item.label} className="mb-[14px]">
+                <div className="flex justify-between items-center mb-[6px]">
                   <label style={lbl}>{item.label}</label>
-                  <span style={{ fontSize: "10px", fontWeight: "600", padding: "2px 8px", borderRadius: "20px", background: item.statusBg, color: item.statusColor, border: `1px solid ${item.statusBorder}` }}>{item.status}</span>
+                  <span className="text-[10px] font-semibold py-[2px] px-[8px] rounded-lg" style={{ background: item.statusBg, color: item.statusColor, border: `1px solid ${item.statusBorder}` }}>{item.status}</span>
                 </div>
                 <input type="password" value={item.value} onChange={(e) => item.set(e.target.value)} style={inp} />
               </div>
             ))}
-            <div style={{ background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: "8px", padding: "10px 14px", fontSize: "12px", color: "#0369a1" }}>
+            <div className="bg-petrol-tint border border-line rounded-lg py-[10px] px-[14px] text-[12px] text-petrol-strong">
               API sleutels worden versleuteld opgeslagen en nooit gedeeld.
             </div>
           </Section>
 
           {/* Daily digest */}
           <Section title="Dag e-mail digest" subtitle="Ontvang elke ochtend om 07:00 een overzicht van je dag">
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <div className="flex items-center justify-between">
               <div>
-                <div style={{ fontSize: "13px", fontWeight: "500", color: "#0f172a" }}>Ochtend digest</div>
-                <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "2px" }}>Urgente acties, agenda, courtage en openstaande berichten</div>
+                <div className="text-[13px] font-medium text-ink">Ochtend digest</div>
+                <div className="text-[11px] text-ink-muted mt-[2px]">Urgente acties, agenda, courtage en openstaande berichten</div>
               </div>
               <button
                 onClick={handleTestDigest}
-                style={{ padding: "8px 16px", background: "#fff", border: "1px solid #e8ecf0", borderRadius: "8px", fontSize: "12px", fontWeight: "600", color: "#64748b", cursor: "pointer", whiteSpace: "nowrap" }}
+                className="py-[8px] px-[16px] bg-surface border border-line rounded-lg text-[12px] font-semibold text-ink-muted cursor-pointer whitespace-nowrap"
               >
-                📧 Test dag email versturen
+                Test dag email versturen
               </button>
             </div>
           </Section>
 
           {/* Danger zone */}
           <Section title="Account" subtitle="Accountbeheer en gegevensverwijdering">
-            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#f8fafc", border: "1px solid #e8ecf0", borderRadius: "8px" }}>
+            <div className="flex flex-col gap-[10px]">
+              <div className="flex justify-between items-center py-[12px] px-[16px] bg-surface-sunken border border-line rounded-lg">
                 <div>
-                  <div style={{ fontSize: "13px", fontWeight: "500", color: "#0f172a" }}>Gegevens exporteren</div>
-                  <div style={{ fontSize: "11px", color: "#94a3b8" }}>Download al je deals en contacten als CSV</div>
+                  <div className="text-[13px] font-medium text-ink">Gegevens exporteren</div>
+                  <div className="text-[11px] text-ink-muted">Download al je deals en contacten als CSV</div>
                 </div>
-                <button onClick={() => { setToast("Export wordt voorbereid…"); setTimeout(() => setToast(""), 2500); }} style={{ padding: "7px 14px", background: "#fff", border: "1px solid #e8ecf0", borderRadius: "8px", fontSize: "12px", fontWeight: "600", color: "#64748b", cursor: "pointer" }}>
+                <button onClick={() => { setToast("Export wordt voorbereid…"); setTimeout(() => setToast(""), 2500); }} className="py-[7px] px-[14px] bg-surface border border-line rounded-lg text-[12px] font-semibold text-ink-muted cursor-pointer">
                   Exporteren
                 </button>
               </div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#fff1f2", border: "1px solid rgba(239,68,68,0.2)", borderRadius: "8px" }}>
+              <div className="flex justify-between items-center py-[12px] px-[16px] bg-risk-tint border border-risk-tint rounded-lg">
                 <div>
-                  <div style={{ fontSize: "13px", fontWeight: "500", color: "#ef4444" }}>Account verwijderen</div>
-                  <div style={{ fontSize: "11px", color: "#94a3b8" }}>Verwijder je account en alle gegevens permanent</div>
+                  <div className="text-[13px] font-medium text-risk">Account verwijderen</div>
+                  <div className="text-[11px] text-ink-muted">Verwijder je account en alle gegevens permanent</div>
                 </div>
-                <button style={{ padding: "7px 14px", background: "#fff", border: "1px solid rgba(239,68,68,0.3)", borderRadius: "8px", fontSize: "12px", fontWeight: "600", color: "#ef4444", cursor: "pointer" }}>
+                <button className="py-[7px] px-[14px] bg-surface border border-risk-tint rounded-lg text-[12px] font-semibold text-risk cursor-pointer">
                   Verwijderen
                 </button>
               </div>

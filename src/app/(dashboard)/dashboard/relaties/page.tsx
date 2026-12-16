@@ -79,8 +79,8 @@ const ACTIVE_STAGES = ["lead", "bezichtiging", "bod", "koopakte", "voorwaarden",
 
 function SectionCard({ header, children }: { header: string; children: React.ReactNode }) {
   return (
-    <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: 12, padding: 16, marginBottom: 16 }}>
-      <div style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: 14 }}>
+    <div className="bg-surface border border-line rounded-lg p-[16px] mb-[16px]">
+      <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[14px]">
         {header}
       </div>
       {children}
@@ -95,23 +95,17 @@ function ActionRow({
   buttonLabel: string; sent: boolean; onAction: () => void;
 }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "10px 0", borderBottom: "1px solid #f8fafc" }}>
-      <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-        <span style={{ fontSize: 18, lineHeight: 1 }}>{icon}</span>
+    <div className="flex items-center justify-between gap-[12px] py-[10px] px-0 border-b border-line">
+      <div className="flex items-start gap-[10px]">
+        <span className="text-[18px] leading-[1]">{icon}</span>
         <div>
-          <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a", marginBottom: 1 }}>{title}</div>
-          {sub && <div style={{ fontSize: 11, color: "#94a3b8" }}>{sub}</div>}
+          <div className="text-[13px] font-semibold text-ink mb-[1px]">{title}</div>
+          {sub && <div className="text-[11px] text-ink-muted">{sub}</div>}
         </div>
       </div>
       <button
         onClick={() => !sent && onAction()}
-        style={{
-          padding: "5px 12px", borderRadius: 6, fontSize: 11, fontWeight: 600, flexShrink: 0,
-          background: sent ? "#f0fdf4" : "#fff",
-          border: `1px solid ${sent ? "#bbf7d0" : "#e8ecf0"}`,
-          color: sent ? "#16a34a" : "#64748b",
-          cursor: sent ? "default" : "pointer",
-        }}
+        className="py-[5px] px-[12px] rounded-md text-[11px] font-semibold shrink-0" style={{ background: sent ? "var(--done-tint)" : "var(--surface)", border: `1px solid ${sent ? "var(--line)" : "var(--line)"}`, color: sent ? "var(--done)" : "var(--ink-muted)", cursor: sent ? "default" : "pointer" }}
       >
         {sent ? "✓ Verzonden" : buttonLabel}
       </button>
@@ -121,14 +115,10 @@ function ActionRow({
 
 function Avatar({ name, role }: { name: string; role: "Koper" | "Verkoper" }) {
   const bg = role === "Koper"
-    ? "linear-gradient(135deg, #0ea5e9, #0284c7)"
-    : "linear-gradient(135deg, #818cf8, #6366f1)";
+    ? "var(--petrol)"
+    : "var(--petrol)";
   return (
-    <div style={{
-      width: 36, height: 36, borderRadius: "50%", background: bg, flexShrink: 0,
-      display: "flex", alignItems: "center", justifyContent: "center",
-      color: "#fff", fontSize: 13, fontWeight: 700,
-    }}>
+    <div className="w-[36px] h-[36px] rounded-full shrink-0 flex items-center justify-center text-on-petrol text-[13px] font-bold" style={{ background: bg }}>
       {initials(name)}
     </div>
   );
@@ -137,11 +127,7 @@ function Avatar({ name, role }: { name: string; role: "Koper" | "Verkoper" }) {
 function RolePill({ role }: { role: "Koper" | "Verkoper" }) {
   const isKoper = role === "Koper";
   return (
-    <span style={{
-      fontSize: 9, fontWeight: 700, borderRadius: 20, padding: "2px 7px",
-      background: isKoper ? "#dbeafe" : "#ede9fe",
-      color: isKoper ? "#1d4ed8" : "#6d28d9",
-    }}>
+    <span className="text-[9px] font-bold rounded-lg py-[2px] px-[7px]" style={{ background: isKoper ? "var(--petrol-tint)" : "var(--petrol-tint)", color: isKoper ? "var(--petrol-strong)" : "var(--petrol-strong)" }}>
       {role}
     </span>
   );
@@ -271,47 +257,47 @@ export default function RelatiesPage() {
 
   if (loading) {
     return (
-      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", background: "#f8fafc" }}>
-        <span style={{ fontSize: 13, color: "#94a3b8" }}>Laden…</span>
+      <div className="flex-1 flex items-center justify-center bg-surface-sunken">
+        <span className="text-[13px] text-ink-muted">Laden…</span>
       </div>
     );
   }
 
   return (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: "DM Sans, Helvetica Neue, sans-serif" }}>
+    <div className="flex-1 flex flex-col overflow-hidden">
       {toast && (
-        <div style={{ position: "fixed", bottom: 24, right: 24, background: "#0f172a", color: "#fff", padding: "12px 18px", borderRadius: 10, fontSize: 13, fontWeight: 600, zIndex: 999, boxShadow: "0 4px 16px rgba(0,0,0,0.15)" }}>
+        <div className="fixed bottom-[24px] right-[24px] bg-ink text-on-petrol py-[12px] px-[18px] rounded-lg text-[13px] font-semibold z-[999]">
           {toast}
         </div>
       )}
 
       {/* Topbar */}
-      <div style={{ height: 56, background: "#fff", borderBottom: "1px solid #e8ecf0", display: "flex", alignItems: "center", padding: "0 24px", flexShrink: 0 }}>
+      <div className="h-[56px] bg-surface border-b border-line flex items-center py-0 px-[24px] shrink-0">
         <div>
-          <span style={{ fontSize: 20, fontWeight: 700, color: "#0f172a", letterSpacing: "-0.5px" }}>Relaties</span>
-          <span style={{ fontSize: 13, color: "#94a3b8", marginLeft: 12 }}>Jouw netwerk en nazorg</span>
+          <span className="text-[20px] font-bold text-ink tracking-[-0.5px]">Relaties</span>
+          <span className="text-[13px] text-ink-muted ml-[12px]">Jouw netwerk en nazorg</span>
         </div>
       </div>
 
       {/* Scrollable content */}
-      <div style={{ flex: 1, overflowY: "auto", background: "#f8fafc", padding: "20px 24px" }}>
+      <div className="flex-1 overflow-y-auto bg-surface-sunken py-[20px] px-[24px]">
 
         {/* ── Jubilea & Verjaardagen ── */}
-        <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: 12, padding: "16px 20px", marginBottom: 16 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: jubileaOpen ? 12 : 0 }}>
-            <div style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px" }}>
-              🎂 Verjaardagen &amp; Jubilea
+        <div className="bg-surface border border-line rounded-lg py-[16px] px-[20px] mb-[16px]">
+          <div className="flex justify-between items-center" style={{ marginBottom: jubileaOpen ? 12 : 0 }}>
+            <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px]">
+              Verjaardagen &amp; Jubilea
             </div>
             <button
               onClick={() => setJubileaOpen((o) => !o)}
-              style={{ background: "none", border: "none", cursor: "pointer", color: "#94a3b8", fontSize: 18, lineHeight: 1, padding: "0 4px" }}
+              className="bg-transparent border-0 cursor-pointer text-ink-muted text-[18px] leading-[1] py-0 px-[4px]"
             >
               {jubileaOpen ? "−" : "+"}
             </button>
           </div>
           {jubileaOpen && (
             todayJubilea.length === 0 && weekJubilea.length === 0 ? (
-              <div style={{ fontSize: 12, color: "#94a3b8", textAlign: "center", padding: "8px 0" }}>
+              <div className="text-[12px] text-ink-muted text-center py-[8px] px-0">
                 Geen jubilea deze week
               </div>
             ) : (
@@ -323,20 +309,20 @@ export default function RelatiesPage() {
                   return (
                     <div
                       key={key}
-                      style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 0", borderBottom: (i < todayJubilea.length - 1 || weekJubilea.length > 0) ? "1px solid #f8fafc" : "none" }}
+                      className="flex items-center gap-[12px] py-[8px] px-0" style={{ borderBottom: (i < todayJubilea.length - 1 || weekJubilea.length > 0) ? "1px solid var(--line)" : "none" }}
                     >
-                      <span style={{ fontSize: 20, flexShrink: 0 }}>🏠</span>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a" }}>
+                      <span className="text-[20px] shrink-0"></span>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-[13px] font-semibold text-ink">
                           {years} jaar geleden verkocht — {addr}
                         </div>
-                        <div style={{ fontSize: 11, color: "#94a3b8" }}>
+                        <div className="text-[11px] text-ink-muted">
                           Koper: {deal.buyer?.name ?? "Onbekend"} · Vandaag jubileum!
                         </div>
                       </div>
                       <button
                         onClick={() => router.push(`/dashboard/${deal.id}?section=whatsapp`)}
-                        style={{ fontSize: 11, padding: "4px 10px", borderRadius: 6, background: "#f5f3ff", border: "1px solid #ddd6fe", color: "#7c3aed", cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0 }}
+                        className="text-[11px] py-[4px] px-[10px] rounded-md bg-petrol-tint border border-line text-petrol cursor-pointer whitespace-nowrap shrink-0"
                       >
                         Stuur bericht
                       </button>
@@ -351,20 +337,20 @@ export default function RelatiesPage() {
                   return (
                     <div
                       key={key}
-                      style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 0", borderBottom: i < weekJubilea.length - 1 ? "1px solid #f8fafc" : "none" }}
+                      className="flex items-center gap-[12px] py-[8px] px-0" style={{ borderBottom: i < weekJubilea.length - 1 ? "1px solid var(--line)" : "none" }}
                     >
-                      <span style={{ fontSize: 20, flexShrink: 0 }}>📅</span>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a" }}>
+                      <span className="text-[20px] shrink-0"></span>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-[13px] font-semibold text-ink">
                           {years} jaar geleden verkocht — {addr}
                         </div>
-                        <div style={{ fontSize: 11, color: "#94a3b8" }}>
+                        <div className="text-[11px] text-ink-muted">
                           Koper: {deal.buyer?.name ?? "Onbekend"} · Over {daysLeft} dag{daysLeft === 1 ? "" : "en"}
                         </div>
                       </div>
                       <button
                         onClick={() => router.push(`/dashboard/${deal.id}?section=whatsapp`)}
-                        style={{ fontSize: 11, padding: "4px 10px", borderRadius: 6, background: "#f0f9ff", border: "1px solid #bae6fd", color: "#0284c7", cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0 }}
+                        className="text-[11px] py-[4px] px-[10px] rounded-md bg-petrol-tint border border-line text-petrol cursor-pointer whitespace-nowrap shrink-0"
                       >
                         Stuur bericht
                       </button>
@@ -379,7 +365,7 @@ export default function RelatiesPage() {
         {/* ── Section 1: VANDAAG ── */}
         <SectionCard header="Vandaag">
           {todayItems === 0 ? (
-            <div style={{ textAlign: "center", padding: "16px 0", fontSize: 13, fontWeight: 600, color: "#16a34a" }}>
+            <div className="text-center py-[16px] px-0 text-[13px] font-semibold text-done">
               ✓ Geen actie vereist vandaag
             </div>
           ) : (
@@ -392,7 +378,7 @@ export default function RelatiesPage() {
                 return (
                   <ActionRow
                     key={key}
-                    icon="🏠"
+                    icon=""
                     title={`${years} jaar geleden verkocht — ${addr}`}
                     sub={`Koper: ${name}`}
                     buttonLabel="Stuur jubileum bericht"
@@ -413,7 +399,7 @@ export default function RelatiesPage() {
                 return (
                   <ActionRow
                     key={key}
-                    icon="⭐"
+                    icon=""
                     title={`Review nog niet gevraagd — ${addr}`}
                     sub={`${days} dagen geleden gesloten`}
                     buttonLabel="Vraag review"
@@ -434,7 +420,7 @@ export default function RelatiesPage() {
                 return (
                   <ActionRow
                     key={key}
-                    icon="💬"
+                    icon=""
                     title={`Geen contact in ${months} maanden — ${addr}`}
                     buttonLabel="Stuur check-in bericht"
                     sent={sent.has(key)}
@@ -453,7 +439,7 @@ export default function RelatiesPage() {
         {/* ── Section 2: DEZE WEEK ── */}
         <SectionCard header="Deze week">
           {weekJubilea.length === 0 ? (
-            <div style={{ fontSize: 13, color: "#94a3b8", textAlign: "center", padding: "12px 0" }}>
+            <div className="text-[13px] text-ink-muted text-center py-[12px] px-0">
               Geen jubilea de komende 7 dagen
             </div>
           ) : (
@@ -465,7 +451,7 @@ export default function RelatiesPage() {
               return (
                 <ActionRow
                   key={key}
-                  icon="📅"
+                  icon=""
                   title={`Jubileum over ${days} dagen — ${addr}`}
                   sub={`${years} jaar — Koper: ${deal.buyer?.name ?? "onbekend"}`}
                   buttonLabel="Plan bericht in"
@@ -483,31 +469,28 @@ export default function RelatiesPage() {
 
         {/* ── Section 3: MATCH ALERTS ── */}
         <SectionCard header="Match alerts">
-          <div style={{ fontSize: 11, color: "#94a3b8", marginTop: -8, marginBottom: 12 }}>
+          <div className="text-[11px] text-ink-muted mt-[-8px] mb-[12px]">
             Kopers uit eerdere transacties die matchen met jouw aanbod
           </div>
           {matchAlerts.length === 0 ? (
-            <div style={{ fontSize: 13, color: "#94a3b8", textAlign: "center", padding: "12px 0" }}>
+            <div className="text-[13px] text-ink-muted text-center py-[12px] px-0">
               Geen matches gevonden op basis van prijsklasse en stad
             </div>
           ) : (
             matchAlerts.map((m, i) => (
               <div
                 key={`${m.buyerName}-${m.listingId}`}
-                style={{
-                  background: "#f5f3ff", border: "1px solid #ddd6fe", borderRadius: 8,
-                  padding: 12, marginBottom: i < matchAlerts.length - 1 ? 8 : 0,
-                }}
+                className="bg-petrol-tint border border-line rounded-lg p-[12px]" style={{ marginBottom: i < matchAlerts.length - 1 ? 8 : 0 }}
               >
-                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
+                <div className="flex items-start justify-between gap-[10px]">
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a", marginBottom: 2 }}>
+                    <div className="text-[13px] font-semibold text-ink mb-[2px]">
                       {m.buyerName} kocht eerder in {m.city}
                     </div>
-                    <div style={{ fontSize: 11, color: "#7c3aed", marginBottom: 1 }}>
+                    <div className="text-[11px] text-petrol mb-[1px]">
                       Mogelijk interesse in: {m.listingAddress}
                     </div>
-                    <div style={{ fontSize: 11, color: "#6d28d9", fontWeight: 600 }}>
+                    <div className="text-[11px] text-petrol-strong font-semibold">
                       {fmt(m.listingPrice)}
                     </div>
                   </div>
@@ -516,11 +499,7 @@ export default function RelatiesPage() {
                       href={`https://wa.me/${m.buyerPhone.replace(/\D/g, "")}?text=${encodeURIComponent(`Hoi ${m.buyerName.split(" ")[0]}, ik heb een woning die goed bij je past. Heb je even?`)}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      style={{
-                        padding: "5px 10px", background: "#f0fdf4", border: "1px solid #bbf7d0",
-                        borderRadius: 6, color: "#16a34a", fontSize: 11, fontWeight: 600,
-                        textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4, flexShrink: 0,
-                      }}
+                      className="py-[5px] px-[10px] bg-done-tint border border-line rounded-md text-done text-[11px] font-semibold no-underline inline-flex items-center gap-[4px] shrink-0"
                     >
                       <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M11.5 2C6.262 2 2 6.262 2 11.5c0 1.89.528 3.655 1.443 5.163L2 22l5.453-1.424A9.455 9.455 0 0011.5 21C16.738 21 21 16.738 21 11.5S16.738 2 11.5 2z"/></svg>
                       WhatsApp sturen
@@ -533,25 +512,25 @@ export default function RelatiesPage() {
         </SectionCard>
 
         {/* ── Section 4: ALLE RELATIES ── */}
-        <div style={{ background: "#fff", border: "1px solid #e8ecf0", borderRadius: 12, padding: 16 }}>
+        <div className="bg-surface border border-line rounded-lg p-[16px]">
           {/* Header + search */}
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
-            <div style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px" }}>
+          <div className="flex items-center justify-between mb-[14px]">
+            <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px]">
               Alle relaties
             </div>
-            <div style={{ background: "#f8fafc", border: "1px solid #e8ecf0", borderRadius: 7, padding: "5px 10px", display: "flex", alignItems: "center", gap: 5 }}>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <div className="bg-surface-sunken border border-line rounded-lg py-[5px] px-[10px] flex items-center gap-[5px]">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--ink-muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
               <input
                 placeholder="Zoek op naam…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                style={{ border: "none", background: "transparent", fontSize: 12, color: "#0f172a", outline: "none", width: 140 }}
+                className="border-0 bg-transparent text-[12px] text-ink outline-none w-[140px]"
               />
             </div>
           </div>
 
           {/* Tab toggle */}
-          <div style={{ display: "flex", gap: 6, marginBottom: 14 }}>
+          <div className="flex gap-[6px] mb-[14px]">
             {(["actief", "gesloten"] as const).map((t) => {
               const count = t === "actief" ? activeRelations.length : closedRelations.length;
               const active2 = tab === t;
@@ -559,13 +538,7 @@ export default function RelatiesPage() {
                 <button
                   key={t}
                   onClick={() => setTab(t)}
-                  style={{
-                    padding: "5px 14px", borderRadius: 20, fontSize: 12, fontWeight: active2 ? 700 : 400,
-                    background: active2 ? "#0284c7" : "#f8fafc",
-                    color: active2 ? "#fff" : "#64748b",
-                    border: active2 ? "1px solid #0284c7" : "1px solid #e8ecf0",
-                    cursor: "pointer",
-                  }}
+                  className="py-[5px] px-[14px] rounded-lg text-[12px] cursor-pointer" style={{ fontWeight: active2 ? 700 : 400, background: active2 ? "var(--petrol)" : "var(--surface-sunken)", color: active2 ? "var(--on-petrol)" : "var(--ink-muted)", border: active2 ? "1px solid var(--petrol)" : "1px solid var(--line)" }}
                 >
                   {t.charAt(0).toUpperCase() + t.slice(1)} ({count})
                 </button>
@@ -578,38 +551,30 @@ export default function RelatiesPage() {
             <div
               key={r.key}
               onClick={() => router.push(`/dashboard/${r.dealId}`)}
-              style={{
-                display: "flex", alignItems: "center", gap: 12, padding: "12px 0",
-                borderBottom: i < arr.length - 1 ? "1px solid #f8fafc" : "none",
-                cursor: "pointer",
-              }}
+              className="flex items-center gap-[12px] py-[12px] px-0 cursor-pointer" style={{ borderBottom: i < arr.length - 1 ? "1px solid var(--line)" : "none" }}
             >
               <Avatar name={r.name} role={r.role} />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 1 }}>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: "#0f172a" }}>{r.name}</span>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-[6px] mb-[1px]">
+                  <span className="text-[13px] font-semibold text-ink">{r.name}</span>
                   {r.partnerName && (
-                    <span style={{ fontSize: 11, color: "#94a3b8" }}>& {r.partnerName}</span>
+                    <span className="text-[11px] text-ink-muted">& {r.partnerName}</span>
                   )}
                   <RolePill role={r.role} />
                 </div>
-                <div style={{ fontSize: 11, color: "#94a3b8" }}>{r.address}</div>
+                <div className="text-[11px] text-ink-muted">{r.address}</div>
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-                <span style={{ fontSize: 11, color: "#94a3b8" }}>
+              <div className="flex items-center gap-[8px] shrink-0">
+                <span className="text-[11px] text-ink-muted">
                   {r.isClosed ? formatDateShort(r.createdAt) : `${daysSince(r.createdAt)}d geleden`}
                 </span>
                 {r.phone && (
                   <a
-                    href={`https://wa.me/${r.phone.replace(/\D/g, "")}?text=${encodeURIComponent(`Hoi ${firstName(r.name)}! 👋`)}`}
+                    href={`https://wa.me/${r.phone.replace(/\D/g, "")}?text=${encodeURIComponent(`Hoi ${firstName(r.name)}! `)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    style={{
-                      padding: "4px 8px", background: "#f0fdf4", border: "1px solid #bbf7d0",
-                      borderRadius: 6, color: "#16a34a", fontSize: 10, fontWeight: 600,
-                      textDecoration: "none",
-                    }}
+                    className="py-[4px] px-[8px] bg-done-tint border border-line rounded-md text-done text-[10px] font-semibold no-underline"
                   >
                     WA
                   </a>
@@ -619,7 +584,7 @@ export default function RelatiesPage() {
           ))}
 
           {(tab === "actief" ? activeRelations : closedRelations).length === 0 && (
-            <div style={{ textAlign: "center", padding: "32px 0", fontSize: 13, color: "#94a3b8" }}>
+            <div className="text-center py-[32px] px-0 text-[13px] text-ink-muted">
               {search ? `Geen resultaten voor '${search}'` : "Geen relaties in dit tabblad"}
             </div>
           )}
