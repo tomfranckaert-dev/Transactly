@@ -1,0 +1,149 @@
+# Transactly v2: plan and status
+
+Source of truth for this round: the v2 prompt (goal, non-negotiables N1–N7, phases 0–8).
+This file tracks every requirement ID, where it lives and the evidence that it is done.
+Status: **done** (on a v2 branch, with evidence), **partly** (some of it exists, possibly on an older branch), **todo**.
+
+Last update: Phase 0, 16 Dec 2026.
+
+## Phase 0: inventory (no code changes)
+
+### Branches compared with `main` (9da5c6f)
+
+| Branch | vs main | What it holds | Plan |
+| --- | --- | --- | --- |
+| `feat/bedenktijd` | +1 / −0 | `src/lib/bedenktijd.ts` (art. 7:2 BW + Algemene termijnenwet, `messageDay()`), `tests/bedenktijd.test.ts` (node:test) | Merge in phase 1 (F1). |
+| `feat/reliable-deadlines` | +8 / −1 | `src/lib/metrics.ts` (one KPI layer), `alerts.ts` ("Vandaag doen", max 1 per deal, top 5), `deadlines.ts`, `dates.ts` (working days, Dutch holidays), `drafts.ts` (approval-only client updates), `weekly-report.ts` + printable `weekrapport` page, conditions editor, `conditions` migration (not applied), seed with one fictional region and price per m², "demo-koppeling" labels, Playwright smoke test, `docs/data-dictionary.md`. 43 unit tests (`it`/`test` calls), **on vitest**. | Merge in phase 1; port its tests to node:test (N6). Bedenktijd in `deadlines.ts` (koopakte + 3 working days) is replaced by `bedenktijd.ts`. `conditions` becomes `milestones` (F2, see open question 1). |
+| `feat/design-precise` | +4 / −0 | Design tokens (light/dark), Tailwind mapping, self-hosted Inter Tight + JetBrains Mono, `src/components/ui` (Button, Chip, Stamp, KpiTile, DealTable, 8 render tests), app shell (light sidebar, mobile top bar, dismissable nav sheet, bottom tabs), one-off codemod (colours → tokens, emoji/gradients/shadows removed, static inline styles → Tailwind), pure `src/lib/demo-data.ts` (incl. daily Funda demo figures), local Supabase mock and screenshot script. Preview build green. | Phase 2 (and F4/G). Its codemod ran on `main`'s pages; to avoid conflicts with `reliable-deadlines` the codemod is re-run on top of phase 1 instead of merging the rewritten pages. Non-page commits (tokens, fonts, ui, shell, demo data, mock) are carried over. |
+| `feat/sentry` | +1 / −0 | Sentry (`@sentry/nextjs`), off until a DSN is set | Not this round (waits for Tom's DSN). |
+| `claude/build-documents-section-Z4X5x` | +11 / −100 | Old (May 2026) deal-page sections: documents tracker, calls, overdracht checklist with meter readings, seller dashboard with Funda chart, onboarding | Stale. Ideas reused for A1 (inspection checklist) and L4; code not merged. |
+| `claude/fix-typescript-errors-zczvH`, `feature/demo-account`, `fix/demo-seed-and-rls`, `feat/real-addresses` | +0 | Already in `main` | Candidates for deletion; **ask Tom first (N7)**. |
+
+### Schema
+
+`supabase/migrations` on `main` holds one file (`20261215_scope_documents_viewings.sql`: `documents.owner_id/signed`, RLS for `documents` and `viewings`). The base schema is **not in the repo**.
+Tables the code reads or writes: `agents, bezichtigingen, calls, conditions, contacts, deals, documents, marketing_costs, messages, viewings, viewings_guests, whatsapp_sequences, wwft_entries`.
+
+| Table | State |
+| --- | --- |
+| `conditions` | Used by the deal page, but not in the live schema according to the prompt; migration only on `feat/reliable-deadlines` (not applied). Replaced by `milestones` (F2). |
+| `bids` | Missing. The deal stage `bod` is the only trace of bids. |
+| `milestones` | Missing. |
+| `funda_stats` | Missing. |
+| `documents` | Exists (owner_id/signed added by the 15 Dec migration). Storage bucket and `extractions` missing. |
+| `viewings` | Exists; has no `source` column, so Funda viewing requests cannot be counted yet (G1). |
+
+### Findings that touch the non-negotiables
+
+- N2: `Move.nl` appears as if integrated (Wwft card: "Identiteitsverificatie verloopt via Move.nl", document sources "Move.nl/Realworks/Kadaster") on every branch. `package.json` name is `dealflow`. To fix in D4/W6.
+- N3: `/api/generate-message` calls the AI provider without a schema or zod; there is a demo mode for the demo user, but no `AI_MODE=demo` switch.
+- N4: the Wwft FIU card shows "Geen aanleiding voor ..." as a default outcome. To fix in W3.
+- N1: no trace of Kindt + Biesbroeck in any branch (`git grep -i "kindt|biesbroeck"`: no hits). The demo office is called "Voorbeeld Makelaars (demo)"; must become "Havenstad Makelaars" (F4).
+
+## Branch lineage for this round
+
+`main` → `v2/0-inventory` (this file) → `v2/1-foundation` → `v2/2-design` → `v2/3-dashboard` → `v2/4-wwft` → `v2/5-afwikkeling` → `v2/6-funda` → `v2/7-documents` → `v2/8-agenda`.
+One PR per phase into `main`, not merged without Tom (N7). Each PR: what changed, screenshots 1440×900 and 390×844, test output, open questions.
+
+## Requirements
+
+### Non-negotiables (checked before every commit)
+
+| ID | Status | Notes |
+| --- | --- | --- |
+| N1 | partly | No K+B data found. Demo office name and agents still to change (F4). |
+| N2 | todo | Move.nl labels, `dealflow` package name (D4, W6). `reliable-deadlines` already labels some integrations "Demo-koppeling". |
+| N3 | todo | Phase 7 (`src/lib/extract`) and `/api/generate-message`. |
+| N4 | todo | W3, audit log. |
+| N5 | partly | `feat/design-precise` (D1–D4). |
+| N6 | partly | `npm test` = `tsx --test` on `main`; `reliable-deadlines` switched to vitest (to be ported back). |
+| N7 | ongoing | Stop points: live migrations, merge to main, deleting branches, paid services. |
+
+### Phase 1: foundation
+
+| ID | Status | Branch | Notes |
+| --- | --- | --- | --- |
+| F1 | todo | `feat/bedenktijd` | Merge, keep tests. |
+| F2 | partly | `feat/reliable-deadlines` (conditions only) | bids, milestones, funda_stats, extractions to write. Migration files only. |
+| F3 | partly | `feat/reliable-deadlines` | `metrics.ts` used by Pipeline, Overzicht, Kantoor, digest. Statistieken still has its own query (selects `deals.updated_at`, which the seed never sets: likely the cause of "Nog geen deals"). KPI set to extend: sold this quarter, avg days to sale. |
+| F4 | partly | `feat/reliable-deadlines`, `feat/design-precise` | One region and price per m² exist; pure generator exists. Missing: Havenstad Makelaars, 4 agents + assistant, buy/rent mix, viewing time rules, feedback on every past viewing. |
+| F5 | todo | | Invariant tests. |
+
+### Phase 2: design and mobile
+
+| ID | Status | Branch | Notes |
+| --- | --- | --- | --- |
+| D1 | done | `feat/design-precise` | `src/app/globals.css`, `tailwind.config.ts`. To carry over. |
+| D2 | done | `feat/design-precise` | Self-hosted fonts, DM Sans removed. |
+| D3 | partly | `feat/design-precise` | Components and render tests exist; not yet used on pages. |
+| D4 | partly | `feat/design-precise` | Codemod done on main's pages; 244 inline styles, Move.nl labels and card-grid deal lists remain. |
+| D5 | partly | `feat/design-precise` | Shell done (top bar, sheet that closes on tap outside/Escape, bottom tabs). Pages, KPI grid, stacked tables, WhatsApp banner to do. |
+
+### Phase 3: living dashboard
+
+| ID | Status | Branch | Notes |
+| --- | --- | --- | --- |
+| L1 | partly | `feat/reliable-deadlines` | "Vandaag doen" with ranking deadline → courtage → idle, max 5 and "Alles tonen". KPIs not yet all clickable. |
+| L2 | todo | | |
+| L3 | todo | | |
+| L4 | partly | `feat/reliable-deadlines` | Printable weekly report per deal; no Funda funnel, no top 3 plus/minus. |
+
+### Phase 4: Wwft
+
+| ID | Status | Notes |
+| --- | --- | --- |
+| W1 | todo | List (`wwft_entries`) and dossier use separate logic today. |
+| W2 | todo | |
+| W3 | todo | FIU card has a default answer (N4). |
+| W4 | todo | |
+| W5 | todo | |
+| W6 | todo | Move.nl labels, "Dealflow". |
+| W7 | todo | |
+
+### Phase 5: afwikkeling
+
+| ID | Status | Notes |
+| --- | --- | --- |
+| A1 | partly | Conditions editor and deadline guard on `feat/reliable-deadlines`; inspection checklist idea on the stale documents branch. |
+| A2 | todo | |
+| A3 | todo | |
+| A4 | partly | `messageDay()` in `bedenktijd.ts`; approval-only drafts in `drafts.ts`. Templates file `FEATURE-transactly-afwikkeling.md` is **not in the repo** (open question 3). |
+| A5 | todo | |
+
+### Phase 6: Funda
+
+| ID | Status | Notes |
+| --- | --- | --- |
+| G1 | todo | |
+| G2 | partly | Demo daily figures with consistent ratios in `feat/design-precise` `demo-data.ts`; `funda.ts` and tests to write. |
+| G3 | todo | |
+
+### Phase 7: documents
+
+| ID | Status | Notes |
+| --- | --- | --- |
+| H1–H6 | todo | `documents` table exists; no storage bucket, no extraction. |
+
+### Phase 8: agenda and widget
+
+| ID | Status | Notes |
+| --- | --- | --- |
+| K1 | partly | `/dashboard/agenda` exists (list from `bezichtigingen`); no grouping, gaps or free slots. |
+| K2 | todo | |
+
+## Not in this round (noted, not built)
+
+Realworks read-only sync, WeFact invoice push, Google Drive / SharePoint connectors, WhatsApp Business, MCP server, merge of `feat/sentry` (waits for Tom's DSN), self-booking for buyers, Belgian buyer flow, rentals.
+
+## Open questions for Tom
+
+1. **conditions vs milestones.** `feat/reliable-deadlines` adds a `conditions` table (not applied). F2 says `milestones` replaces it. Plan: drop the `conditions` migration, store conditions as milestones (`type = 'voorwaarde_financiering'` etc.) and move the conditions editor onto milestones. OK?
+2. **Agents in the demo.** F4 wants 4 agents + 1 office assistant. If `agents.id` must match a login user, the seed creates 4 extra auth users flagged `is_demo` (no password shared). Alternative: agents without login. Which do you prefer?
+3. **`FEATURE-transactly-afwikkeling.md`** (A4 message templates) is not in the repository. Can you add it, or should I write the templates?
+4. **Base schema.** Only one migration is in the repo. A schema-only dump (`supabase db dump --schema-only`, no data) would let me write migrations against the real tables instead of guessing.
+5. **Old branches.** `claude/fix-typescript-errors-zczvH`, `feature/demo-account`, `fix/demo-seed-and-rls`, `feat/real-addresses` are fully in `main`; `claude/build-documents-section-Z4X5x` is stale. Delete them? (I will not delete without a yes.)
+6. **Rent mix (F4) vs "rentals not in this round".** I read this as: demo data may contain rentals, but no rental-specific flow is built.
+
+## Next
+
+Phase 1 on `v2/1-foundation`: merge `feat/bedenktijd` and `feat/reliable-deadlines`, port vitest tests to node:test, write migration files (bids, milestones, funda_stats, extractions, `viewings.source`), extend `metrics.ts` and use it on Statistieken, seed generator and invariant tests.
