@@ -108,7 +108,7 @@ export default function InstellingenPage() {
       headers: { authorization: `Bearer ${process.env.NEXT_PUBLIC_CRON_SECRET ?? ""}` },
     });
     if (res.ok) {
-      setToast(`Email verstuurd naar ${email} ✓`);
+      setToast(`E-mail verstuurd naar ${email}`);
     } else {
       setToast("Versturen mislukt — controleer CRON_SECRET");
     }
@@ -135,10 +135,10 @@ export default function InstellingenPage() {
           {/* Profile */}
           <Section title="Profiel" subtitle="Je persoonlijke gegevens als makelaar">
             <div className="grid grid-cols-[1fr_1fr] gap-[12px] mb-[12px]">
-              <div><label style={lbl}>Volledige naam</label><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Jan de Vries" style={inp} /></div>
+              <div><label style={lbl}>Volledige naam</label><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Bijv. Jan de Vries" style={inp} /></div>
               <div><label style={lbl}>Telefoonnummer</label><input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+31 6 12 34 56 78" style={inp} /></div>
               <div><label style={lbl}>E-mailadres</label><input value={email} onChange={(e) => setEmail(e.target.value)} style={inp} /></div>
-              <div><label style={lbl}>Kantoor / Bedrijfsnaam</label><input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="De Vries Makelaardij" style={inp} /></div>
+              <div><label style={lbl}>Kantoor / Bedrijfsnaam</label><input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Bijv. Havenstad Makelaars" style={inp} /></div>
             </div>
             <div className="flex gap-[8px]">
               <button onClick={handleSaveProfile} disabled={saving} className="bg-petrol border-0 rounded-lg py-[9px] px-[18px] text-[13px] font-semibold text-on-petrol cursor-pointer" style={{ opacity: saving ? 0.6 : 1 }}>

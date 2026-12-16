@@ -92,16 +92,31 @@ export interface SeedMilestone {
   evidence_kind: "mail" | "datum" | null;
   evidence_ref: string | null;
 }
+/** One party's Wwft file, shaped like a wwft_entries row (see src/lib/wwft.ts). Dates are Amsterdam days. */
 export interface SeedWwft {
   deal: string;
   contact: string;
   party: "verkoper" | "koper";
-  risk_score: "laag" | "middel" | "hoog";
-  pep_check: boolean;
-  sanctions_check: boolean;
+  role: "opdrachtgever" | "wederpartij";
+  request_sent_at: ISODate;
+  id_verified_at: ISODate | null;
+  id_copy_recorded_at: ISODate | null;
+  is_company: boolean;
+  ubo_names: string | null;
+  ubo_checked_at: ISODate | null;
+  pep_check: boolean | null;
+  sanctions_eu: boolean | null;
+  sanctions_nl: boolean | null;
   funding_source: string | null;
-  verified_at: ISODate;
+  risk_score: "laag" | "middel" | "hoog" | null;
+  risk_assessed_at: ISODate | null;
+  risk_assessed_by: string | null;
+  fiu_decision: "geen_melding" | "gemeld" | null;
+  fiu_decided_at: ISODate | null;
+  fiu_decided_by: string | null;
 }
+/** A deal moved to koopakte while Wwft was not complete; the reason is logged (W4). */
+export interface SeedOverride { deal: string; date: ISODate; actor: string; reason: string }
 export interface SeedFundaDay { deal: string; export_date: ISODate; shown: number; viewed: number; saved: number; source: "demo" }
 /** Funnel totals per deal; `requests` (viewing requests via Funda) is not a funda_stats column. */
 export interface SeedFunnel { deal: string; shown: number; viewed: number; saved: number; requests: number }
@@ -124,6 +139,7 @@ export interface SeedData {
   funda: SeedFundaDay[];
   funnels: SeedFunnel[];
   messages: SeedMessage[];
+  overrides: SeedOverride[];
 }
 
 // ---------- Fictional reference data ----------
@@ -218,7 +234,7 @@ export function generateHavenstad(opts: { seed?: number; today: ISODate }): Seed
   const data: SeedData = {
     office: OFFICE, today,
     staff: STAFF.map((s) => ({ ...s, email: `${s.name.toLowerCase().replace(/[^a-z]+/g, ".")}@havenstad-makelaars.example` })),
-    contacts: [], deals: [], viewings: [], bids: [], milestones: [], wwft: [], funda: [], funnels: [], messages: [],
+    contacts: [], deals: [], viewings: [], bids: [], milestones: [], wwft: [], funda: [], funnels: [], messages: [], overrides: [],
   };
   let n = 0;
   const person = (type: SeedContact["type"]): string => {
@@ -367,14 +383,46 @@ function buildDeal(r: Rng, data: SeedData, key: string, agent: string, kind: Kin
     ms("transport", transfer, stage === "gesloten" ? { evidence_ref: "Akte van levering getekend" } : { status: "open", done_at: null, evidence_kind: null, evidence_ref: null });
   }
 
-  // ---- Wwft: seller at intake; buyer once the koopakte is signed. From voorwaarden both are complete. ----
-  const wwft = (contact: string, party: SeedWwft["party"], at: ISODate) => data.wwft.push({
-    deal: key, contact, party, risk_score: r.next() < 0.85 ? "laag" : "middel", pep_check: true, sanctions_check: true,
-    funding_source: party === "koper" ? JSON.stringify({ type: "Hypotheek", bank: r.pick(BANKS), mortgage_amount: round((agreed ?? asking) * 0.8, 1000), own_funds: round((agreed ?? asking) * 0.2, 1000), own_funds_source: "Spaargeld" }) : null,
-    verified_at: at,
-  });
-  if (kind === "koop" && stage !== "lead") { const at = addDays(created, r.int(0, 3)); wwft(seller, "verkoper", at > today ? today : at); }
-  if (sold && buyer && koopakte && (stage !== "koopakte" || r.next() < 0.5)) wwft(buyer, "koper", koopakte);
+  // ---- Wwft (phase 4): seller at intake, buyer from the accepted bid. From voorwaarden both are complete;
+  // a deal in koopakte may still be open, but then the move was overridden with a reason. ----
+  const agentName = STAFF.find((s) => s.key === agent)!.name;
+  type Depth = "verzoek" | "id" | "risico" | "compleet";
+  const wwft = (contact: string, party: SeedWwft["party"], start: ISODate, depth: Depth) => {
+    const name = data.contacts.find((c) => c.key === contact)?.name ?? "";
+    const company = party === "verkoper" && r.next() < 0.12;
+    const idDay = addDays(start, r.int(1, 3)), riskDay = addDays(idDay, r.int(0, 2));
+    const reach = (want: Depth, day: ISODate) => ["verzoek", "id", "risico", "compleet"].indexOf(depth) >= ["verzoek", "id", "risico", "compleet"].indexOf(want) && day <= today;
+    const id = reach("id", idDay), risk = id && reach("risico", riskDay), full = risk && reach("compleet", riskDay);
+    const score = r.next() < 0.85 ? "laag" : "middel";
+    data.wwft.push({
+      deal: key, contact, party, role: party === "verkoper" ? "opdrachtgever" : "wederpartij",
+      request_sent_at: start > today ? today : start,
+      id_verified_at: id ? idDay : null,
+      // "risico" depth: assessed, but the ID copy is not stored yet.
+      id_copy_recorded_at: full ? idDay : null,
+      is_company: company, ubo_names: company && id ? `${name} (100%)` : null, ubo_checked_at: company && full ? idDay : null,
+      pep_check: id ? true : null, sanctions_eu: id ? true : null, sanctions_nl: id ? true : null,
+      funding_source: !id ? null : party === "koper"
+        ? JSON.stringify({ type: "Hypotheek", bank: r.pick(BANKS), mortgage_amount: round((agreed ?? asking) * 0.8, 1000), own_funds: round((agreed ?? asking) * 0.2, 1000), own_funds_source: "Spaargeld" })
+        : `Eigen woning, in bezit sinds ${r.int(1998, 2019)}`,
+      risk_score: risk ? score : null, risk_assessed_at: risk ? riskDay : null, risk_assessed_by: risk ? agentName : null,
+      fiu_decision: risk ? "geen_melding" : null, fiu_decided_at: risk ? riskDay : null, fiu_decided_by: risk ? agentName : null,
+    });
+    return full;
+  };
+  if (kind === "koop" && stage !== "lead") {
+    const sellerDepth: Depth = sold ? "compleet" : (["compleet", "compleet", "compleet", "risico", "id"] as const)[r.int(0, 4)];
+    wwft(seller, "verkoper", addDays(created, r.int(0, 3)), sellerDepth);
+  }
+  if (sold && buyer && koopakte) {
+    const buyerDepth: Depth = stage === "koopakte" ? (["compleet", "compleet", "id", "verzoek"] as const)[r.int(0, 3)] : "compleet";
+    const complete = wwft(buyer, "koper", addDays(koopakte, -r.int(4, 7)), buyerDepth);
+    if (!complete) data.overrides.push({ deal: key, date: koopakte, actor: agentName, reason: r.pick([
+      "Koper legitimeert zich bij de notaris; ID-verificatie volgt voor het passeren.",
+      "Koopakte getekend op verzoek van verkoper; Wwft-dossier koper wordt deze week afgerond.",
+      "Financieringsstukken koper nog onderweg; risicobeoordeling volgt na ontvangst.",
+    ]) });
+  }
 
   // ---- Funda: daily figures from going live until the sale (or yesterday) ----
   if (live) {

@@ -621,7 +621,7 @@ export default function MarktkaartPage() {
                   onClick={handleCopy}
                   className="w-full mt-[20px] py-[10px] px-0 text-on-petrol border-0 rounded-lg text-[12px] font-semibold cursor-pointer transition-colors" style={{ background: copied ? "var(--done)" : "var(--petrol)" }}
                 >
-                  {copied ? "✓ Gekopieerd naar klembord!" : "Kopieer voor verkoopgesprek"}
+                  {copied ? "Gekopieerd naar klembord" : "Kopieer voor verkoopgesprek"}
                 </button>
               )}
             </div>

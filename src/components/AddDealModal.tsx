@@ -90,14 +90,14 @@ export default function AddDealModal({ defaultStage = "lead", onClose, onCreated
               <label className="text-xs text-gray-400 mb-1 block">Dealnaam *</label>
               <input required value={form.title} onChange={(e) => set("title", e.target.value)}
                 className="w-full rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-indigo-500 focus:outline-none"
-                placeholder="bv. Website herontwerp" />
+                placeholder="Bijv. Verkoop Dorpsstraat 12" />
             </div>
 
             <div className="col-span-2">
               <label className="text-xs text-gray-400 mb-1 block">Bedrijf *</label>
               <input required value={form.company} onChange={(e) => set("company", e.target.value)}
                 className="w-full rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-indigo-500 focus:outline-none"
-                placeholder="bv. Acme BV" />
+                placeholder="Bijv. Jansen Beheer B.V." />
             </div>
 
             <div>
@@ -119,14 +119,14 @@ export default function AddDealModal({ defaultStage = "lead", onClose, onCreated
               <label className="text-xs text-gray-400 mb-1 block">Contactpersoon</label>
               <input value={form.contact_name} onChange={(e) => set("contact_name", e.target.value)}
                 className="w-full rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-indigo-500 focus:outline-none"
-                placeholder="Jane Smith" />
+                placeholder="Bijv. Jan Jansen" />
             </div>
 
             <div>
               <label className="text-xs text-gray-400 mb-1 block">E-mailadres</label>
               <input type="email" value={form.contact_email} onChange={(e) => set("contact_email", e.target.value)}
                 className="w-full rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-indigo-500 focus:outline-none"
-                placeholder="jane@acme.com" />
+                placeholder="Bijv. naam@voorbeeld.nl" />
             </div>
 
             <div className="col-span-2">

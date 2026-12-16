@@ -215,7 +215,7 @@ function Step1({ selected, onSelect }: { selected: RealworksProperty | null; onS
       {selected && (
         <div className="relative border border-line rounded-lg py-[16px] px-[20px] bg-surface">
           <span className="absolute top-[12px] right-[14px] text-[10px] font-semibold text-done bg-done-tint border border-done-tint rounded-lg py-[2px] px-[8px]">
-            ✓ Adres uit de BAG
+            Adres uit de BAG
           </span>
           <div className="text-[15px] font-bold text-ink">{selected.address}</div>
           <div className="text-[13px] text-ink-muted mb-[14px]">{selected.postcode} {selected.city}</div>
@@ -309,7 +309,7 @@ function Step2({ property, confirmed, onConfirm }: { property: RealworksProperty
       {/* Confirm button */}
       <button type="button" onClick={() => onConfirm({ name, email, phone })}
         className="w-full p-[12px] rounded-lg text-[14px] font-semibold cursor-pointer transition-colors" style={{ background: confirmed ? "var(--petrol-tint)" : "var(--surface-sunken)", border: `1.5px solid ${confirmed ? "var(--petrol)" : "var(--line)"}`, color: confirmed ? "var(--petrol)" : "var(--ink-muted)" }}>
-        {confirmed ? "Verkoper bevestigd ✓" : "Bevestig verkopersgegevens"}
+        {confirmed ? "Verkoper bevestigd" : "Bevestig verkopersgegevens"}
       </button>
     </div>
   );
@@ -435,7 +435,7 @@ function Step4({ property, seller, buyer, data, onChange }: {
                 const raw = e.target.value.replace(/\./g, "").replace(/[^\d]/g, "");
                 set("agreed_price", raw);
               }}
-              placeholder="875.000"
+              placeholder="Bijv. 875.000"
               style={{ borderRadius: "0 8px 8px 0" }}
             />
           </div>

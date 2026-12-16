@@ -19,6 +19,7 @@ import Link from "next/link";
 import DealCard from "./DealCard";
 import AddDealModal from "./AddDealModal";
 import DealSlideOver from "./DealSlideOver";
+import { useWwftGate } from "./deal/WwftGate";
 
 const STAGES: { id: DealStage; label: string; color: string }[] = [
   { id: "lead",         label: "Lead",         color: "border-gray-600" },
@@ -88,6 +89,7 @@ export default function PipelineBoard({ initialDeals, userEmail }: Props) {
   const [addStage, setAddStage] = useState<DealStage | null>(null);
   const [selectedDeal, setSelectedDeal] = useState<Deal | null>(null);
   const [activeDeal, setActiveDeal] = useState<Deal | null>(null);
+  const { guard: wwftGuard, dialog: wwftDialog } = useWwftGate();
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
@@ -112,6 +114,7 @@ export default function PipelineBoard({ initialDeals, userEmail }: Props) {
       ?? deals.find((d) => d.id === over.id)?.stage;
 
     if (!targetStage || targetStage === draggedDeal.stage) return;
+    if (!(await wwftGuard({ id: draggedDeal.id, seller_id: draggedDeal.seller_id, buyer_id: draggedDeal.buyer_id, transaction_type: draggedDeal.transaction_type }, targetStage))) return;
 
     setDeals((prev) =>
       prev.map((d) => (d.id === draggedDeal.id ? { ...d, stage: targetStage } : d))
@@ -147,6 +150,7 @@ export default function PipelineBoard({ initialDeals, userEmail }: Props) {
 
   return (
     <>
+      {wwftDialog}
       <div className="min-h-screen bg-gray-950 text-white flex flex-col">
         <header className="border-b border-gray-800 px-6 py-4 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-6">

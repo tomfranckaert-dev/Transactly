@@ -201,7 +201,7 @@ function PendingCard({ msg, onApproved, onDeleted }: {
           disabled={approving || done}
           className="py-[9px] px-[18px] rounded-lg text-[13px] font-bold transition-colors" style={{ background: done ? "var(--done-tint)" : "var(--done)", color: done ? "var(--done)" : "var(--on-petrol)", border: done ? "1px solid var(--line)" : "none", cursor: approving || done ? "default" : "pointer" }}
         >
-          {done ? "✓ Verstuurd!" : approving ? "Versturen…" : "✓ Goedkeuren"}
+          {done ? "Verstuurd" : approving ? "Versturen…" : "Goedkeuren"}
         </button>
         {!done && (
           <>
@@ -215,7 +215,7 @@ function PendingCard({ msg, onApproved, onDeleted }: {
               onClick={() => { setConfirming(true); setEditing(false); }}
               className="py-[9px] px-[18px] rounded-lg text-[13px] font-semibold bg-surface text-risk border border-line cursor-pointer"
             >
-              ✗ Verwijderen
+              Verwijderen
             </button>
           </>
         )}

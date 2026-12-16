@@ -435,11 +435,11 @@ export default function WhatsAppInstellingenPage() {
             <div className="grid grid-cols-[1fr_1fr] gap-[12px] mb-[16px]">
               <div>
                 <label style={lbl}>Kantoor naam in berichten</label>
-                <input value={officeName} onChange={(e) => setOfficeName(e.target.value)} placeholder="De Boer Makelaardij" style={inp} />
+                <input value={officeName} onChange={(e) => setOfficeName(e.target.value)} placeholder="Bijv. Havenstad Makelaars" style={inp} />
               </div>
               <div>
                 <label style={lbl}>Handtekening</label>
-                <input value={signature} onChange={(e) => setSignature(e.target.value)} placeholder="Met vriendelijke groet, Marco" style={inp} />
+                <input value={signature} onChange={(e) => setSignature(e.target.value)} placeholder="Bijv. Met vriendelijke groet, Sanne" style={inp} />
               </div>
             </div>
 

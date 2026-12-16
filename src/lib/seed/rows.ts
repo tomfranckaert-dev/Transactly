@@ -3,9 +3,10 @@
  * local mock, so both show the same data. `idFor` decides the uuid of each keyed record.
  */
 import { localToUtcISO, type SeedData } from "./havenstad";
+import { relationshipEnd, retentionEnd } from "../wwft";
 
 export type Row = Record<string, unknown>;
-export type Tables = Record<"agents" | "team_members" | "messages" | "contacts" | "deals" | "viewings" | "bids" | "milestones" | "wwft_entries" | "funda_stats" | "documents", Row[]>;
+export type Tables = Record<"agents" | "team_members" | "messages" | "contacts" | "deals" | "viewings" | "bids" | "milestones" | "wwft_entries" | "wwft_audit" | "funda_stats" | "documents", Row[]>;
 
 const DOC_TYPES = ["Opdracht tot dienstverlening", "Energielabel", "Foto's", "Plattegrond", "Lijst van zaken", "Vragenlijst", "Eigendomsakte", "Concept koopovereenkomst", "Getekende koopovereenkomst", "Wwft-verificatie", "Hypotheekakte", "Transportakte"];
 const STAGES = ["lead", "bezichtiging", "bod", "koopakte", "voorwaarden", "financiering", "overdracht", "gesloten"];
@@ -44,9 +45,39 @@ export function toRows(data: SeedData, opts: { ownerId: string; email: string; i
       status: m.status, done_at: m.done_at ? at(m.done_at) : null, evidence_kind: m.evidence_kind, evidence_document_id: null, evidence_ref: m.evidence_ref, note: null, created_at: at(data.today, "08:00"),
     })),
     wwft_entries: data.wwft.map((w, i) => {
-      const retention = new Date(at(w.verified_at)); retention.setUTCFullYear(retention.getUTCFullYear() + 5);
-      return { id: idFor(`${w.deal}-w${i}`), owner_id: ownerId, deal_id: id(w.deal), contact_id: id(w.contact), risk_score: w.risk_score, pep_check: w.pep_check, sanctions_check: w.sanctions_check, funding_source: w.funding_source, verified_at: at(w.verified_at), retention_until: retention.toISOString() };
+      const deal = data.deals.find((d) => d.key === w.deal)!;
+      const end = relationshipEnd(deal, data.today);
+      const ts = (d: string | null, t = "10:00") => (d ? at(d, t) : null);
+      return {
+        id: idFor(`${w.deal}-w${i}`), owner_id: ownerId, deal_id: id(w.deal), contact_id: id(w.contact), created_at: at(w.request_sent_at, "09:00"),
+        party: w.party, role: w.role, request_sent_at: at(w.request_sent_at, "09:00"), id_method: w.id_verified_at ? "demo" : null,
+        id_verified_at: ts(w.id_verified_at), verified_at: ts(w.id_verified_at), id_copy_recorded_at: ts(w.id_copy_recorded_at, "10:05"),
+        is_company: w.is_company, ubo_names: w.ubo_names, ubo_checked_at: ts(w.ubo_checked_at, "10:10"),
+        pep_check: w.pep_check, sanctions_check: w.sanctions_eu && w.sanctions_nl, sanctions_eu: w.sanctions_eu, sanctions_nl: w.sanctions_nl, funding_source: w.funding_source,
+        risk_score: w.risk_score, risk_assessed_at: ts(w.risk_assessed_at, "14:00"), risk_assessed_by: w.risk_assessed_by,
+        fiu_decision: w.fiu_decision, fiu_decided_at: ts(w.fiu_decided_at, "14:00"), fiu_decided_by: w.fiu_decided_by,
+        retention_until: end ? at(retentionEnd(end)!, "00:00") : null,
+      };
     }),
+    // Append-only log, derived from the same dates so the dossier, the log and the export agree.
+    wwft_audit: [
+      ...data.wwft.flatMap((w, i) => {
+        const deal = data.deals.find((d) => d.key === w.deal)!;
+        const actor = data.staff.find((s) => s.key === deal.agent)!.name;
+        const row = (n: number, action: string, day: string | null, time: string, detail: Record<string, unknown> = {}, who = actor) =>
+          day ? [{ id: idFor(`${w.deal}-w${i}-a${n}`), owner_id: ownerId, deal_id: id(w.deal), contact_id: id(w.contact), action, detail: { partij: w.party, ...detail }, actor_name: who, created_at: at(day, time) }] : [];
+        return [
+          ...row(1, "verzoek_verstuurd", w.request_sent_at, "09:00"),
+          ...row(2, "id_geverifieerd", w.id_verified_at, "10:00", { methode: "Demo-koppeling" }),
+          ...row(3, "id_kopie", w.id_copy_recorded_at, "10:05"),
+          ...row(4, "ubo", w.ubo_checked_at, "10:10", { ubo: w.ubo_names }),
+          ...row(5, "controles", w.id_verified_at, "10:15", { pep: w.pep_check, sanctielijst_eu: w.sanctions_eu, sanctielijst_nl: w.sanctions_nl }),
+          ...row(6, "herkomst", w.funding_source ? w.id_verified_at : null, "10:20"),
+          ...row(7, "risico_beoordeeld", w.risk_assessed_at, "14:00", { risico: w.risk_score, fiu: w.fiu_decision }, w.risk_assessed_by ?? actor),
+        ];
+      }),
+      ...data.overrides.map((o, i) => ({ id: idFor(`${o.deal}-ovr${i}`), owner_id: ownerId, deal_id: id(o.deal), contact_id: null, action: "koopakte_override", detail: { reden: o.reason }, actor_name: o.actor, created_at: at(o.date, "16:00") })),
+    ],
     funda_stats: data.funda.map((f, i) => ({ id: idFor(`${f.deal}-f${i}`), deal_id: id(f.deal), export_date: f.export_date, shown: f.shown, viewed: f.viewed, saved: f.saved, source: f.source, created_by: ownerId, created_at: at(f.export_date, "23:00") })),
     documents: data.deals.flatMap((d) => {
       const idx = STAGES.indexOf(d.stage);

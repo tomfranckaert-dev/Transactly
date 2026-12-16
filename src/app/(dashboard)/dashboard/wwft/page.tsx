@@ -1,335 +1,103 @@
-"use client";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { Chip, KpiTile } from "@/components/ui";
+import { loadOwnDeals } from "@/lib/deal-query";
+import { STAGE_LABEL, STAGE_ORDER } from "@/lib/deals";
+import { dealParties, dealStep, PARTY_LABEL, ROLE_LABEL, STEP_CHIP, STEP_LABEL, WWFT_STEPS, type PartyStatus, type WwftRecord } from "@/lib/wwft";
+import { todayISO } from "@/lib/dates";
+import { dayDate } from "@/lib/format";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+const GATED = new Set(["koopakte", "voorwaarden", "financiering", "overdracht"]);
 
-const WWFT_STAGES = ["koopakte", "voorwaarden", "financiering", "overdracht", "gesloten"];
+/** Wwft list (W1): one row per deal, one status per party, from the same module as the dossier. */
+export default async function WwftPage({ searchParams }: { searchParams: { toon?: string } }) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
 
-interface Contact {
-  id: string;
-  name: string | null;
-  partner_name: string | null;
-}
+  const today = todayISO();
+  const show = searchParams.toon === "compleet" ? "compleet" : searchParams.toon === "alles" ? "alles" : "open";
+  const deals = (await loadOwnDeals(supabase, user.id)).filter((d) => d.transaction_type !== "huur" && d.stage !== "lead" && d.stage !== "gesloten");
+  const [{ data: records }, { data: contacts }] = await Promise.all([
+    supabase.from("wwft_entries").select("*").in("deal_id", deals.map((d) => d.id)),
+    supabase.from("contacts").select("id, name").eq("owner_id", user.id),
+  ]);
+  const name = new Map(((contacts ?? []) as { id: string; name: string }[]).map((c) => [c.id, c.name]));
 
-interface Deal {
-  id: string;
-  address: string | null;
-  title: string | null;
-  city: string | null;
-  stage: string;
-  created_at: string;
-  buyer_id: string | null;
-  seller_id: string | null;
-  buyer: Contact | null;
-  seller: Contact | null;
-}
+  const rows = deals.map((d) => {
+    const parties = dealParties(d, (records ?? []) as WwftRecord[]);
+    return { deal: d, parties, step: dealStep(parties), gated: GATED.has(d.stage) };
+  }).sort((a, b) =>
+    Number(b.gated && b.step !== "compleet") - Number(a.gated && a.step !== "compleet")
+    || WWFT_STEPS.indexOf(a.step) - WWFT_STEPS.indexOf(b.step)
+    || STAGE_ORDER.indexOf(b.deal.stage) - STAGE_ORDER.indexOf(a.deal.stage));
 
-interface WwftEntry {
-  id: string;
-  deal_id: string;
-  contact_id: string;
-  verified_at: string | null;
-}
-
-type StatusKey = "compleet" | "in_behandeling" | "ontbreekt";
-
-const STATUS_STYLE: Record<StatusKey, { bg: string; color: string; dot: string; label: string }> = {
-  compleet:       { bg: "var(--done-tint)", color: "var(--done)", dot: "var(--done)",  label: "✓ Compleet" },
-  in_behandeling: { bg: "var(--deadline-tint)", color: "var(--deadline)", dot: "var(--deadline)",  label: "In behandeling" },
-  ontbreekt:      { bg: "var(--risk-tint)", color: "var(--risk)", dot: "var(--risk)",  label: "✗ Ontbreekt" },
-};
-
-const STAGE_LABELS: Record<string, string> = {
-  koopakte: "Koopakte", voorwaarden: "Voorwaarden", financiering: "Financiering",
-  overdracht: "Overdracht", gesloten: "Gesloten",
-};
-const STAGE_COLORS: Record<string, { bg: string; color: string }> = {
-  koopakte:     { bg: "var(--petrol-tint)", color: "var(--petrol)" },
-  voorwaarden:  { bg: "var(--risk-tint)", color: "var(--risk)" },
-  financiering: { bg: "var(--deadline-tint)", color: "var(--deadline)" },
-  overdracht:   { bg: "var(--done-tint)", color: "var(--done)" },
-  gesloten:     { bg: "var(--petrol-tint)", color: "var(--petrol-strong)" },
-};
-
-function formatDate(d: string) {
-  return new Date(d).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" });
-}
-
-function retentionDate(createdAt: string) {
-  const d = new Date(createdAt);
-  d.setFullYear(d.getFullYear() + 5);
-  return d.toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" });
-}
-
-export default function WwftPage() {
-  const router = useRouter();
-  const [deals, setDeals] = useState<Deal[]>([]);
-  const [wwftEntries, setWwftEntries] = useState<WwftEntry[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    async function load() {
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setLoading(false); return; }
-
-      const { data: dealsData } = await supabase
-        .from("deals")
-        .select(`
-          id, address, title, city, stage, created_at, buyer_id, seller_id,
-          buyer:contacts!deals_buyer_id_fkey(id, name, partner_name),
-          seller:contacts!deals_seller_id_fkey(id, name, partner_name)
-        `)
-        .eq("owner_id", user.id)
-        .in("stage", WWFT_STAGES)
-        .order("created_at", { ascending: false });
-
-      const dealList = (dealsData ?? []) as unknown as Deal[];
-      setDeals(dealList);
-
-      if (dealList.length > 0) {
-        const { data: entries } = await supabase
-          .from("wwft_entries")
-          .select("id, deal_id, contact_id, verified_at")
-          .in("deal_id", dealList.map((d) => d.id));
-        setWwftEntries((entries ?? []) as WwftEntry[]);
-      }
-
-      setLoading(false);
-    }
-    load();
-  }, []);
-
-  function hasWwft(dealId: string, contactId: string | null): WwftEntry | null {
-    if (!contactId) return null;
-    return wwftEntries.find((w) => w.deal_id === dealId && w.contact_id === contactId) ?? null;
-  }
-
-  function getStatus(entry: WwftEntry | null): StatusKey {
-    if (!entry) return "ontbreekt";
-    if (entry.verified_at) return "compleet";
-    return "in_behandeling";
-  }
-
-  const compleet = deals.filter((d) => {
-    const b = hasWwft(d.id, d.buyer_id);
-    const s = hasWwft(d.id, d.seller_id);
-    return getStatus(b) === "compleet" && getStatus(s) === "compleet";
-  }).length;
-
-  const inBehandeling = deals.filter((d) => {
-    const b = hasWwft(d.id, d.buyer_id);
-    const s = hasWwft(d.id, d.seller_id);
-    return getStatus(b) !== "compleet" || getStatus(s) !== "compleet";
-  }).length;
-
-  if (loading) {
-    return (
-      <div className="flex-1 flex items-center justify-center bg-surface-sunken">
-        <span className="text-[13px] text-ink-muted">Laden…</span>
-      </div>
-    );
-  }
-
-  if (deals.length === 0) {
-    return (
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <div className="h-[56px] bg-surface border-b border-line flex items-center py-0 px-[24px] shrink-0">
-          <span className="text-[20px] font-bold text-ink tracking-[-0.5px]">Wwft Dossiers</span>
-        </div>
-        <div className="flex-1 flex items-center justify-center bg-surface-sunken">
-          <div className="text-center">
-            <div className="text-[40px] mb-[12px]"></div>
-            <div className="text-[16px] font-bold text-ink mb-[6px]">Geen deals in koopakte fase of verder</div>
-            <div className="text-[13px] text-ink-muted mb-[20px] max-w-[340px] mt-0 mx-auto">
-              Wwft dossiers verschijnen zodra een deal de koopakte fase bereikt
-            </div>
-            <button
-              onClick={() => router.push("/dashboard")}
-              className="bg-petrol text-on-petrol border-0 rounded-lg py-[10px] px-[20px] text-[13px] font-semibold cursor-pointer"
-            >
-              Bekijk pipeline →
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const open = rows.filter((r) => r.step !== "compleet");
+  const urgent = open.filter((r) => r.gated);
+  const visible = show === "compleet" ? rows.filter((r) => r.step === "compleet") : show === "alles" ? rows : open;
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden">
-      {/* Top bar */}
-      <div className="h-[56px] bg-surface border-b border-line flex items-center justify-between py-0 px-[24px] shrink-0">
-        <div>
-          <span className="text-[20px] font-bold text-ink tracking-[-0.5px]">Wwft Dossiers</span>
-          <span className="text-[13px] text-ink-muted ml-[12px]">{deals.length} dossiers</span>
-        </div>
+    <div className="flex-1 overflow-y-auto bg-surface-sunken">
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-line bg-surface px-4 md:px-6">
+        <h1 className="text-[20px] font-semibold text-ink">Wwft</h1>
+        <span className="text-[13px] text-ink-muted">Vandaag, {dayDate(today)}</span>
       </div>
 
-      {/* Scrollable content */}
-      <div className="flex-1 overflow-y-auto bg-surface-sunken py-[20px] px-[24px] flex flex-col gap-[16px]">
-
-        {/* Info banner */}
-        <div className="bg-petrol-tint border border-line rounded-lg py-[12px] px-[16px] text-[12px] text-petrol-strong">
-          ✓ Identiteitsverificatie verloopt via Move.nl (DigiD). Transactly bewaakt de status en 5-jaar bewaartermijn.
+      <div className="flex flex-col gap-4 p-4 md:px-6 md:py-5">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          <KpiTile label="Dossiers" value={rows.length} comparison="Koopdeals vanaf bezichtiging" source="Opdrachtgever en wederpartij" href="/dashboard/wwft?toon=alles" />
+          <KpiTile label="Nog open" value={open.length} comparison="Minstens één partij niet compleet" source="Statusladder per partij" href="/dashboard/wwft" tone={open.length > 0 ? "deadline" : "ink"} />
+          <KpiTile label="Open na koopakte" value={urgent.length} comparison="Koopakte of later, Wwft niet compleet" source="Doorgezet met reden in logboek" href="/dashboard/wwft" tone={urgent.length > 0 ? "risk" : "ink"} />
         </div>
 
-        {/* Stats row */}
-        <div className="grid grid-cols-[repeat(3,_1fr)] gap-[12px]">
-          {[
-            { label: "Totaal dossiers",  value: deals.length, sub: "vereisen Wwft",                     color: "var(--petrol)" },
-            { label: "Compleet",         value: compleet,     sub: "beide partijen geverifieerd",        color: "var(--done)" },
-            { label: "Actie vereist",    value: inBehandeling, sub: "ontbreekt of in behandeling",      color: inBehandeling > 0 ? "var(--risk)" : "var(--done)" },
-          ].map((s) => (
-            <div key={s.label} className="bg-surface border border-line rounded-lg py-[16px] px-[20px]">
-              <div className="text-[10px] font-semibold text-ink-muted uppercase tracking-[0.6px] mb-[6px]">{s.label}</div>
-              <div className="text-[26px] font-bold mb-[3px]" style={{ color: s.color }}>{s.value}</div>
-              <div className="text-[11px] text-ink-muted">{s.sub}</div>
-            </div>
+        <nav aria-label="Weergave" className="flex flex-wrap gap-2">
+          {([["open", `Nog open (${open.length})`], ["compleet", `Compleet (${rows.length - open.length})`], ["alles", `Alles (${rows.length})`]] as const).map(([k, label]) => (
+            <Link key={k} href={k === "open" ? "/dashboard/wwft" : `/dashboard/wwft?toon=${k}`} aria-current={show === k ? "page" : undefined}
+              className={`rounded-md border px-3 py-1.5 text-[12px] ${show === k ? "border-petrol bg-petrol font-semibold text-on-petrol" : "border-line bg-surface text-ink-muted hover:border-line-strong"}`}>{label}</Link>
           ))}
-        </div>
+        </nav>
 
-        {/* Deal cards */}
-        {deals.map((deal) => {
-          const buyerEntry = hasWwft(deal.id, deal.buyer_id);
-          const sellerEntry = hasWwft(deal.id, deal.seller_id);
-          const buyerStatus = getStatus(buyerEntry);
-          const sellerStatus = getStatus(sellerEntry);
-          const stageStyle = STAGE_COLORS[deal.stage] ?? { bg: "var(--surface-sunken)", color: "var(--ink-muted)" };
-          const stepsRemaining = Math.floor(Math.random() * 3);
-
-          return (
-            <DealCard
-              key={deal.id}
-              deal={deal}
-              buyerEntry={buyerEntry}
-              sellerEntry={sellerEntry}
-              buyerStatus={buyerStatus}
-              sellerStatus={sellerStatus}
-              stageStyle={stageStyle}
-              stepsRemaining={stepsRemaining}
-              onClick={() => router.push(`/dashboard/${deal.id}?section=wwft`)}
-            />
-          );
-        })}
+        <section className="rounded-lg border border-line bg-surface">
+          {visible.length === 0 ? (
+            <p className="m-0 px-4 py-8 text-center text-[13px] text-ink-muted">{show === "open" ? "Alle dossiers zijn compleet." : "Geen dossiers."}</p>
+          ) : (
+            <ul className="m-0 list-none p-0">
+              {visible.map(({ deal, parties, step, gated }) => (
+                <li key={deal.id} className="border-b border-line last:border-b-0">
+                  <div className="flex flex-col gap-2 px-4 py-3 md:flex-row md:items-center md:gap-4 md:px-5">
+                    <div className="min-w-0 md:w-[260px] md:shrink-0">
+                      <Link href={`/dashboard/${deal.id}?section=wwft`} className="block truncate text-[14px] font-semibold text-ink hover:text-petrol">{deal.address ?? deal.title}{deal.city ? `, ${deal.city}` : ""}</Link>
+                      <div className="flex flex-wrap items-center gap-2 text-[12px] text-ink-muted">
+                        <Link href={`/dashboard?fase=${deal.stage}`} className="hover:text-petrol">{STAGE_LABEL[deal.stage]}</Link>
+                        {gated && step !== "compleet" && <Chip kind="risk">Open na koopakte</Chip>}
+                      </div>
+                    </div>
+                    <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
+                      {parties.map((p) => <PartyCell key={p.party} p={p} dealId={deal.id} name={p.contactId ? name.get(p.contactId) ?? null : null} />)}
+                    </div>
+                    <div className="md:w-[130px] md:text-right"><Chip kind={STEP_CHIP[step]}>{STEP_LABEL[step]}</Chip></div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <p className="m-0 text-[12px] text-ink-muted">De status per partij volgt uit de vastgelegde stappen in het dossier. De laagste status van de twee partijen geldt voor de deal.</p>
       </div>
     </div>
   );
 }
 
-function DealCard({
-  deal, buyerEntry, sellerEntry, buyerStatus, sellerStatus, stageStyle, stepsRemaining, onClick,
-}: {
-  deal: Deal;
-  buyerEntry: WwftEntry | null;
-  sellerEntry: WwftEntry | null;
-  buyerStatus: StatusKey;
-  sellerStatus: StatusKey;
-  stageStyle: { bg: string; color: string };
-  stepsRemaining: number;
-  onClick: () => void;
-}) {
-  const [hovered, setHovered] = useState(false);
-
+function PartyCell({ p, dealId, name }: { p: PartyStatus; dealId: string; name: string | null }) {
   return (
-    <div
-      onClick={onClick}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      className="bg-surface rounded-lg p-[16px] cursor-pointer transition-colors" style={{ border: `1px solid ${hovered ? "var(--petrol)" : "var(--line)"}` }}
-    >
-      {/* Header row */}
-      <div className="flex items-start justify-between mb-[10px]">
-        <div>
-          <div className="text-[14px] font-semibold text-ink mb-[2px]">
-            {deal.address ?? deal.title ?? "Onbekend adres"}
-          </div>
-          {deal.city && (
-            <div className="text-[11px] text-ink-muted">{deal.city}</div>
-          )}
-        </div>
-        <span className="text-[11px] font-bold rounded-lg py-[3px] px-[10px] shrink-0" style={{ background: stageStyle.bg, color: stageStyle.color }}>
-          {STAGE_LABELS[deal.stage] ?? deal.stage}
-        </span>
-      </div>
-
-      {/* Move.nl info banner */}
-      <div className="bg-petrol-tint border border-line rounded-lg py-[8px] px-[12px] mb-[12px] text-[11px] text-petrol-strong">
-        Verificatie via Move.nl · Voortgang koper: {stepsRemaining === 0 ? "Afgerond" : `Nog ${stepsRemaining} stap${stepsRemaining === 1 ? "" : "pen"}`}
-      </div>
-
-      {/* Party cards */}
-      <div className="grid grid-cols-[1fr_1fr] gap-[10px] mb-[10px]">
-        <PartyCard
-          label="KOPER"
-          contact={deal.buyer}
-          entry={buyerEntry}
-          status={buyerStatus}
-          dealCreatedAt={deal.created_at}
-          isClosed={deal.stage === "gesloten"}
-        />
-        <PartyCard
-          label="VERKOPER"
-          contact={deal.seller}
-          entry={sellerEntry}
-          status={sellerStatus}
-          dealCreatedAt={deal.created_at}
-          isClosed={deal.stage === "gesloten"}
-        />
-      </div>
-
-      {/* Footer link */}
-      <div className="text-right">
-        <span className="text-[12px] font-semibold text-petrol">Bekijk dossier →</span>
-      </div>
-    </div>
-  );
-}
-
-function PartyCard({
-  label, contact, entry, status, dealCreatedAt, isClosed,
-}: {
-  label: string;
-  contact: { id: string; name: string | null; partner_name: string | null } | null;
-  entry: WwftEntry | null;
-  status: StatusKey;
-  dealCreatedAt: string;
-  isClosed: boolean;
-}) {
-  const style = STATUS_STYLE[status];
-
-  return (
-    <div className="bg-surface-sunken rounded-lg p-[12px]">
-      <div className="text-[9px] font-bold text-ink-muted uppercase tracking-[0.6px] mb-[6px]">
-        {label}
-      </div>
-      {contact?.name ? (
-        <>
-          <div className="text-[13px] font-semibold text-ink mb-[2px]">
-            {contact.name}
-          </div>
-          {contact.partner_name && (
-            <div className="text-[11px] text-ink-muted mb-[6px]">& {contact.partner_name}</div>
-          )}
-        </>
-      ) : (
-        <div className="text-[12px] text-ink-muted mb-[6px]">Onbekend</div>
-      )}
-      <span className="text-[11px] font-semibold py-[3px] px-[10px] rounded-lg inline-flex items-center gap-[4px]" style={{ background: style.bg, color: style.color }}>
-        <span className="w-[5px] h-[5px] rounded-full shrink-0" style={{ background: style.dot }} />
-        {style.label}
+    <Link href={`/dashboard/${dealId}?section=wwft`} className="flex min-w-0 flex-col gap-1 rounded-md border border-line px-3 py-2 hover:border-line-strong">
+      <span className="text-[12px] text-ink-muted">{PARTY_LABEL[p.party]} · {ROLE_LABEL[p.role].toLowerCase()}</span>
+      <span className="truncate text-[13px] text-ink">{name ?? "Nog niet gekoppeld"}</span>
+      <span className="flex flex-wrap items-center gap-2">
+        <Chip kind={STEP_CHIP[p.step]}>{STEP_LABEL[p.step]}</Chip>
+        {p.step !== "compleet" && p.contactId && <span className="truncate text-[11px] text-ink-muted">nog {p.missing.length} {p.missing.length === 1 ? "stap" : "stappen"}</span>}
       </span>
-      {entry?.verified_at && (
-        <div className="text-[10px] text-ink-muted mt-[6px]">
-          Geverifieerd op {formatDate(entry.verified_at)}
-        </div>
-      )}
-      {isClosed && (
-        <div className="text-[10px] text-ink-muted mt-[4px]">
-          Bewaartermijn t/m {retentionDate(dealCreatedAt)}
-        </div>
-      )}
-    </div>
+    </Link>
   );
 }

@@ -79,6 +79,9 @@ async function wipe(ownerId: string): Promise<void> {
       if (e) fail(`delete ${table}`, e);
     }
   }
+  // Append-only log: the trigger lets the service role delete rows of the demo user only (migration 20261219).
+  const { error: auditErr } = await supabase.from("wwft_audit").delete().eq("owner_id", ownerId);
+  if (auditErr) fail("delete wwft_audit", auditErr);
   for (const table of ["messages", "deals", "contacts", "team_members"]) {
     const { error: e } = await supabase.from(table).delete().eq("owner_id", ownerId);
     if (e) fail(`delete ${table}`, e);
@@ -88,7 +91,7 @@ async function wipe(ownerId: string): Promise<void> {
 
 // ---------- Seed ----------
 /** Insert order respects foreign keys. Ids are fresh uuids per reset. */
-const ORDER = ["team_members", "contacts", "deals", "messages", "documents", "viewings", "bids", "milestones", "wwft_entries", "funda_stats"] as const;
+const ORDER = ["team_members", "contacts", "deals", "messages", "documents", "viewings", "bids", "milestones", "wwft_entries", "wwft_audit", "funda_stats"] as const;
 
 async function seed(ownerId: string, data: SeedData): Promise<void> {
   const ids = new Map<string, string>();

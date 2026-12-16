@@ -15,6 +15,9 @@ import { documentReminderDraft, stageUpdateDraft, viewingFeedbackDraft } from "@
 import { ctxFor, loadDealPeople } from "@/lib/draft-loaders";
 import DraftReview, { type DraftTarget } from "@/components/DraftReview";
 import BiedingenSection from "@/components/deal/BiedingenSection";
+import WwftSection from "@/components/deal/WwftSection";
+import { Chip } from "@/components/ui";
+import { useWwftGate } from "@/components/deal/WwftGate";
 import Breadcrumb from "@/components/Breadcrumb";
 import { dealClosedEmail } from "@/lib/email-templates";
 import { COURTAGE_RATE } from "@/lib/metrics";
@@ -94,62 +97,6 @@ const SUB_NAV: { id: SubNav; label: string; icon: React.ReactNode }[] = [
   },
 ];
 
-interface WwftEntry {
-  id: string;
-  contact_id: string;
-  created_at: string;
-  risk_score: "laag" | "middel" | "hoog";
-  pep_check: boolean;
-  sanctions_check: boolean;
-  funding_source: string | null;
-  verified_at: string | null;
-  retention_until: string | null;
-}
-
-interface WwftForm {
-  risk_score: "laag" | "middel" | "hoog";
-  pep_check: boolean;
-  sanctions_check: boolean;
-  financing_type: string;
-  bank: string;
-  mortgage_amount: string;
-  own_funds: string;
-  own_funds_source: string;
-}
-
-function emptyForm(): WwftForm {
-  return {
-    risk_score: "laag",
-    pep_check: false,
-    sanctions_check: false,
-    financing_type: "Hypotheek",
-    bank: "",
-    mortgage_amount: "",
-    own_funds: "",
-    own_funds_source: "",
-  };
-}
-
-function entryToForm(e: WwftEntry): WwftForm {
-  let funding: Partial<WwftForm> = {};
-  try { if (e.funding_source) funding = JSON.parse(e.funding_source); } catch {}
-  return {
-    risk_score: e.risk_score ?? "laag",
-    pep_check: e.pep_check ?? false,
-    sanctions_check: e.sanctions_check ?? false,
-    financing_type: (funding as WwftForm).financing_type ?? "Hypotheek",
-    bank: (funding as WwftForm).bank ?? "",
-    mortgage_amount: (funding as WwftForm).mortgage_amount ?? "",
-    own_funds: (funding as WwftForm).own_funds ?? "",
-    own_funds_source: (funding as WwftForm).own_funds_source ?? "",
-  };
-}
-
-function fmtDate(d: string | null) {
-  if (!d) return null;
-  return new Date(d).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" });
-}
-
 const inp: React.CSSProperties = {
   width: "100%", padding: "9px 12px", border: "1px solid var(--line)", borderRadius: "8px",
   fontSize: "13px", color: "var(--ink)", background: "var(--surface)", outline: "none",
@@ -159,414 +106,6 @@ const lbl: React.CSSProperties = {
   display: "block", fontSize: "10px", fontWeight: "500", color: "var(--ink-muted)",
   textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: "6px",
 };
-
-const RISK_EXPLANATION: Record<string, { bg: string; color: string; border: string; text: string }> = {
-  laag:   { bg: "var(--done-tint)", color: "var(--done)", border: "var(--line)", text: "Standaard transactie — geen bijzonderheden" },
-  middel: { bg: "var(--deadline-tint)", color: "var(--deadline)", border: "var(--deadline)", text: "Verhoogd risico — extra documentatie vereist" },
-  hoog:   { bg: "var(--risk-tint)", color: "var(--risk)", border: "var(--line)", text: "Hoog risico — overweeg FIU melding via fiu.nl" },
-};
-
-function WwftSection({ deal, dealId }: { deal: DealWithContacts; dealId: string }) {
-  const [activeParty, setActiveParty] = useState<"buyer" | "seller">("buyer");
-  const [buyerEntry, setBuyerEntry] = useState<WwftEntry | null>(null);
-  const [sellerEntry, setSellerEntry] = useState<WwftEntry | null>(null);
-  const [buyerForm, setBuyerForm] = useState<WwftForm>(emptyForm());
-  const [sellerForm, setSellerForm] = useState<WwftForm>(emptyForm());
-  const [buyerMockVerified, setBuyerMockVerified] = useState(false);
-  const [sellerMockVerified, setSellerMockVerified] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [toast, setToast] = useState(false);
-  const [reminderSent, setReminderSent] = useState<Set<string>>(new Set());
-  const [reminderToast, setReminderToast] = useState(false);
-
-  const loadEntries = useCallback(async () => {
-    const supabase = createClient();
-    const { data } = await supabase.from("wwft_entries").select("*").eq("deal_id", dealId);
-    if (!data) return;
-    for (const e of data) {
-      if (deal.buyer_id && e.contact_id === deal.buyer_id) { setBuyerEntry(e); setBuyerForm(entryToForm(e)); }
-      if (deal.seller_id && e.contact_id === deal.seller_id) { setSellerEntry(e); setSellerForm(entryToForm(e)); }
-    }
-  }, [dealId, deal.buyer_id, deal.seller_id]);
-
-  useEffect(() => { loadEntries(); }, [loadEntries]);
-
-  const currentEntry = activeParty === "buyer" ? buyerEntry : sellerEntry;
-  const currentForm = activeParty === "buyer" ? buyerForm : sellerForm;
-  const setCurrentForm = (updater: (f: WwftForm) => WwftForm) =>
-    activeParty === "buyer" ? setBuyerForm(updater) : setSellerForm(updater);
-  const currentContact = activeParty === "buyer" ? deal.buyer : deal.seller;
-  const currentContactId = activeParty === "buyer" ? deal.buyer_id : deal.seller_id;
-  const mockVerified = activeParty === "buyer" ? buyerMockVerified : sellerMockVerified;
-  const setMockVerified = activeParty === "buyer" ? setBuyerMockVerified : setSellerMockVerified;
-
-  async function handleReminder() {
-    if (!currentContactId || !currentContact) return;
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const agentName = user.user_metadata?.full_name ?? user.email?.split("@")[0] ?? "uw makelaar";
-    await supabase.from("messages").insert({
-      owner_id: user.id,
-      deal_id: dealId,
-      contact_id: currentContactId,
-      channel: "whatsapp",
-      content: `Hi ${currentContact.name}, je hebt nog een verificatieverzoek openstaan via Move.nl voor ${deal.address ?? "uw woning"}. Kun je dit zo snel mogelijk afronden? — ${agentName}`,
-      status: "concept",
-      trigger_event: "Wwft herinnering",
-      scheduled_at: null,
-    });
-    setReminderSent((prev) => new Set(prev).add(currentContactId));
-    setReminderToast(true);
-    setTimeout(() => setReminderToast(false), 3000);
-  }
-
-  const compliant = buyerMockVerified && sellerMockVerified && !!buyerEntry && !!sellerEntry;
-  const showsHypotheek = ["Hypotheek", "Combinatie"].includes(currentForm.financing_type);
-  const showsEigenMiddelen = ["Eigen middelen", "Combinatie"].includes(currentForm.financing_type);
-
-  async function handleSave() {
-    if (!currentContactId) return;
-    setSaving(true);
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { setSaving(false); return; }
-
-    const retentionUntil = new Date();
-    retentionUntil.setFullYear(retentionUntil.getFullYear() + 5);
-
-    const funding_source = JSON.stringify({
-      type: currentForm.financing_type,
-      bank: currentForm.bank,
-      mortgage_amount: currentForm.mortgage_amount,
-      own_funds: currentForm.own_funds,
-      own_funds_source: currentForm.own_funds_source,
-    });
-
-    const payload = {
-      owner_id: user.id,
-      deal_id: dealId,
-      contact_id: currentContactId,
-      risk_score: currentForm.risk_score,
-      pep_check: currentForm.pep_check,
-      sanctions_check: currentForm.sanctions_check,
-      funding_source,
-      verified_at: new Date().toISOString(),
-      retention_until: retentionUntil.toISOString(),
-    };
-
-    if (currentEntry) {
-      await supabase.from("wwft_entries").update(payload).eq("id", currentEntry.id);
-    } else {
-      await supabase.from("wwft_entries").insert(payload);
-    }
-    await loadEntries();
-    setSaving(false);
-    setToast(true);
-    setTimeout(() => setToast(false), 2500);
-  }
-
-  const avatarGradient = activeParty === "buyer"
-    ? "var(--petrol)"
-    : "var(--petrol)";
-  const initial = currentContact?.name?.charAt(0)?.toUpperCase() ?? "?";
-  const risk = RISK_EXPLANATION[currentForm.risk_score];
-
-  return (
-    <div className="py-[20px] px-[24px] max-w-[680px] relative">
-
-      {/* Toast */}
-      {toast && (
-        <div className="fixed bottom-[24px] right-[24px] bg-ink text-on-petrol py-[12px] px-[18px] rounded-lg text-[13px] font-semibold z-[999]">
-          Opgeslagen ✓
-        </div>
-      )}
-
-      {/* Header row */}
-      <div className="flex items-center justify-between mb-[14px]">
-        <span className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px]">Wwft Dossier</span>
-        <span className="py-[4px] px-[10px] rounded-lg text-[11px] font-semibold" style={{ background: compliant ? "var(--done-tint)" : "var(--deadline-tint)", color: compliant ? "var(--done)" : "var(--deadline)" }}>
-          {compliant ? "✓ Compliant" : "In behandeling"}
-        </span>
-      </div>
-
-      {/* Info banner */}
-      <div className="bg-petrol-tint border border-line rounded-lg py-[12px] px-[16px] mb-[16px] flex justify-between items-center gap-[16px]">
-        <span className="text-[12px] text-petrol-strong leading-[1.5]">
-          ✓ Identiteitsverificatie verloopt via Move.nl — koper en verkoper ontvangen een verificatieverzoek via DigiD. Dealflow bewaakt de status en bewaartermijn.
-        </span>
-        <span className="text-[11px] text-ink-muted whitespace-nowrap">Bewaartermijn: 5 jaar na overdracht</span>
-      </div>
-
-      {/* Party tabs */}
-      <div className="flex border border-line rounded-lg overflow-hidden mb-[16px]">
-        {(["buyer", "seller"] as const).map((p) => {
-          const active = activeParty === p;
-          return (
-            <button key={p} onClick={() => setActiveParty(p)} className="flex-1 p-[10px] text-center text-[13px] cursor-pointer border-0 transition-colors" style={{ fontWeight: active ? "600" : "400", background: active ? "var(--petrol)" : "var(--surface)", color: active ? "var(--on-petrol)" : "var(--ink-muted)" }}>
-              {p === "buyer" ? "Koper" : "Verkoper"}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Move.nl verification status card */}
-      <div className="bg-surface border border-line rounded-lg p-[16px] mb-[14px]">
-        <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[14px]">Move.nl Verificatiestatus</div>
-
-        {/* Contact name row */}
-        <div className="flex items-center gap-[10px] mb-[14px]">
-          <div className="w-[40px] h-[40px] rounded-full flex items-center justify-center text-on-petrol text-[16px] font-bold shrink-0" style={{ background: avatarGradient }}>
-            {initial}
-          </div>
-          <div>
-            {currentContact?.name
-              ? <Link href={`/dashboard/relaties?q=${encodeURIComponent(currentContact.name)}`} className="block text-[14px] font-semibold text-petrol no-underline hover:underline">{currentContact.name}</Link>
-              : <div className="text-[14px] font-semibold text-ink">Onbekend</div>}
-            <div className="text-[11px] text-ink-muted">{activeParty === "buyer" ? "Koper" : "Verkoper"}</div>
-          </div>
-        </div>
-
-        {/* Reminder toast */}
-        {reminderToast && (
-          <div className="fixed bottom-[24px] right-[24px] bg-ink text-on-petrol py-[12px] px-[18px] rounded-lg text-[13px] font-semibold z-[999]">
-            Herinnering aangemaakt in WhatsApp inbox ✓
-          </div>
-        )}
-
-        {/* Verification status */}
-        {!mockVerified ? (
-          <div className="bg-deadline-tint border border-line rounded-lg py-[12px] px-[14px] mb-[10px]">
-            <div className="text-[12px] text-deadline mb-[8px]">
-              Verificatieverzoek verstuurd via Move.nl — wacht op DigiD verificatie van {currentContact?.name ?? "de partij"}
-            </div>
-            <button
-              onClick={() => console.log("Resend Move.nl verification for", currentContactId)}
-              className="py-[6px] px-[12px] bg-surface border border-line rounded-md text-[11px] text-ink-muted cursor-pointer"
-            >
-              Opnieuw versturen
-            </button>
-            <button
-              onClick={handleReminder}
-              disabled={currentContactId ? reminderSent.has(currentContactId) : false}
-              className="block mt-[10px] py-[6px] px-[14px] bg-petrol-tint border border-line rounded-md text-[11px] text-petrol font-semibold" style={{ cursor: currentContactId && reminderSent.has(currentContactId) ? "default" : "pointer", opacity: currentContactId && reminderSent.has(currentContactId) ? 0.6 : 1 }}
-            >
-              {currentContactId && reminderSent.has(currentContactId) ? "✓ Herinnering aangemaakt" : "Herinnering sturen"}
-            </button>
-            <div className="mt-[6px] text-[10px] text-ink-muted italic">
-              Automatische herinnering wordt verstuurd na 3 dagen geen actie
-            </div>
-          </div>
-        ) : (
-          <div className="bg-done-tint border border-line rounded-lg py-[12px] px-[14px] mb-[10px]">
-            <div className="text-[12px] text-done mb-[10px]">✓ Geverifieerd via DigiD op {fmtDate(new Date().toISOString())}</div>
-            <div className="grid grid-cols-[1fr_1fr] gap-[10px] mb-[8px]">
-              {[
-                { label: "Naam",         value: currentContact?.name ?? "—" },
-                { label: "Geboortedatum",value: "— (via Move.nl)" },
-                { label: "ID type",      value: "Paspoort (via Move.nl)" },
-                { label: "ID nummer",    value: "•••••• (via Move.nl)" },
-              ].map((f) => (
-                <div key={f.label}>
-                  <div className="text-[9px] font-semibold text-ink-muted uppercase tracking-[0.5px] mb-[2px]">{f.label}</div>
-                  <div className="text-[13px] text-ink">{f.value}</div>
-                </div>
-              ))}
-            </div>
-            <div className="text-[10px] text-ink-muted italic">(ontvangen via Move.nl)</div>
-          </div>
-        )}
-
-        {/* Date timeline */}
-        <div className="flex flex-col gap-[6px] mt-[10px] py-[10px] px-[12px] bg-surface-sunken rounded-lg text-[11px]">
-          <div className="flex justify-between">
-            <span className="text-ink-muted">Verificatieverzoek verstuurd</span>
-            <span className="text-ink font-medium">
-              {currentEntry?.created_at
-                ? new Date(currentEntry.created_at).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" })
-                : deal.created_at
-                ? new Date(deal.created_at).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" })
-                : "Onbekend"}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-ink-muted">Deadline verificatie</span>
-            <span className="font-semibold" style={{ color: (() => {
-              const deadline = new Date(deal.created_at);
-              deadline.setDate(deadline.getDate() + 14);
-              const days = Math.ceil((deadline.getTime() - Date.now()) / 86400000);
-              return days <= 3 ? "var(--risk)" : days <= 7 ? "var(--deadline)" : "var(--ink)";
-            })() }}>
-              {(() => {
-                const deadline = new Date(deal.created_at);
-                deadline.setDate(deadline.getDate() + 14);
-                const days = Math.ceil((deadline.getTime() - Date.now()) / 86400000);
-                const formatted = deadline.toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" });
-                return days <= 0 ? `${formatted} — VERLOPEN` : days === 1 ? `${formatted} — morgen!` : `${formatted} — over ${days} dagen`;
-              })()}
-            </span>
-          </div>
-          {currentEntry?.verified_at && (
-            <div className="flex justify-between">
-              <span className="text-ink-muted">✓ Geverifieerd op</span>
-              <span className="text-done font-semibold">
-                {new Date(currentEntry.verified_at).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" })}
-              </span>
-            </div>
-          )}
-          {currentEntry?.retention_until && (
-            <div className="flex justify-between">
-              <span className="text-ink-muted">Bewaartermijn t/m</span>
-              <span className="text-ink-muted">
-                {new Date(currentEntry.retention_until).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" })}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Demo toggle */}
-        <button
-          onClick={() => setMockVerified(!mockVerified)}
-          className="text-[10px] text-ink-muted bg-transparent border-0 cursor-pointer p-0"
-        >
-          [Demo] Toggle verificatiestatus
-        </button>
-      </div>
-
-      {/* Risk assessment card */}
-      <div className="bg-surface border border-line rounded-lg p-[16px] mb-[14px]">
-        <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[4px]">Risicobeoordeling Makelaar</div>
-        <div className="text-[11px] text-ink-muted mb-[14px]">In te vullen door de makelaar — eigen professionele beoordeling</div>
-
-        <div className="mb-[12px]">
-          <label style={lbl}>Risicoscore</label>
-          <select value={currentForm.risk_score} onChange={(e) => setCurrentForm((f) => ({ ...f, risk_score: e.target.value as WwftForm["risk_score"] }))} className="w-full" style={{ ...inp }}>
-            <option value="laag">Laag</option>
-            <option value="middel">Middel</option>
-            <option value="hoog">Hoog</option>
-          </select>
-          <div className="rounded-lg py-[10px] px-[12px] text-[11px] mt-[8px]" style={{ background: risk.bg, border: `1px solid ${risk.border}`, color: risk.color }}>
-            {risk.text}
-          </div>
-        </div>
-
-        <div
-          onClick={() => setCurrentForm((f) => ({ ...f, pep_check: !f.pep_check }))}
-          className="flex items-start gap-[10px] py-[10px] px-[14px] bg-surface-sunken border border-line rounded-lg mb-[8px] cursor-pointer"
-        >
-          <input type="checkbox" checked={currentForm.pep_check} onChange={() => {}} className="w-[16px] h-[16px] [accent-color:var(--petrol)] cursor-pointer mt-[2px] shrink-0" />
-          <div>
-            <div className="text-[13px] font-medium text-ink">PEP — Politiek Prominent Persoon</div>
-            <div className="text-[11px] text-ink-muted mt-[2px]">Vink aan indien {currentContact?.name ?? "deze partij"} een politiek prominente functie bekleedt of heeft bekleed</div>
-          </div>
-        </div>
-
-        <div
-          onClick={() => setCurrentForm((f) => ({ ...f, sanctions_check: !f.sanctions_check }))}
-          className="flex items-start gap-[10px] py-[10px] px-[14px] bg-surface-sunken border border-line rounded-lg cursor-pointer"
-        >
-          <input type="checkbox" checked={currentForm.sanctions_check} onChange={() => {}} className="w-[16px] h-[16px] [accent-color:var(--petrol)] cursor-pointer mt-[2px] shrink-0" />
-          <div>
-            <div className="text-[13px] font-medium text-ink">Sanctielijst gecontroleerd en vrij</div>
-            <div className="text-[11px] text-ink-muted mt-[2px]">Bevestig dat u de EU sanctielijst heeft geraadpleegd en geen treffer gevonden</div>
-          </div>
-        </div>
-      </div>
-
-      {/* Herkomst vermogen — buyer only */}
-      {activeParty === "buyer" && (
-        <div className="bg-surface border border-line rounded-lg p-[16px] mb-[14px]">
-          <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[4px]">Herkomst Vermogen</div>
-          <div className="text-[11px] text-ink-muted mb-[14px]">Wettelijk verplicht vast te leggen o.g.v. Wwft artikel 3</div>
-
-          <div className="grid grid-cols-[1fr_1fr] gap-[10px] mb-[10px]">
-            <div className="[grid-column:1_/_-1]">
-              <label style={lbl}>Financieringsvorm</label>
-              <select value={currentForm.financing_type} onChange={(e) => setCurrentForm((f) => ({ ...f, financing_type: e.target.value }))} className="w-full" style={{ ...inp }}>
-                <option>Hypotheek</option>
-                <option>Eigen middelen</option>
-                <option>Combinatie</option>
-                <option>Anders</option>
-              </select>
-            </div>
-
-            {showsHypotheek && (
-              <div>
-                <label style={lbl}>Geldverstrekker</label>
-                <input value={currentForm.bank} onChange={(e) => setCurrentForm((f) => ({ ...f, bank: e.target.value }))} placeholder="ING Bank" style={inp} />
-              </div>
-            )}
-
-            {showsHypotheek && (
-              <div>
-                <label style={lbl}>Hypotheekbedrag</label>
-                <div className="relative">
-                  <span className="absolute left-[12px] top-[50%] [transform:translateY(-50%)] text-[13px] text-ink-muted">€</span>
-                  <input type="number" value={currentForm.mortgage_amount} onChange={(e) => setCurrentForm((f) => ({ ...f, mortgage_amount: e.target.value }))} placeholder="350000" className="pl-[26px]" style={{ ...inp }} />
-                </div>
-              </div>
-            )}
-
-            {showsEigenMiddelen && (
-              <div style={{ gridColumn: showsHypotheek ? "1 / -1" : "auto" }}>
-                <label style={lbl}>Eigen middelen</label>
-                <div className="relative">
-                  <span className="absolute left-[12px] top-[50%] [transform:translateY(-50%)] text-[13px] text-ink-muted">€</span>
-                  <input type="number" value={currentForm.own_funds} onChange={(e) => setCurrentForm((f) => ({ ...f, own_funds: e.target.value }))} placeholder="50000" className="pl-[26px]" style={{ ...inp }} />
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div>
-            <label style={lbl}>Herkomst eigen middelen</label>
-            <textarea
-              value={currentForm.own_funds_source}
-              onChange={(e) => setCurrentForm((f) => ({ ...f, own_funds_source: e.target.value }))}
-              placeholder="Bijv. spaartegoed, erfenis, verkoop vorig appartement..."
-              rows={3}
-              className="resize-y leading-[1.5] w-full" style={{ ...inp }}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* FIU card */}
-      <div className="bg-surface border border-line rounded-lg py-[14px] px-[16px] mb-[14px]">
-        <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[10px]">FIU — Ongebruikelijke Transacties</div>
-        {currentForm.risk_score === "laag" ? (
-          <div className="text-[12px] text-done">✓ Geen aanleiding voor FIU melding</div>
-        ) : (
-          <div>
-            <div className="bg-deadline-tint border border-deadline rounded-lg py-[10px] px-[12px] text-[12px] text-deadline mb-[6px]">
-              Verhoogd risico — overweeg melding bij FIU-Nederland via fiu.nl
-            </div>
-            <a href="https://www.fiu.nl" target="_blank" rel="noopener noreferrer" className="text-[11px] text-petrol no-underline inline-block">
-              FIU-Nederland →
-            </a>
-          </div>
-        )}
-      </div>
-
-      {/* Save button */}
-      <button
-        onClick={handleSave}
-        disabled={saving}
-        className="w-full bg-petrol border-0 rounded-lg p-[12px] text-[14px] font-bold text-on-petrol cursor-pointer mb-[8px]" style={{ opacity: saving ? 0.6 : 1 }}
-      >
-        {saving ? "Opslaan…" : "Risicobeoordeling opslaan"}
-      </button>
-
-      {/* Export button */}
-      <button
-        onClick={() => console.log("wwft export", { buyerEntry, sellerEntry, buyerForm, sellerForm })}
-        className="w-full bg-surface border border-line rounded-lg p-[10px] text-[13px] text-ink-muted cursor-pointer"
-      >
-        Dossier exporteren
-      </button>
-    </div>
-  );
-}
 
 interface Message {
   id: string;
@@ -661,14 +200,14 @@ function DealMessageCard({ msg, recipients, onRefresh }: {
       {isPending && !done && (
         <div className="flex gap-[6px]">
           <button onClick={handleApprove} disabled={approving} className="py-[7px] px-[14px] bg-done text-on-petrol border-0 rounded-lg text-[12px] font-bold cursor-pointer" style={{ opacity: approving ? 0.7 : 1 }}>
-            {approving ? "Versturen…" : "✓ Goedkeuren"}
+            {approving ? "Versturen…" : "Goedkeuren"}
           </button>
           <button onClick={() => { setEditing(!editing); setConfirming(false); }} className="py-[7px] px-[14px] bg-surface text-ink-muted border border-line rounded-lg text-[12px] font-semibold cursor-pointer">Aanpassen</button>
-          <button onClick={() => { setConfirming(true); setEditing(false); }} className="py-[7px] px-[14px] bg-surface text-risk border border-line rounded-lg text-[12px] font-semibold cursor-pointer">✗ Verwijderen</button>
+          <button onClick={() => { setConfirming(true); setEditing(false); }} className="py-[7px] px-[14px] bg-surface text-risk border border-line rounded-lg text-[12px] font-semibold cursor-pointer">Verwijderen</button>
         </div>
       )}
       {done && (
-        <div className="text-[12px] text-done font-semibold mt-[4px]">✓ Verstuurd!</div>
+        <div className="text-[12px] text-done font-semibold mt-[4px]">Verstuurd</div>
       )}
     </div>
   );
@@ -759,7 +298,7 @@ function WhatsAppSection({ deal, dealId }: { deal: DealWithContacts; dealId: str
     <div className="py-[20px] px-[24px] max-w-[640px]">
       {toast && (
         <div className="fixed bottom-[24px] right-[24px] bg-ink text-on-petrol py-[12px] px-[18px] rounded-lg text-[13px] font-semibold z-[999]">
-          Opgeslagen ✓
+          Opgeslagen
         </div>
       )}
 
@@ -916,7 +455,7 @@ function BezichtigingenSection({ dealId, currentStage, onAdvanceStage }: { dealI
 
   return (
     <SectionWrap title="Bezichtigingen">
-      {toast && <div className="fixed bottom-[24px] right-[24px] bg-ink text-on-petrol py-[12px] px-[18px] rounded-lg text-[13px] font-semibold z-[999]">Opgeslagen ✓</div>}
+      {toast && <div className="fixed bottom-[24px] right-[24px] bg-ink text-on-petrol py-[12px] px-[18px] rounded-lg text-[13px] font-semibold z-[999]">Opgeslagen</div>}
       {showBodBanner && (
         <div className="bg-deadline-tint border border-line rounded-lg py-[14px] px-[16px] mb-[12px] flex items-center justify-between">
           <div>
@@ -1099,7 +638,7 @@ function VerkoperSection({ deal }: { deal: DealWithContacts }) {
                 disabled={saved}
                 className="py-[7px] px-[14px] rounded-lg text-[12px] font-semibold" style={{ background: saved ? "var(--done-tint)" : "var(--petrol)", border: saved ? "1px solid var(--line)" : "none", color: saved ? "var(--done)" : "var(--on-petrol)", cursor: saved ? "default" : "pointer" }}
               >
-                {saved ? "✓ Opgeslagen" : "WhatsApp naar verkoper"}
+                {saved ? "Opgeslagen" : "WhatsApp naar verkoper"}
               </button>
               <button
                 onClick={handleGenerateRapport}
@@ -1127,13 +666,13 @@ const DOCUMENT_TYPES = [
 ];
 
 const DOC_SOURCE: Record<string, string> = {
-  "Energielabel": "Realworks", "Foto's": "Zibber", "Plattegrond": "Zibber",
-  "Opdracht tot dienstverlening": "Realworks", "Lijst van zaken": "Move.nl",
-  "Vragenlijst": "Move.nl", "Eigendomsakte": "Kadaster", "Splitsingsakte": "Kadaster",
+  "Energielabel": "Upload", "Foto's": "Upload", "Plattegrond": "Upload",
+  "Opdracht tot dienstverlening": "Upload", "Lijst van zaken": "Upload",
+  "Vragenlijst": "Upload", "Eigendomsakte": "Kadaster", "Splitsingsakte": "Kadaster",
   "VvE documenten": "Handmatig", "Gemeentelijke voorzieningen": "Handmatig",
-  "Concept koopovereenkomst": "Realworks", "Getekend koopovereenkomst": "Move.nl",
+  "Concept koopovereenkomst": "Upload", "Getekend koopovereenkomst": "Upload",
   "Hypotheekakte": "Notaris", "Transportakte": "Notaris",
-  "Wwft verificatie": "Move.nl", "Overig": "Handmatig",
+  "Wwft verificatie": "Wwft-dossier", "Overig": "Upload",
 };
 
 const STAGE_ORDER: DealStage[] = ["lead","bezichtiging","bod","koopakte","voorwaarden","financiering","overdracht","gesloten"];
@@ -1238,9 +777,8 @@ function DocumentenSection({ dealId, currentStage, onAdvanceStage }: { dealId: s
   };
 
   const SOURCE_STYLE: Record<string, { bg: string; color: string }> = {
-    Realworks: { bg: "var(--petrol-tint)", color: "var(--petrol)" },
-    "Zibber":  { bg: "var(--petrol-tint)", color: "var(--petrol)" },
-    "Move.nl": { bg: "var(--deadline-tint)", color: "var(--deadline)" },
+    Upload:    { bg: "var(--surface-sunken)", color: "var(--ink-muted)" },
+    "Wwft-dossier": { bg: "var(--petrol-tint)", color: "var(--petrol)" },
     Kadaster:  { bg: "var(--done-tint)", color: "var(--done)" },
     Notaris:   { bg: "var(--deadline-tint)", color: "var(--deadline)" },
     Handmatig: { bg: "var(--surface-sunken)", color: "var(--ink-muted)" },
@@ -1321,7 +859,7 @@ function DocumentenSection({ dealId, currentStage, onAdvanceStage }: { dealId: s
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--petrol)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>
             <div>
               <div className="text-[13px] font-semibold text-ink">{doc.name}</div>
-              <div className="text-[11px]" style={{ color: doc.signed ? "var(--done)" : "var(--ink-muted)" }}>{doc.signed ? "✓ Ondertekend" : doc.type}</div>
+              <div className="text-[11px]" style={{ color: doc.signed ? "var(--done)" : "var(--ink-muted)" }}>{doc.signed ? "Ondertekend" : doc.type}</div>
             </div>
           </div>
           <div className="flex items-center gap-[8px]">
@@ -1696,7 +1234,7 @@ function OverdrachtSection({ deal, dealId }: { deal: DealWithContacts; dealId: s
         <TimelineStep label="Stap 1 — Factuur aangemaakt" completed={!!inv.invoice_created_at}>
           {inv.invoice_created_at ? (
             <div className="text-[12px] text-done font-medium">
-              ✓ Aangemaakt door {inv.created_by_name ?? "makelaar"}<br />
+              Aangemaakt door {inv.created_by_name ?? "makelaar"}<br />
               <span className="text-ink-muted font-normal">{fmtNl(inv.invoice_created_at)}</span>
             </div>
           ) : (
@@ -1707,17 +1245,17 @@ function OverdrachtSection({ deal, dealId }: { deal: DealWithContacts; dealId: s
           )}
         </TimelineStep>
 
-        <TimelineStep label="Stap 2 — In Move.nl geplaatst" completed={!!inv.invoice_in_move} pending={!!inv.invoice_created_at && !inv.invoice_in_move}>
+        <TimelineStep label="Stap 2: factuur bij notaris aangeleverd" completed={!!inv.invoice_in_move} pending={!!inv.invoice_created_at && !inv.invoice_in_move}>
           {inv.invoice_in_move ? (
             <div className="text-[12px] text-done font-medium">
-              ✓ Geüpload door {inv.move_by_name ?? "makelaar"}<br />
+              Aangeleverd door {inv.move_by_name ?? "makelaar"}<br />
               <span className="text-ink-muted font-normal">{fmtNl(inv.invoice_move_uploaded_at)}</span><br />
               <span className="text-ink-muted font-normal">Notaris kan factuur inzien</span>
             </div>
           ) : inv.invoice_created_at ? (
             <div>
               <div className="text-[12px] text-ink-muted mb-[8px]">Nog niet gedeeld met notaris</div>
-              <button onClick={markInMove} style={btnOrange}>Markeer als geüpload →</button>
+              <button onClick={markInMove} style={btnOrange}>Markeer als aangeleverd →</button>
             </div>
           ) : (
             <div className="text-[12px] text-ink-muted">Volgt na aanmaken factuur</div>
@@ -1727,17 +1265,17 @@ function OverdrachtSection({ deal, dealId }: { deal: DealWithContacts; dealId: s
         <TimelineStep label="Stap 3 — Notaris geïnformeerd" completed={!!inv.invoice_in_move}>
           {inv.invoice_in_move ? (
             <div className="text-[12px] text-done font-medium">
-              ✓ Notaris ontvangt factuur automatisch via Move.nl
+              Notaris heeft de factuur ontvangen
             </div>
           ) : (
-            <div className="text-[12px] text-ink-muted">Volgt na upload naar Move.nl</div>
+            <div className="text-[12px] text-ink-muted">Volgt na aanleveren bij de notaris</div>
           )}
         </TimelineStep>
 
         <TimelineStep label="Stap 4 — Courtage ontvangen" completed={!!inv.invoice_paid} last>
           {inv.invoice_paid ? (
             <div className="text-[12px] text-done font-medium">
-              ✓ Ontvangen op {fmtNl(inv.invoice_paid_at)}<br />
+              Ontvangen op {fmtNl(inv.invoice_paid_at)}<br />
               <span className="text-ink-muted font-normal">Via: WeFact (demo-koppeling)</span>
             </div>
           ) : (
@@ -1784,7 +1322,7 @@ function OverdrachtSection({ deal, dealId }: { deal: DealWithContacts; dealId: s
         )}
 
         <div className="text-[10px] text-ink-muted italic leading-[1.6]">
-          Notaris wordt automatisch gekoppeld via Move.nl zodra koper een notaris selecteert in hun dossier.
+          Vul de notaris in zodra de koper die heeft gekozen.
         </div>
       </Card>
 
@@ -2240,7 +1778,7 @@ function getNextActions(stage: string): NextAction[] {
   if (s === "bezichtiging") return [
     { nr: 1, title: "Bezichtiging feedback loggen",   sub: "Na elke bezichtiging — 30 seconden",               cta: "Log feedback →",      color: "var(--petrol)", section: "bezichtigingen" },
     { nr: 2, title: "Weekrapport naar verkoper",      sub: "Houd verkoper op de hoogte",                       cta: "Update maken →",      color: "var(--done)", section: "verkoper" },
-    { nr: 3, title: "Move.nl voortgang checken",      sub: "Zijn vragenlijst en documenten ingevuld?",         cta: "Open Move.nl →",      color: "var(--deadline)", href: "https://move.nl" },
+    { nr: 3, title: "Vragenlijst en lijst van zaken", sub: "Zijn ze ingevuld en geüpload?",                    cta: "Naar documenten →",   color: "var(--deadline)", section: "documenten" },
   ];
   if (s === "bod") return [
     { nr: 1, title: "Biedingen bekijken",             sub: "Biedlogboek van deze woning",                      cta: "Naar biedingen →",    color: "var(--petrol)", section: "biedingen" },
@@ -2259,11 +1797,11 @@ function getNextActions(stage: string): NextAction[] {
   ];
   if (s === "financiering") return [
     { nr: 1, title: "Hypotheek akkoord bevestigen",   sub: "Bank bevestiging ontvangen?",                      cta: "Markeer akkoord →",   color: "var(--petrol)", section: "voorwaarden" },
-    { nr: 2, title: "Notaris informeren",             sub: "Stuur dossier via Move.nl",                        cta: "Open Move.nl →",      color: "var(--done)", href: "https://move.nl" },
+    { nr: 2, title: "Notaris informeren",             sub: "Stuur koopakte en gegevens naar de notaris",       cta: "Naar overdracht →",   color: "var(--done)", section: "overdracht" },
     { nr: 3, title: "Transportdatum bevestigen",      sub: "Afstemmen met notaris",                            cta: "Bekijk overdracht →", color: "var(--petrol)", section: "overdracht" },
   ];
   if (s === "overdracht") return [
-    { nr: 1, title: "Courtage factuur in Move.nl",    sub: "Notaris heeft factuur nodig voor transport",       cta: "Controleer →",        color: "var(--risk)", section: "overdracht" },
+    { nr: 1, title: "Courtagefactuur naar notaris",    sub: "Notaris heeft factuur nodig voor transport",       cta: "Controleer →",        color: "var(--risk)", section: "overdracht" },
     { nr: 2, title: "Eindopname inplannen in RW",     sub: "2 weken voor transport",                           cta: "Open Realworks →",    color: "var(--deadline)", href: "https://crm.realworks.nl" },
     { nr: 3, title: "Koper informeren over transport", sub: "Datum, tijd en notarisadres sturen",              cta: "Stuur WhatsApp →",    color: "var(--done)", section: "whatsapp" },
   ];
@@ -2312,7 +1850,7 @@ function OverviewSection({
   const contactDays = lastMsg ? daysSince(lastMsg.created_at) : daysSince(deal.created_at);
 
   function contactBadge(d: number) {
-    if (d < 3) return <span className="text-[11px] text-done">Laatste contact: recent ✓</span>;
+    if (d < 3) return <span className="text-[11px] text-done">Laatste contact: recent</span>;
     if (d < 7) return <span className="text-[11px] text-deadline">Laatste contact: {d} dagen geleden</span>;
     return <span className="text-[11px] text-risk">Laatste contact: {d} dagen geleden </span>;
   }
@@ -2379,7 +1917,6 @@ function OverviewSection({
               {deal.seller.phone && <a href={`tel:${deal.seller.phone}`} className="text-[12px] text-ink-muted no-underline mb-[4px]">{deal.seller.phone}</a>}
               {deal.seller.email && <a href={`mailto:${deal.seller.email}`} className="text-[12px] text-ink-muted no-underline overflow-hidden text-ellipsis whitespace-nowrap mb-[4px]">{deal.seller.email}</a>}
               <div className="mt-[10px]">{contactBadge(contactDays)}</div>
-              <div className="text-[10px] text-ink-muted mt-[4px]">Move.nl: voortgang gesynchroniseerd</div>
               <button onClick={() => setActiveNav("whatsapp")} className="mt-[12px] bg-done-tint text-done border border-line rounded-lg py-[8px] px-0 text-[12px] font-semibold cursor-pointer w-full text-center">
                 WhatsApp
               </button>
@@ -2434,18 +1971,16 @@ function OverviewSection({
                     </div>
                   )}
                   <div className="mt-[10px]">
-                    <span className="inline-block text-[11px] font-semibold py-[4px] px-[10px] rounded-md" style={{ background: invoiceInMove ? "var(--done-tint)" : "var(--risk-tint)", color: invoiceInMove ? "var(--done)" : "var(--risk)", border: `1px solid ${invoiceInMove ? "var(--line)" : "var(--line)"}` }}>
-                      {invoiceInMove ? "Factuur in Move.nl ✓" : "Factuur ontbreekt ✗"}
-                    </span>
+                    <Chip kind={invoiceInMove ? "done" : "risk"}>{invoiceInMove ? "Factuur bij notaris" : "Factuur ontbreekt"}</Chip>
                   </div>
-                  <button onClick={() => window.open("https://move.nl")} className="mt-[12px] bg-petrol-tint text-petrol border border-line rounded-lg py-[8px] px-0 text-[12px] font-semibold cursor-pointer w-full text-center">
-                    Open Move.nl →
+                  <button onClick={() => setActiveNav("overdracht")} className="mt-[12px] bg-petrol-tint text-petrol border border-line rounded-lg py-[8px] px-0 text-[12px] font-semibold cursor-pointer w-full text-center">
+                    Naar overdracht
                   </button>
                 </>
               ) : (
                 <>
                   <div className="text-[11px] text-ink-muted italic">Nog geen notaris gekoppeld</div>
-                  <div className="text-[10px] text-ink-muted mt-[6px]">Koper selecteert notaris via Move.nl</div>
+                  <div className="text-[10px] text-ink-muted mt-[6px]">De koper kiest de notaris</div>
                 </>
               )}
             </div>
@@ -2513,6 +2048,8 @@ export default function DealDetailPage() {
   const [clientDrafts, setClientDrafts] = useState<DraftTarget[] | null>(null);
   const [closingModal, setClosingModal] = useState(false);
   const [closingLoading, setClosingLoading] = useState(false);
+  const { guard: wwftGuard, dialog: wwftDialog } = useWwftGate();
+  const gateDeal = () => ({ id: dealId, seller_id: deal?.seller_id ?? null, buyer_id: deal?.buyer_id ?? null, transaction_type: deal?.transaction_type ?? null });
 
   useEffect(() => {
     async function load() {
@@ -2540,6 +2077,7 @@ export default function DealDetailPage() {
 
   async function handleCloseDeal() {
     if (!deal) return;
+    if (!(await wwftGuard(gateDeal(), "gesloten"))) { setClosingModal(false); return; }
     setClosingLoading(true);
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -2589,6 +2127,7 @@ export default function DealDetailPage() {
   }
 
   async function advanceStage(newStage: DealStage, msg: string) {
+    if (!(await wwftGuard(gateDeal(), newStage))) return;
     const supabase = createClient();
     await supabase.from("deals").update({ stage: newStage }).eq("id", dealId);
     setCurrentStage(newStage);
@@ -2598,8 +2137,9 @@ export default function DealDetailPage() {
   }
 
   async function handleStageChange(newStage: DealStage) {
-    setCurrentStage(newStage);
     setStageDropdownOpen(false);
+    if (!(await wwftGuard(gateDeal(), newStage))) return;
+    setCurrentStage(newStage);
     const supabase = createClient();
     await supabase.from("deals").update({ stage: newStage }).eq("id", dealId);
     void afterStageChange(newStage);
@@ -2646,6 +2186,7 @@ export default function DealDetailPage() {
     <div className="flex-1 flex flex-col overflow-hidden">
       {/* Stage toast */}
       {clientDrafts && <DraftReview drafts={clientDrafts} title="Update naar koper en verkoper (concept)" onClose={() => setClientDrafts(null)} />}
+      {wwftDialog}
       {stageToast && (
         <div className="fixed bottom-[24px] right-[24px] bg-ink text-on-petrol py-[12px] px-[18px] rounded-lg text-[13px] font-semibold z-[999]">
           {stageToast}
@@ -2689,7 +2230,7 @@ export default function DealDetailPage() {
                     >
                       <span className="w-[8px] h-[8px] rounded-full shrink-0" style={{ background: b.dot }} />
                       <span className="flex-1">{s.label}</span>
-                      {active && <span className="text-petrol text-[12px]">✓</span>}
+                      {active && <span className="text-petrol text-[12px]">huidig</span>}
                     </button>
                   );
                 })}
@@ -2806,7 +2347,7 @@ export default function DealDetailPage() {
           {activeNav === "documenten" && <DocumentenSection dealId={dealId} currentStage={currentStage} onAdvanceStage={advanceStage} />}
           {activeNav === "marketing" && <MarketingSection deal={deal} dealId={dealId} />}
           {activeNav === "voorwaarden" && <VoorwaardenSection dealId={dealId} currentStage={currentStage} onAdvanceStage={advanceStage} />}
-          {activeNav === "wwft" && <WwftSection deal={deal} dealId={dealId} />}
+          {activeNav === "wwft" && <WwftSection deal={{ ...deal, id: dealId, stage: currentStage }} />}
           {activeNav === "whatsapp" && <WhatsAppSection deal={deal} dealId={dealId} />}
           {activeNav === "gesprekken" && <GesprekkenSection dealId={dealId} />}
           {activeNav === "overdracht" && <OverdrachtSection deal={deal} dealId={dealId} currentStage={currentStage} onAdvanceStage={advanceStage} />}

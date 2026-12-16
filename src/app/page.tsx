@@ -76,11 +76,11 @@ export default function Home() {
                 "CRM en contactbeheer",
                 "Publiceren op Funda",
                 "Koopovereenkomst opstellen",
-                "Move.nl client portal",
+                "Klantportaal",
                 "Biedlogboek",
               ].map((item) => (
                 <div key={item} className="text-[13px] text-ink-muted mb-[6px]">
-                  <span className="text-done mr-[8px]">✓</span>{item}
+                  {item}
                 </div>
               ))}
             </div>
@@ -98,7 +98,7 @@ export default function Home() {
                 "Verkoper weekrapport",
               ].map((item) => (
                 <div key={item} className="text-[13px] text-ink-muted mb-[6px]">
-                  <span className="text-petrol mr-[8px]">✓</span>{item}
+                  {item}
                 </div>
               ))}
             </div>
@@ -116,7 +116,7 @@ export default function Home() {
           {[
             { emoji: "", name: "Realworks koppeling", desc: "Automatisch deals en contacten synchroniseren" },
             { emoji: "", name: "WhatsApp automation", desc: "AI-gegenereerde berichten op het juiste moment" },
-            { emoji: "", name: "Wwft compliant", desc: "Automatische identiteitscheck via Move.nl en risicoanalyse" },
+            { emoji: "", name: "Wwft compliant", desc: "Cliëntenonderzoek per partij, risicobeoordeling en logboek" },
             { emoji: "", name: "Documenten tracker", desc: "Altijd inzicht in welke documenten ondertekend zijn" },
             { emoji: "", name: "Voorwaarden bewaker", desc: "Nooit meer een deadline missen" },
             { emoji: "", name: "Overdracht module", desc: "Van meterstanden tot sleuteloverdracht" },
@@ -146,7 +146,7 @@ export default function Home() {
             <div className="text-[12px] text-ink-muted mt-[4px] mb-[20px]">1 gebruiker · Tot 10 deals</div>
             <ul className="list-none p-0 mt-0 mx-0 mb-[24px] text-[13px] text-ink-muted leading-[2]">
               {["Pipeline", "Documenten", "Wwft", "WhatsApp"].map((f) => (
-                <li key={f}>✓ {f}</li>
+                <li key={f}>{f}</li>
               ))}
             </ul>
             <Link href="/onboarding" style={{
@@ -166,7 +166,7 @@ export default function Home() {
             <div className="text-[12px] text-ink-muted mt-[4px] mb-[20px]">1 gebruiker · Onbeperkte deals</div>
             <ul className="list-none p-0 mt-0 mx-0 mb-[24px] text-[13px] text-ink-muted leading-[2]">
               {["Pipeline", "Documenten", "Wwft", "WhatsApp", "Bezichtigingen", "Overdracht"].map((f) => (
-                <li key={f}>✓ {f}</li>
+                <li key={f}>{f}</li>
               ))}
             </ul>
             <Link href="/onboarding" style={{
@@ -185,7 +185,7 @@ export default function Home() {
             <div className="text-[12px] text-ink-muted mt-[4px] mb-[20px]">Tot 5 gebruikers · Onbeperkte deals</div>
             <ul className="list-none p-0 mt-0 mx-0 mb-[24px] text-[13px] text-ink-muted leading-[2]">
               {["Pipeline", "Documenten", "Wwft", "WhatsApp", "Bezichtigingen", "Overdracht", "Team management"].map((f) => (
-                <li key={f}>✓ {f}</li>
+                <li key={f}>{f}</li>
               ))}
             </ul>
             <Link href="/onboarding" style={{

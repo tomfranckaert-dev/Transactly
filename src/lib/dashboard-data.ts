@@ -9,6 +9,7 @@ import type { Condition } from "@/types/database";
 import { buildAlerts, type Alert, type AlertContext } from "./alerts";
 import { buildInsights, type Insight } from "./insights";
 import { localParts } from "./agenda";
+import { dealComplete, dealParties, type WwftRecord } from "./wwft";
 import { conditionLabel } from "./deadlines";
 import type { ISODate } from "./dates";
 import { deadlineItems, type DeadlineItem } from "./deadlines";
@@ -18,7 +19,8 @@ import type { DashboardDeal } from "./deal-query";
 export interface ExtraViewing { id: string; deal_id: string; scheduled_at: string; status: string | null; feedback: string | null; contact_id: string | null }
 export interface ExtraBid { deal_id: string; amount: number; status: string; created_at: string; bidder_contact_id: string | null }
 export interface ExtraMessage { deal_id: string | null; contact_id: string | null; created_at: string }
-export interface ExtraWwft { deal_id: string; contact_id: string | null; pep_check: boolean | null; sanctions_check: boolean | null; verified_at: string | null }
+/** A wwft_entries row (all columns, so the status ladder in wwft.ts can read it). */
+export type ExtraWwft = WwftRecord;
 
 export interface DashboardExtras {
   conditions: Condition[];
@@ -40,7 +42,7 @@ export async function loadDashboardExtras(supabase: SupabaseClient): Promise<Das
     rows<ExtraMessage>(supabase.from("messages").select("deal_id, contact_id, created_at").order("created_at", { ascending: false }).limit(1000)),
     rows<ExtraViewing>(supabase.from("viewings").select("id, deal_id, scheduled_at, status, feedback, contact_id").limit(1000)),
     rows<ExtraBid>(supabase.from("bids").select("deal_id, amount, status, created_at, bidder_contact_id").limit(1000)),
-    rows<ExtraWwft>(supabase.from("wwft_entries").select("deal_id, contact_id, pep_check, sanctions_check, verified_at").limit(1000)),
+    rows<ExtraWwft>(supabase.from("wwft_entries").select("*").limit(1000)),
     rows<{ id: string; name: string | null }>(supabase.from("contacts").select("id, name").limit(1000)),
   ]);
   const lastActivity: Record<string, string> = {};
@@ -55,8 +57,8 @@ type DashDeal = DashboardDeal & { seller_id?: string | null; buyer_id?: string |
 
 /** Wwft complete for a party: identity, PEP and sanctions checks done. (Phase 4 replaces this with the status ladder.) */
 export function wwftCompleteDeals(deals: DashDeal[], wwft: ExtraWwft[]): Set<string> {
-  const done = (dealId: string, contact: string | null | undefined) => !!contact && wwft.some((w) => w.deal_id === dealId && w.contact_id === contact && w.pep_check && w.sanctions_check && w.verified_at);
-  return new Set(deals.filter((d) => done(d.id, d.seller_id) && done(d.id, d.buyer_id)).map((d) => d.id));
+  // Same rule as the Wwft list and the dossier (src/lib/wwft.ts), so an alert never contradicts them.
+  return new Set(deals.filter((d) => dealComplete(dealParties({ id: d.id, seller_id: d.seller_id ?? null, buyer_id: d.buyer_id ?? null }, wwft))).map((d) => d.id));
 }
 
 /** The context the alerts and insights read, built once from the extras. */
