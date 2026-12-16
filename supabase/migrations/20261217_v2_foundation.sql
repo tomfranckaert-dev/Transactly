@@ -1,5 +1,5 @@
 -- v2 foundation: bids, milestones, funda_stats, viewing source, document storage and extractions.
--- REVIEW BEFORE APPLYING. Not applied to any database (ask Tom first, N7). Safe to run more than once.
+-- Applied to the live project on 2026-12-16 with Tom's approval. Safe to run more than once.
 -- RLS everywhere follows the deals pattern: a row is visible when its deal is owned by the signed-in user.
 -- Run the READ-ONLY checks at the bottom first.
 
@@ -154,8 +154,8 @@ create policy "Agent owns extractions" on public.extractions for all
 -- (Per owner for now: there is no office table yet. Per office follows when offices exist, see plan-v2 H1.)
 drop policy if exists "Agent owns deal documents" on storage.objects;
 create policy "Agent owns deal documents" on storage.objects for all
-  using (bucket_id = 'deal-documents' and (storage.foldername(name))[1]::uuid in (select id from public.deals where owner_id = auth.uid()))
-  with check (bucket_id = 'deal-documents' and (storage.foldername(name))[1]::uuid in (select id from public.deals where owner_id = auth.uid()));
+  using (bucket_id = 'deal-documents' and (storage.foldername(name))[1] in (select id::text from public.deals where owner_id = auth.uid()))
+  with check (bucket_id = 'deal-documents' and (storage.foldername(name))[1] in (select id::text from public.deals where owner_id = auth.uid()));
 
 -- READ-ONLY checks (run first, change nothing) ------------------------------------------------------------
 -- select to_regclass('public.conditions'), to_regclass('public.bids'), to_regclass('public.milestones'), to_regclass('public.funda_stats');

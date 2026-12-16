@@ -64,7 +64,7 @@ One PR per phase into `main`, not merged without Tom (N7). Each PR: what changed
 | ID | Status | Branch | Notes |
 | --- | --- | --- | --- |
 | F1 | done | `v2/1-foundation` b735928, 4f9a124 | Merged `feat/bedenktijd` and `feat/reliable-deadlines`; 43 vitest tests ported to node:test; `deadlines.ts` uses `bedenktijd()` (tests updated for Algemene termijnenwet). |
-| F2 | done (files, not applied) | 9d4bc58, 3b177a2 | `20261216_deal_dates.sql`, `20261217_v2_foundation.sql`: bids (one accepted per deal), milestones (evidence CHECKs), funda_stats, `viewings.source`, `deals.transaction_type`, document storage, extractions, RLS. App reads/writes conditions through `condition-store.ts` on milestones. **Not applied to any database (N7).** |
+| F2 | done (files, not applied) | 9d4bc58, 3b177a2 | `20261216_deal_dates.sql`, `20261217_v2_foundation.sql`: bids (one accepted per deal), milestones (evidence CHECKs), funda_stats, `viewings.source`, `deals.transaction_type`, document storage, extractions, RLS. App reads/writes conditions through `condition-store.ts` on milestones. **Applied to the live project on 2026-12-16 with Tom's approval** (checked: RLS on, 5 policies, private bucket, 127 existing deals = koop; advisor shows no new issues). |
 | F3 | done | 5768b43 | `metrics.ts` adds sold this quarter, avg days to sale, courtage this year, new this month; rentals excluded from value KPIs. Statistieken rewritten on `loadOwnDeals` + `buildDashboard` (cause confirmed: it selected `deals.updated_at`, which does not exist, and swallowed the error). `tests/unit/kpi-consistency.test.ts`; screenshots show the same numbers on Overzicht and Statistieken. Orphan `/dashboard/stats` removed. |
 | F4 | done | 3b177a2 | `src/lib/seed/havenstad.ts` (fixed seed, relative to today): 46 deals, 4 agents + 1 assistant, sales + rentals, price per m², viewings weekdays 16:00–19:00 and Saturday 10:00–15:00 (no Sundays/holidays), feedback on every past viewing, bids, milestones, Wwft, Funda demo days. `rows.ts` is the one mapping for `scripts/seed-demo.ts` and the local mock. |
 | F5 | done | 3b177a2 | `src/lib/seed/invariants.ts`; `tests/unit/seed.test.ts` runs it for 3 seeds x 5 dates and proves each rule catches a broken dataset (15 mutation tests). The seed script refuses to write data that breaks a rule. |
@@ -154,7 +154,7 @@ Realworks read-only sync, WeFact invoice push, Google Drive / SharePoint connect
   - Agent per deal is generator-only until open question 2 is answered (no agent column on deals).
   - Funda "Aanvragen" is a funnel total in the generator; `funda_stats` has no column for it yet (phase 6).
   - `loadOwnDeals` selects `*` so a column that is not live yet cannot empty every KPI again.
-- Before the seed runs on the live project: apply the two migrations (needs Tom, N7).
+- Migrations applied live on 2026-12-16 (Tom: "Ok"). The storage policy compares the folder name as text, so objects in other buckets can never fail a uuid cast. The new seed runs nightly once this branch reaches `main` (the workflow uses the default branch).
 
 ## Next
 

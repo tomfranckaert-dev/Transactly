@@ -1,5 +1,5 @@
 -- Dates on deals that the deadline guard needs (additive, nullable: existing rows are untouched).
--- REVIEW BEFORE APPLYING. Not applied to any database. Safe to run more than once.
+-- Applied to the live project on 2026-12-16 with Tom's approval. Safe to run more than once.
 -- (The `conditions` table that an earlier version of this file created is replaced by `milestones`,
 --  see 20261217_v2_foundation.sql.)
 
