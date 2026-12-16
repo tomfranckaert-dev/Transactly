@@ -11,14 +11,14 @@ const BASE = process.env.BASE ?? "http://localhost:3100";
 const OUT = process.env.OUT ?? "docs/screenshots/v2-1";
 const DEAL = stableUuid(process.env.DEAL ?? "d6"); // d6: a deal in the voorwaarden stage
 
-type Shot = { name: string; path: string; width: number; height: number; full?: boolean; act?: (p: Page) => Promise<void> };
+type Shot = { name: string; path: string; width: number; height: number; full?: boolean; clock?: string; act?: (p: Page) => Promise<void> };
 
-const desktop = (name: string, path: string, act?: Shot["act"]): Shot => ({ name, path, width: 1440, height: 900, full: true, act });
-const mobile = (name: string, path: string, act?: Shot["act"]): Shot => ({ name: `${name}-390`, path, width: 390, height: 844, act });
+const desktop = (name: string, path: string, act?: Shot["act"], clock?: string): Shot => ({ name, path, width: 1440, height: 900, full: true, act, clock });
+const mobile = (name: string, path: string, act?: Shot["act"], clock?: string): Shot => ({ name: `${name}-390`, path, width: 390, height: 844, act, clock });
 
 const REPORT = stableUuid("d48"); // d48: listed with price named as minus by most viewers
 const AGENT = stableUuid("team-a2");
-const both = (name: string, path: string, act?: Shot["act"]): Shot[] => [desktop(name, path, act), mobile(name, path, act)];
+const both = (name: string, path: string, act?: Shot["act"], clock?: string): Shot[] => [desktop(name, path, act, clock), mobile(name, path, act, clock)];
 
 const SHOTS: Shot[] = [
   ...both("overzicht", "/dashboard/overzicht"),
@@ -46,6 +46,11 @@ const SHOTS: Shot[] = [
     await p.getByRole("alertdialog").waitFor();
     await p.getByLabel(/Toch doorzetten/).fill("Koper legitimeert zich bij de notaris");
   }),
+  // Phase 5 (afwikkeling). d6: voorwaarden. d5: koopakte, bedenktijd ends tomorrow; the browser clock is set to the message day at 09:30
+  // so the question and the drafts show. d31: transfer in a week, the inspection checklist opens.
+  ...both("deal-afwikkeling", `/dashboard/${stableUuid("d6")}?section=afwikkeling`),
+  ...both("deal-afwikkeling-bedenktijd", `/dashboard/${stableUuid("d5")}?section=afwikkeling`, async (p) => { await p.getByText("Concepten bekijken").click(); }, "2026-12-18T09:30:00"),
+  ...both("deal-afwikkeling-inspectie", `/dashboard/${stableUuid("d31")}?section=afwikkeling`, async (p) => { await p.getByRole("button", { name: "Inspectie invullen" }).click(); await p.waitForTimeout(200); }),
 ];
 
 async function main() {
@@ -57,6 +62,7 @@ async function main() {
     const ctx = await browser.newContext({ viewport: { width: s.width, height: s.height }, deviceScaleFactor: 2 });
     await ctx.addCookies([{ name: cookie.name, value: cookie.value, domain: "localhost", path: "/" }]);
     const page = await ctx.newPage();
+    if (s.clock) await page.clock.setFixedTime(new Date(s.clock));
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(BASE + s.path, { waitUntil: "networkidle" });

@@ -8,6 +8,10 @@ import { buildDashboard, loadDashboardExtras } from "@/lib/dashboard-data";
 import { loadOwnDeals } from "@/lib/deal-query";
 import { todayISO } from "@/lib/dates";
 import { dayDate, euro, time } from "@/lib/format";
+import AfwikkelingWeek, { type BedenktijdQuestion } from "@/components/AfwikkelingWeek";
+import { bedenktijdAction, bedenktijdState, weekRows } from "@/lib/afwikkeling";
+import { localParts } from "@/lib/agenda";
+import type { Milestone } from "@/types/database";
 
 /** Overzicht (L1): what do I need to know today. Every number and row links to its records. */
 export default async function OverzichtPage() {
@@ -18,6 +22,26 @@ export default async function OverzichtPage() {
   const today = todayISO();
   const [deals, extras] = await Promise.all([loadOwnDeals(supabase, user.id), loadDashboardExtras(supabase)]);
   const { alerts, insights, metrics } = buildDashboard(deals, extras, today);
+
+  // A5: afwikkeling this week. Tables that are not live yet give empty lists, not an error.
+  const [{ data: msData }, { data: evData }, { data: officeRow }] = await Promise.all([
+    supabase.from("milestones").select("*"),
+    supabase.from("deal_events").select("deal_id, kind, created_at"),
+    supabase.from("agents").select("bedenktijd_auto_send").eq("id", user.id).maybeSingle(),
+  ]);
+  const milestones = ((msData ?? []) as Milestone[]);
+  const events = ((evData ?? []) as { deal_id: string; kind: string; created_at: string }[]);
+  const timelineDeals = deals.filter((d) => d.koopakte_date).map((d) => ({ id: d.id, address: d.address ?? d.title, stage: d.stage, koopakte_date: d.koopakte_date ?? null, transfer_date: d.transfer_date, notary_name: null, buyer_is_consumer: (d as { buyer_is_consumer?: boolean | null }).buyer_is_consumer }));
+  const week = weekRows(timelineDeals, milestones, today);
+  const nowLocal = localParts(new Date().toISOString());
+  const autoSend = (officeRow as { bedenktijd_auto_send?: boolean } | null)?.bedenktijd_auto_send === true;
+  const questions: BedenktijdQuestion[] = timelineDeals.flatMap((d) => {
+    const bt = milestones.find((m) => m.deal_id === d.id && m.type === "bedenktijd");
+    if (!bt?.due_date || d.stage === "gesloten" || d.buyer_is_consumer === false || bt.status !== "open") return [];
+    const state = bedenktijdState(events.filter((e) => e.deal_id === d.id).map((e) => ({ kind: e.kind, at: e.created_at })));
+    const action = bedenktijdAction({ end: bt.due_date, localDate: nowLocal.date, localTime: nowLocal.time, state, autoSend });
+    return action === "vraag" || state === "gevraagd" ? [{ dealId: d.id, address: d.address ?? "Onbekend adres" }] : [];
+  });
 
   const { data: messages } = await supabase
     .from("messages").select("id, created_at, content, deal_id, contact_id")
@@ -44,6 +68,8 @@ export default async function OverzichtPage() {
           <TodoList alerts={alerts} />
           <InsightsPanel insights={insights} />
         </div>
+
+        <AfwikkelingWeek rows={week} questions={questions} />
 
         <section aria-labelledby="recent-titel" className="rounded-lg border border-line bg-surface px-4 py-4 md:px-5">
           <h2 id="recent-titel" className="mb-2 text-[14px] font-semibold text-ink">Laatst verstuurde berichten</h2>

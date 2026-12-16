@@ -5,6 +5,9 @@
 import type { SeedData, SeedDeal } from "./havenstad";
 import { isViewingSlot, SALE_STAGES } from "./havenstad";
 import { partyStatus } from "../wwft";
+import { bedenktijd } from "../bedenktijd";
+import { previousWorkingDay } from "../afwikkeling";
+import { addDays } from "../dates";
 
 const PRE_VOORWAARDEN = ["lead", "bezichtiging", "bod", "koopakte"];
 
@@ -77,6 +80,21 @@ export function checkInvariants(data: SeedData): string[] {
     // W3: a risk is never stored without an FIU decision, or without who and when.
     for (const w of data.wwft.filter((x) => x.deal === d.key))
       if ((w.risk_score === null) !== (w.fiu_decision === null) || (w.risk_score && (!w.risk_assessed_by || !w.risk_assessed_at))) fail(d, `Wwft ${w.party}: risk and FIU decision not stored together`);
+
+    // Afwikkeling order (A1/A3): the road after the deed follows from the deed and the transfer dates
+    if (sale && d.koopakte_date && d.transfer_date) {
+      const at = (t: string) => ms.find((m) => m.type === t);
+      const bt = at("bedenktijd");
+      if (d.buyer_is_consumer && (!bt || bt.due_date !== bedenktijd(d.koopakte_date).end)) fail(d, "consumer buyer without a correct bedenktijd");
+      if (!d.buyer_is_consumer && bt) fail(d, "bedenktijd for a buyer who is not a consumer");
+      if (at("inspectie")?.due_date !== previousWorkingDay(d.transfer_date)) fail(d, "inspection is not 1 working day before transfer");
+      if (at("courtage_factuur")?.due_date !== addDays(d.transfer_date, -7)) fail(d, "commission invoice is not 7 days before transfer");
+      const nz = at("na_transport");
+      if (!nz || nz.due_date! <= d.transfer_date) fail(d, "aftercare missing or not after transfer");
+      if (nz && nz.status === "vervuld" && nz.done_at! < d.transfer_date) fail(d, "aftercare done before transfer");
+      // A bedenktijd that is still open must not lie two days or more in the past (the question would have been asked).
+      if (bt && bt.status === "open" && bt.due_date! < addDays(today, -4)) fail(d, "bedenktijd open long after its end");
+    }
 
     // Evidence rule (A2)
     for (const m of ms) {

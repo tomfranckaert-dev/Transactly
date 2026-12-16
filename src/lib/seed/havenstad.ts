@@ -10,7 +10,8 @@
  * Times are local (Europe/Amsterdam); `localToUtcISO` converts them for the database.
  */
 import { addDays, daysBetween, holidays, isWorkingDay, parseISO, type ISODate } from "../dates";
-import { bedenktijd } from "../bedenktijd";
+import { bedenktijd, messageDay } from "../bedenktijd";
+import { previousWorkingDay } from "../afwikkeling";
 import type { BidStatus, DealStage, MilestoneStatus, MilestoneType } from "@/types/database";
 
 // ---------- Random numbers (mulberry32, fixed seed) ----------
@@ -54,6 +55,8 @@ export interface SeedDeal {
   notary_name: string | null;
   notary_date: ISODate | null;
   transfer_date: ISODate | null;
+  /** The bedenktijd only applies to a buyer who is a consumer. Every seventh sold deal has a company as buyer. */
+  buyer_is_consumer: boolean;
   waarborgsom_received: boolean;
   seller: string;
   buyer: string | null;
@@ -271,7 +274,7 @@ function buildDeal(r: Rng, data: SeedData, key: string, agent: string, kind: Kin
   if (sold) {
     if (stage === "gesloten") { transfer = addDays(today, -r.int(10, 240)); koopakte = addDays(transfer, -r.int(56, 90)); }
     else {
-      koopakte = addDays(today, -({ koopakte: r.int(0, 2), voorwaarden: r.int(6, 11), financiering: r.int(22, 34), overdracht: r.int(42, 70) } as Record<string, number>)[stage]!);
+      koopakte = addDays(today, -({ koopakte: r.int(0, 4), voorwaarden: r.int(6, 11), financiering: r.int(22, 34), overdracht: r.int(42, 70) } as Record<string, number>)[stage]!);
       transfer = stage === "overdracht" ? addDays(today, r.int(3, 28)) : addDays(koopakte, r.int(70, 95));
     }
     accept = addDays(koopakte, -r.int(3, 8));
@@ -352,10 +355,16 @@ function buildDeal(r: Rng, data: SeedData, key: string, agent: string, kind: Kin
     });
   };
   let waarborgsomReceived = false;
+  const consumer = !(sold && data.deals.filter((x) => x.kind === "koop" && SALE_STAGES.includes(x.stage)).length % 7 === 3);
   if (sold && koopakte && transfer) {
     ms("koopakte_overhandigd", koopakte, { status: "vervuld", done_at: koopakte, evidence_kind: "datum", evidence_ref: "Getekende koopakte overhandigd" });
     const bt = bedenktijd(koopakte).end;
-    ms("bedenktijd", bt, bt < today ? { evidence_ref: "Bedenktijd verstreken zonder ontbinding" } : {});
+    // Without a consumer buyer there is no bedenktijd. In the koopakte stage the step stays open until the message
+    // day has passed, so the agent still gets the question "is er een ontbinding binnengekomen?" (A4).
+    if (consumer) {
+      const pending = stage === "koopakte" && messageDay(bt) >= today;
+      ms("bedenktijd", bt, pending ? { status: "open", done_at: null, evidence_kind: null, evidence_ref: null } : bt < today ? { evidence_ref: "Bedenktijd verstreken zonder ontbinding" } : {});
+    }
     // In the voorwaarden stage the inspection deadline falls in the coming week, so "Vandaag doen" always has work.
     const keuring = stage === "voorwaarden" ? addDays(today, r.int(1, 6)) : addDays(koopakte, r.int(10, 14));
     const financiering = addDays(koopakte, r.int(28, 35));
@@ -378,9 +387,12 @@ function buildDeal(r: Rng, data: SeedData, key: string, agent: string, kind: Kin
     ms("notaris_gekoppeld", notaris, notaris < today ? { evidence_kind: "mail", evidence_ref: "Mail notaris: dossier geopend" } : { status: "open", done_at: null, evidence_kind: null, evidence_ref: null });
     const factuur = addDays(transfer, -7);
     ms("courtage_factuur", factuur, factuur < today ? { evidence_kind: "mail", evidence_ref: "Mail aan notaris: courtagefactuur verstuurd" } : { status: "open", done_at: null, evidence_kind: null, evidence_ref: null });
-    const inspectie = addDays(transfer, -1);
+    const inspectie = previousWorkingDay(transfer);
     ms("inspectie", inspectie, inspectie < today ? { evidence_kind: "mail", evidence_ref: "Mail koper: inspectie akkoord, meterstanden vastgelegd" } : { status: "open", done_at: null, evidence_kind: null, evidence_ref: null });
     ms("transport", transfer, stage === "gesloten" ? { evidence_ref: "Akte van levering getekend" } : { status: "open", done_at: null, evidence_kind: null, evidence_ref: null });
+    // Aftercare: courtage paid, sign collected, review asked. Done one week after transfer when that day has passed.
+    const nazorg = addDays(transfer, 7);
+    ms("na_transport", nazorg, nazorg < today ? { evidence_ref: "Nazorg afgerond: courtage betaald, bord opgehaald, review gevraagd" } : { status: "open", done_at: null, evidence_kind: null, evidence_ref: null });
   }
 
   // ---- Wwft (phase 4): seller at intake, buyer from the accepted bid. From voorwaarden both are complete;
@@ -456,7 +468,7 @@ function buildDeal(r: Rng, data: SeedData, key: string, agent: string, kind: Kin
     property_type: type, surface, rooms: Math.max(2, Math.min(7, Math.round(surface / 28))),
     asking_price: asking, agreed_price: agreed, created_at: created, live_date: live, koopakte_date: koopakte,
     notary_name: sold ? r.pick(NOTARIES) : null, notary_date: sold && (stage === "overdracht" || stage === "gesloten") ? transfer : null,
-    transfer_date: transfer, waarborgsom_received: waarborgsomReceived, seller, buyer,
+    transfer_date: transfer, buyer_is_consumer: consumer, waarborgsom_received: waarborgsomReceived, seller, buyer,
     lat: +(town.lat + (r.next() - 0.5) * 0.03).toFixed(5), lng: +(town.lng + (r.next() - 0.5) * 0.05).toFixed(5),
   });
 }

@@ -163,3 +163,13 @@ describe("dashboard cases in the demo (phase 3)", () => {
     assert.ok(d.deals.every((x) => keys.has(x.agent)));
   });
 });
+
+describe("seed: afwikkeling invariants on 60 different dates", () => {
+  it("holds for every date", () => {
+    const start = Date.UTC(2026, 11, 16);
+    for (let i = 0; i < 60; i++) {
+      const today = new Date(start + i * 86_400_000 * 3).toISOString().slice(0, 10);
+      assert.deepEqual(checkInvariants(generateHavenstad({ today })), [], today);
+    }
+  });
+});

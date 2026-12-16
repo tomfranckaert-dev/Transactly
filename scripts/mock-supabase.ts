@@ -24,9 +24,9 @@ const user = {
 
 const b64url = (s: string) => Buffer.from(s).toString("base64url");
 export function mockSessionCookie(): { name: string; value: string } {
-  const exp = Math.floor(Date.now() / 1000) + 3600 * 24;
+  const exp = Math.floor(Date.now() / 1000) + 3600 * 24 * 7;
   const jwt = `${b64url(JSON.stringify({ alg: "HS256", typ: "JWT" }))}.${b64url(JSON.stringify({ sub: MOCK_USER_ID, email: MOCK_EMAIL, role: "authenticated", aud: "authenticated", exp, app_metadata: user.app_metadata }))}.sig`;
-  const session = { access_token: jwt, refresh_token: "mock-refresh", token_type: "bearer", expires_in: 3600 * 24, expires_at: exp, user };
+  const session = { access_token: jwt, refresh_token: "mock-refresh", token_type: "bearer", expires_in: 3600 * 24 * 7, expires_at: exp, user };
   return { name: "sb-localhost-auth-token", value: `base64-${b64url(JSON.stringify(session))}` };
 }
 
