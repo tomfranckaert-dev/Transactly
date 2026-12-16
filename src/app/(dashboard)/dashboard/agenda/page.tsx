@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { buildAgenda, groupOf, shortDate, GROUP_ORDER, type AgendaItem, type AgendaGroup } from "@/lib/agenda";
 import { todayISO } from "@/lib/dates";
+import Breadcrumb from "@/components/Breadcrumb";
 
 type Filter = "alles" | "bezichtigingen" | "afwikkeling";
 
@@ -49,6 +50,7 @@ export default function AgendaPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>("alles");
   const [showDone, setShowDone] = useState(false);
+  const [agent, setAgent] = useState<{ id: string; name: string } | null>(null);
   const today = todayISO();
 
   useEffect(() => {
@@ -56,13 +58,20 @@ export default function AgendaPage() {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const { data: deals } = await supabase.from("deals").select("id, address, title, city, transfer_date").eq("owner_id", user.id);
+      // ?makelaar=<id> (from Kantoor) narrows the agenda to one makelaar's deals; "geen" = not assigned.
+      const makelaar = new URLSearchParams(window.location.search).get("makelaar");
+      const { data: all } = await supabase.from("deals").select("*").eq("owner_id", user.id);
+      const deals = (all ?? []).filter((d) => !makelaar || (makelaar === "geen" ? !d.agent_id : d.agent_id === makelaar));
+      if (makelaar) {
+        const { data: member } = makelaar === "geen" ? { data: null } : await supabase.from("team_members").select("id, name").eq("id", makelaar).maybeSingle();
+        setAgent({ id: makelaar, name: member?.name ?? "Niet toegewezen" });
+      }
       const ids = (deals ?? []).map((d) => d.id);
       const [viewings, milestones] = ids.length === 0 ? [{ data: [] }, { data: [] }] : await Promise.all([
         supabase.from("viewings").select("id, deal_id, scheduled_at, status").in("deal_id", ids),
         supabase.from("milestones").select("id, deal_id, type, label, due_date, extended_until, status").in("deal_id", ids),
       ]);
-      setItems(buildAgenda({ deals: deals ?? [], viewings: viewings.data ?? [], milestones: milestones.data ?? [] }, todayISO()));
+      setItems(buildAgenda({ deals, viewings: viewings.data ?? [], milestones: milestones.data ?? [] }, todayISO()));
       setLoading(false);
     })();
   }, []);
@@ -86,6 +95,7 @@ export default function AgendaPage() {
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
       <div className="bg-surface border-b border-line py-[12px] px-[16px] md:px-[24px] shrink-0 flex flex-col gap-[10px]">
+        {agent && <Breadcrumb items={[{ label: "Kantoor", href: "/dashboard/directeur" }, { label: `Agenda van ${agent.name}` }]} />}
         <div className="flex items-baseline justify-between gap-[12px]">
           <span className="text-[20px] font-bold text-ink tracking-[-0.5px]">Agenda</span>
           <span className="text-[12px] text-ink-muted">{count("alles")} gepland{late > 0 && <span className="text-risk font-semibold"> · {late} te laat</span>}</span>

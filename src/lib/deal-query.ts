@@ -10,9 +10,9 @@ import type { Deal } from "@/types/database";
 
 /** The columns the KPI screens read. Documentation and test input; the query itself selects `*`. */
 export const DASHBOARD_DEAL_COLUMNS =
-  "id, stage, address, title, city, agreed_price, asking_price, value, transfer_date, created_at, koopakte_date, waarborgsom_deadline, waarborgsom_received, notary_date, transaction_type, agent_id";
+  "id, stage, address, title, city, agreed_price, asking_price, value, transfer_date, created_at, koopakte_date, waarborgsom_deadline, waarborgsom_received, notary_date, transaction_type, agent_id, seller_id, buyer_id";
 
-export type DashboardDeal = Pick<Deal, "id" | "stage" | "address" | "title" | "city" | "agreed_price" | "asking_price" | "value" | "transfer_date" | "created_at" | "koopakte_date" | "waarborgsom_deadline" | "waarborgsom_received" | "notary_date" | "transaction_type" | "agent_id">;
+export type DashboardDeal = Pick<Deal, "id" | "stage" | "address" | "title" | "city" | "agreed_price" | "asking_price" | "value" | "transfer_date" | "created_at" | "koopakte_date" | "waarborgsom_deadline" | "waarborgsom_received" | "notary_date" | "transaction_type" | "agent_id" | "seller_id" | "buyer_id">;
 
 /** Deals of one agent, newest first. Throws on a query error instead of showing an empty portfolio. */
 export async function loadOwnDeals(supabase: SupabaseClient, ownerId: string): Promise<DashboardDeal[]> {

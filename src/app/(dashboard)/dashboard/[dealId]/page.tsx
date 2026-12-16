@@ -14,6 +14,8 @@ import { ensureDefaultConditions, onStageEntered } from "@/lib/deal-actions";
 import { documentReminderDraft, stageUpdateDraft, viewingFeedbackDraft } from "@/lib/drafts";
 import { ctxFor, loadDealPeople } from "@/lib/draft-loaders";
 import DraftReview, { type DraftTarget } from "@/components/DraftReview";
+import BiedingenSection from "@/components/deal/BiedingenSection";
+import Breadcrumb from "@/components/Breadcrumb";
 import { dealClosedEmail } from "@/lib/email-templates";
 import { COURTAGE_RATE } from "@/lib/metrics";
 
@@ -39,7 +41,7 @@ const STAGE_BADGE: Record<DealStage, { bg: string; text: string; dot: string }> 
   gesloten:     { bg: "var(--surface-sunken)", text: "var(--ink)", dot: "var(--ink-muted)" },
 };
 
-type SubNav = "overzicht" | "documenten" | "marketing" | "voorwaarden" | "wwft" | "whatsapp" | "gesprekken" | "overdracht" | "bezichtigingen" | "verkoper" | "gastenlijst";
+type SubNav = "overzicht" | "documenten" | "marketing" | "voorwaarden" | "wwft" | "whatsapp" | "gesprekken" | "overdracht" | "bezichtigingen" | "verkoper" | "gastenlijst" | "biedingen";
 
 const SUB_NAV: { id: SubNav; label: string; icon: React.ReactNode }[] = [
   {
@@ -53,6 +55,10 @@ const SUB_NAV: { id: SubNav; label: string; icon: React.ReactNode }[] = [
   {
     id: "gastenlijst", label: "Gastenlijst",
     icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>,
+  },
+  {
+    id: "biedingen", label: "Biedingen",
+    icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>,
   },
   {
     id: "verkoper", label: "Verkoper",
@@ -2237,8 +2243,8 @@ function getNextActions(stage: string): NextAction[] {
     { nr: 3, title: "Move.nl voortgang checken",      sub: "Zijn vragenlijst en documenten ingevuld?",         cta: "Open Move.nl →",      color: "var(--deadline)", href: "https://move.nl" },
   ];
   if (s === "bod") return [
-    { nr: 1, title: "Biedingen bekijken",             sub: "Biedlogboek via Move.nl",                          cta: "Open Move.nl →",      color: "var(--petrol)", href: "https://move.nl" },
-    { nr: 2, title: "Verkoper informeren over bod",   sub: "AI bericht klaar voor goedkeuring",                cta: "Stuur WhatsApp →",    color: "var(--done)", section: "whatsapp" },
+    { nr: 1, title: "Biedingen bekijken",             sub: "Biedlogboek van deze woning",                      cta: "Naar biedingen →",    color: "var(--petrol)", section: "biedingen" },
+    { nr: 2, title: "Verkoper informeren over bod",   sub: "Concept klaarzetten en laten goedkeuren",           cta: "Stuur WhatsApp →",    color: "var(--done)", section: "whatsapp" },
     { nr: 3, title: "Koopakte voorbereiden in RW",    sub: "Zodra overeenstemming bereikt",                    cta: "Open Realworks →",    color: "var(--petrol)", href: "https://crm.realworks.nl" },
   ];
   if (s === "koopakte") return [
@@ -2646,10 +2652,13 @@ export default function DealDetailPage() {
         </div>
       )}
 
+      <div className="bg-surface px-[16px] md:px-[24px] pt-[8px]">
+        <Breadcrumb items={[{ label: "Pipeline", href: "/dashboard" }, ...(deal.stage ? [{ label: STAGES.find((x) => x.id === currentStage)?.label ?? "", href: `/dashboard?fase=${currentStage}` }] : []), { label: deal.address ?? deal.title ?? "Dossier" }]} />
+      </div>
       {/* Top bar */}
       <div className="min-h-[56px] bg-surface border-b border-line flex flex-wrap items-center justify-between gap-x-[12px] gap-y-[6px] py-[10px] md:py-0 px-[16px] md:px-[24px] shrink-0">
         <div className="flex items-center gap-[12px] min-w-0 basis-full md:basis-auto">
-          <button onClick={() => router.push("/dashboard")} className="bg-transparent border-0 cursor-pointer text-ink-muted flex items-center p-0">
+          <button aria-label="Terug" onClick={() => (window.history.length > 1 ? router.back() : router.push("/dashboard"))} className="bg-transparent border-0 cursor-pointer text-ink-muted flex items-center p-0">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="15,18 9,12 15,6" /></svg>
           </button>
           <span className="text-[17px] md:text-[18px] font-bold text-ink tracking-[-0.4px] truncate">{deal.address ?? deal.title}</span>
@@ -2792,6 +2801,7 @@ export default function DealDetailPage() {
 
           {activeNav === "bezichtigingen" && <BezichtigingenSection dealId={dealId} currentStage={currentStage} onAdvanceStage={advanceStage} />}
           {activeNav === "gastenlijst" && <GastenlijstSection deal={deal} dealId={dealId} />}
+          {activeNav === "biedingen" && <BiedingenSection dealId={dealId} askingPrice={deal.asking_price ?? null} />}
           {activeNav === "verkoper" && <VerkoperSection deal={deal} />}
           {activeNav === "documenten" && <DocumentenSection dealId={dealId} currentStage={currentStage} onAdvanceStage={advanceStage} />}
           {activeNav === "marketing" && <MarketingSection deal={deal} dealId={dealId} />}
