@@ -795,7 +795,7 @@ function WhatsAppSection({ deal, dealId }: { deal: DealWithContacts; dealId: str
             <textarea
               value={messageText}
               onChange={(e) => setMessageText(e.target.value)}
-              placeholder="Typ je bericht of laat AI het genereren..."
+              placeholder="Typ je bericht of maak een concept"
               rows={4}
               className="resize-y leading-[1.5]" style={{ ...inpStyle }}
             />
@@ -803,7 +803,7 @@ function WhatsAppSection({ deal, dealId }: { deal: DealWithContacts; dealId: str
 
           <div className="flex gap-[8px] items-center mb-[12px]">
             <button onClick={handleGenerateAI} disabled={generatingAI} className="py-[6px] px-[12px] bg-surface border border-line rounded-md text-[11px] text-petrol cursor-pointer font-medium" style={{ opacity: generatingAI ? 0.6 : 1 }}>
-              {generatingAI ? "Genereren…" : "AI genereer"}
+              {generatingAI ? "Concept maken…" : "Concept maken"}
             </button>
           </div>
 
@@ -932,8 +932,8 @@ function BezichtigingenSection({ dealId, currentStage, onAdvanceStage }: { dealI
       {feedbackDrafts && (feedbackDrafts.length > 0
         ? <DraftReview drafts={feedbackDrafts} title="Feedbackverzoek na bezichtiging (concept)" onClose={() => setFeedbackDrafts(null)} />
         : <div className="bg-deadline-tint border border-line rounded-lg p-[12px] text-[12px] text-deadline mb-[12px]">Geen koper gekoppeld aan deze deal: er is geen ontvanger voor het feedbackverzoek. <button onClick={() => setFeedbackDrafts(null)} className="bg-transparent border-0 text-petrol cursor-pointer">Sluiten</button></div>)}
-      <div className="flex justify-end gap-[8px] mb-[12px]">
-        <a href={`/dashboard/${dealId}/weekrapport`} target="_blank" rel="noopener noreferrer" className="py-[7px] px-[14px] bg-surface border border-line rounded-lg text-ink text-[12px] font-semibold no-underline">Weekrapport verkoper (printbaar)</a>
+      <div className="flex flex-wrap justify-end gap-[8px] mb-[12px]">
+        <Link href={`/dashboard/${dealId}/weekrapport`} className="py-[7px] px-[14px] bg-surface border border-line rounded-lg text-ink text-[12px] font-semibold no-underline">Weekrapport verkoper</Link>
         <button onClick={openFeedbackRequest} className="py-[7px] px-[14px] bg-surface border border-line rounded-lg text-petrol text-[12px] font-semibold cursor-pointer">Feedbackverzoek opstellen</button>
         <button onClick={() => setShowForm(!showForm)} className="py-[7px] px-[14px] bg-petrol border-0 rounded-lg text-on-petrol text-[12px] font-semibold cursor-pointer">+ Bezichtiging plannen</button>
       </div>
@@ -1072,10 +1072,10 @@ function VerkoperSection({ deal }: { deal: DealWithContacts }) {
         )}
       </Card>
 
-      {/* AI weekrapport generator */}
+      {/* Seller update message (concept, approved before sending) */}
       <Card>
         <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[4px]">
-          AI Weekrapport
+          Update aan verkoper
         </div>
         <div className="text-[11px] text-ink-muted mb-[14px]">
           Stuur wekelijks een update naar de verkoper over de voortgang van de verkoop
@@ -1085,7 +1085,7 @@ function VerkoperSection({ deal }: { deal: DealWithContacts }) {
           disabled={generating}
           className="w-full py-[10px] px-[16px] text-on-petrol border-0 rounded-lg text-[13px] font-bold flex items-center justify-center gap-[8px]" style={{ background: generating ? "var(--ink-muted)" : "var(--petrol)", cursor: generating ? "default" : "pointer" }}
         >
-          {generating ? "Genereren…" : "Genereer weekrapport"}
+          {generating ? "Concept maken…" : "Concept update maken"}
         </button>
 
         {rapport && (
@@ -2239,7 +2239,7 @@ function getNextActions(stage: string): NextAction[] {
   ];
   if (s === "bezichtiging") return [
     { nr: 1, title: "Bezichtiging feedback loggen",   sub: "Na elke bezichtiging — 30 seconden",               cta: "Log feedback →",      color: "var(--petrol)", section: "bezichtigingen" },
-    { nr: 2, title: "Weekrapport naar verkoper",      sub: "Houd verkoper op de hoogte",                       cta: "Genereer rapport →",  color: "var(--done)", section: "verkoper" },
+    { nr: 2, title: "Weekrapport naar verkoper",      sub: "Houd verkoper op de hoogte",                       cta: "Update maken →",      color: "var(--done)", section: "verkoper" },
     { nr: 3, title: "Move.nl voortgang checken",      sub: "Zijn vragenlijst en documenten ingevuld?",         cta: "Open Move.nl →",      color: "var(--deadline)", href: "https://move.nl" },
   ];
   if (s === "bod") return [
