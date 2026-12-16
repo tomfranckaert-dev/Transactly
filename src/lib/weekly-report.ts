@@ -15,7 +15,7 @@ export interface ReportInput {
   viewings: ReportViewing[];
   bids: BidRow[];
   funda: ReportFunda[];
-  /** Number of weeks in the table, newest last. */
+  /** Most weeks in the table (newest last); it starts at the week the listing went live. Default 12. */
   weeks?: number;
 }
 
@@ -47,7 +47,7 @@ const pct = (x: number): string => `${Math.round(x * 100)}%`;
 
 export function buildWeeklyReport(input: ReportInput): WeeklyReport {
   const { today } = input;
-  const n = input.weeks ?? 6;
+  const n = input.weeks ?? 12;
   const past = input.viewings.filter((v) => v.date <= today && v.status !== "geannuleerd");
   const rated = past.map((v) => v.rating).filter((r): r is number => typeof r === "number");
   const feedbacks = past.map((v) => v.feedback).filter((f): f is string => !!f && f.trim() !== "");

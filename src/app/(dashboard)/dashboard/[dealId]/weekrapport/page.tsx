@@ -10,6 +10,8 @@ import { buildWeeklyReport, type ReportFunda, type ReportViewing } from "@/lib/w
 import { dayDate, euro } from "@/lib/format";
 import PrintButton from "./PrintButton";
 
+const PRINT_CSS = `@media print { aside, nav[aria-label="Snelmenu"], .no-print { display: none !important; } .weekrapport { overflow: visible !important; background: white !important; } html, body, body > div, body > div > div { height: auto !important; overflow: visible !important; padding: 0 !important; } section { break-inside: avoid; } }`;
+
 /** Seller report per property (L4). Printable: the app chrome is hidden in print. Every figure comes from weekly-report.ts. */
 export default async function WeekrapportPage({ params }: { params: { dealId: string } }) {
   const supabase = await createClient();
@@ -38,7 +40,7 @@ export default async function WeekrapportPage({ params }: { params: { dealId: st
 
   return (
     <div className="weekrapport flex-1 overflow-y-auto bg-surface-sunken">
-      <style>{`@media print { aside, nav[aria-label="Snelmenu"], .no-print { display: none !important; } .weekrapport { overflow: visible !important; background: white !important; } html, body, body > div, body > div > div { height: auto !important; overflow: visible !important; padding: 0 !important; } section { break-inside: avoid; } }`}</style>
+      <style dangerouslySetInnerHTML={{ __html: PRINT_CSS }} />
       <div className="mx-auto flex max-w-[860px] flex-col gap-4 p-4 md:px-6 md:py-5">
         <div className="no-print flex flex-wrap items-center justify-between gap-2">
           <Breadcrumb items={[{ label: "Pipeline", href: "/dashboard" }, { label: name, href: `/dashboard/${params.dealId}` }, { label: "Weekrapport" }]} />

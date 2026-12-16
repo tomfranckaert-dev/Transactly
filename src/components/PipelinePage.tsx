@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { localParts } from "@/lib/agenda";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -45,8 +46,9 @@ function daysUntil(d: string) {
   return Math.ceil((new Date(d).getTime() - Date.now()) / 86400000);
 }
 
+/** Greeting by Amsterdam time, so the server render and the browser agree (no hydration mismatch). */
 function getGreeting() {
-  const hour = new Date().getHours();
+  const hour = Number(localParts(new Date().toISOString()).time.slice(0, 2));
   if (hour >= 7 && hour < 12) return "Goedemorgen";
   if (hour >= 12 && hour <= 17) return "Goedemiddag";
   if (hour >= 18 && hour <= 23) return "Goedenavond";
@@ -231,23 +233,24 @@ export default function PipelinePage({ deals, conditions = [], lastActivity = {}
     <div className="flex-1 flex flex-col overflow-hidden">
 
       {/* Page header — fixed */}
-      <div className="bg-surface border-b border-line py-[16px] px-[24px] shrink-0">
-        <div className="flex justify-between items-start mb-[20px]">
-          <div>
-            <div className="text-[24px] font-bold text-ink tracking-[-0.5px]">
-              {greeting}, {agentName}             </div>
+      <div className="bg-surface border-b border-line py-[16px] px-[16px] md:px-[24px] shrink-0">
+        <div className="flex flex-wrap justify-between items-start gap-[12px] mb-[16px] md:mb-[20px]">
+          <div className="min-w-0">
+            <div className="text-[20px] md:text-[24px] font-bold text-ink tracking-[-0.5px]">
+              {greeting}, {agentName}
+            </div>
             <div className="text-[13px] text-ink-muted mt-[4px]">
               {today}
             </div>
           </div>
-          <div className="flex items-center gap-[8px]">
-            <div className="bg-surface-sunken border border-line rounded-lg py-[6px] px-[12px] flex items-center gap-[6px]">
+          <div className="flex items-center gap-[8px] w-full md:w-auto">
+            <div className="flex-1 md:flex-none bg-surface-sunken border border-line rounded-lg py-[6px] px-[12px] flex items-center gap-[6px]">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ink-muted)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
               <input
-                placeholder="Zoeken..."
+                placeholder="Zoek op adres of plaats"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="border-0 bg-transparent text-[13px] text-ink outline-none w-[140px]"
+                className="border-0 bg-transparent text-[13px] text-ink outline-none w-full md:w-[140px] min-w-0"
               />
             </div>
             {/* Bell */}
@@ -267,7 +270,7 @@ export default function PipelinePage({ deals, conditions = [], lastActivity = {}
               {bellOpen && (
                 <>
                   <div className="fixed inset-0 z-[49]" onClick={() => setBellOpen(false)} />
-                  <div className="absolute right-0 top-[calc(100%_+_8px)] w-[320px] bg-surface border border-line rounded-lg z-[50] overflow-hidden">
+                  <div className="absolute right-0 top-[calc(100%_+_8px)] w-[min(320px,calc(100vw_-_32px))] bg-surface border border-line rounded-lg z-[50] overflow-hidden">
                     <div className="flex items-center justify-between py-[12px] px-[16px] border-b border-line">
                       <span className="text-[13px] font-semibold text-ink">Meldingen</span>
                       {alerts.length > 0 && (
@@ -312,7 +315,7 @@ export default function PipelinePage({ deals, conditions = [], lastActivity = {}
       </div>
 
       {/* Stats row — fixed below topbar */}
-      <div className="bg-surface border-b border-line grid grid-cols-[1fr_1fr_1fr_1fr] shrink-0">
+      <div className="bg-surface border-b border-line grid grid-cols-2 md:grid-cols-4 shrink-0">
         {[
           {
             label: "Actieve deals",     value: metrics.activeDeals,     sub: "In behandeling",
@@ -334,10 +337,10 @@ export default function PipelinePage({ deals, conditions = [], lastActivity = {}
           <div
             key={s.label}
             onClick={s.onClick ?? undefined}
-            className="py-[16px] px-[24px] transition-colors" style={{ borderRight: i < 3 ? "1px solid var(--line)" : "none", cursor: s.onClick ? "pointer" : "default" }}
+            className={`min-w-0 py-[12px] px-[16px] md:py-[16px] md:px-[24px] transition-colors border-line ${i % 2 === 0 ? "border-r" : "md:border-r"} ${i < 2 ? "border-b md:border-b-0" : ""} ${i === 3 ? "md:border-r-0" : ""}`} style={{ cursor: s.onClick ? "pointer" : "default" }}
           >
             <div className="text-[11px] font-medium text-ink-muted uppercase tracking-[0.5px] mb-[4px]">{s.label}</div>
-            <div className="text-[20px] font-bold text-ink tracking-[-0.5px] mb-[2px]">{s.value}</div>
+            <div className="num text-[18px] md:text-[20px] font-bold text-ink tracking-[-0.5px] mb-[2px] truncate">{s.value}</div>
             <div className="text-[11px] text-ink-muted">{s.sub}</div>
           </div>
         ))}
