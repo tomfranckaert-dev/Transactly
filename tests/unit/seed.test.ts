@@ -124,3 +124,24 @@ describe("seed invariants (F5)", () => {
   it("catches a finished condition without evidence", () => broken((d) => { d.milestones.find((m) => m.status === "vervuld")!.evidence_kind = null; }, /without evidence/));
   it("catches a viewing on a Sunday", () => broken((d) => { d.viewings[0]!.date = "2026-12-13"; }, /not a viewing slot/));
 });
+
+describe("rows (one mapping for seed script and mock)", async () => {
+  const { toRows, stableUuid } = await import("@/lib/seed/rows");
+  const t = toRows(base(), { ownerId: "owner", email: "demo@example.invalid", idFor: stableUuid });
+  it("gives every row a unique id", () => {
+    for (const [name, rows] of Object.entries(t)) {
+      const ids = rows.map((r) => r.id);
+      assert.ok(ids.every((x) => typeof x === "string"), name);
+      assert.equal(new Set(ids).size, ids.length, name);
+    }
+  });
+  it("keeps every foreign key pointing at an existing row", () => {
+    const deals = new Set(t.deals.map((d) => d.id)), contacts = new Set(t.contacts.map((c) => c.id));
+    for (const name of ["viewings", "bids", "milestones", "wwft_entries", "funda_stats", "documents"] as const) for (const r of t[name]) assert.ok(deals.has(r.deal_id), `${name} ${r.id}`);
+    for (const d of t.deals) { assert.ok(contacts.has(d.seller_id)); assert.ok(d.buyer_id == null || contacts.has(d.buyer_id)); }
+    for (const b of t.bids) assert.ok(contacts.has(b.bidder_contact_id));
+  });
+  it("never stores a done milestone without evidence (database check constraint)", () => {
+    for (const m of t.milestones) if (m.status === "vervuld" || m.status === "ingeroepen") assert.ok(m.evidence_kind, String(m.id));
+  });
+});

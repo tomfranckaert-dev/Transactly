@@ -19,7 +19,9 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import * as dotenv from "dotenv";
 import * as path from "path";
-import { generateHavenstad, localToUtcISO, type SeedData } from "../src/lib/seed/havenstad";
+import { randomUUID } from "node:crypto";
+import { generateHavenstad, type SeedData } from "../src/lib/seed/havenstad";
+import { toRows } from "../src/lib/seed/rows";
 import { checkInvariants } from "../src/lib/seed/invariants";
 import { todayISO } from "../src/lib/dates";
 
@@ -85,68 +87,21 @@ async function wipe(ownerId: string): Promise<void> {
 }
 
 // ---------- Seed ----------
-const DOC_TYPES = ["Opdracht tot dienstverlening", "Energielabel", "Foto's", "Plattegrond", "Lijst van zaken", "Vragenlijst", "Eigendomsakte", "Concept koopovereenkomst", "Getekende koopovereenkomst", "Wwft-verificatie", "Hypotheekakte", "Transportakte"];
-const STAGES = ["lead", "bezichtiging", "bod", "koopakte", "voorwaarden", "financiering", "overdracht", "gesloten"];
-
-async function insert(table: string, rows: Record<string, unknown>[], what = table): Promise<{ id: string }[]> {
-  if (rows.length === 0) return [];
-  const out: { id: string }[] = [];
-  for (let i = 0; i < rows.length; i += 500) {
-    const { data, error } = await supabase.from(table).insert(rows.slice(i, i + 500) as never).select("id");
-    if (error) fail(`insert ${what}`, error);
-    out.push(...((data ?? []) as { id: string }[]));
-  }
-  return out;
-}
+/** Insert order respects foreign keys. Ids are fresh uuids per reset. */
+const ORDER = ["contacts", "deals", "documents", "viewings", "bids", "milestones", "wwft_entries", "funda_stats"] as const;
 
 async function seed(ownerId: string, data: SeedData): Promise<void> {
-  const { error: agentErr } = await supabase.from("agents").upsert({ id: ownerId, email: DEMO_EMAIL, name: data.staff[0]!.name, office_name: `${data.office.name} (demo)` }, { onConflict: "id" });
+  const ids = new Map<string, string>();
+  const tables = toRows(data, { ownerId, email: DEMO_EMAIL, idFor: (k) => ids.get(k) ?? (ids.set(k, randomUUID()), ids.get(k)!) });
+  const { error: agentErr } = await supabase.from("agents").upsert(tables.agents[0]!, { onConflict: "id" });
   if (agentErr) fail("upsert demo agent", agentErr);
-
-  // Contacts (tenants are stored as buyers: contacts has no tenant type).
-  const contactIds = await insert("contacts", data.contacts.map((c) => ({ owner_id: ownerId, name: c.name, email: c.email, phone: c.phone, type: c.type === "seller" ? "seller" : "buyer" })));
-  const contact = new Map(data.contacts.map((c, i) => [c.key, contactIds[i]!.id]));
-  const cid = (key: string | null) => (key ? contact.get(key) ?? null : null);
-
-  const dealIds = await insert("deals", data.deals.map((d) => ({
-    owner_id: ownerId, title: `${d.address}, ${d.city}`, address: d.address, postcode: d.postcode, city: d.city,
-    property_type: d.property_type, stage: d.stage, transaction_type: d.kind, asking_price: d.asking_price, agreed_price: d.agreed_price,
-    surface: d.surface, rooms: d.rooms, seller_id: cid(d.seller), buyer_id: cid(d.buyer), notary_name: d.notary_name,
-    transfer_date: d.transfer_date, koopakte_date: d.koopakte_date, notary_date: d.notary_date, waarborgsom_received: d.waarborgsom_received,
-    lat: d.lat, lng: d.lng, company: "", value: null, contact_name: null, contact_email: null, notes: null,
-    created_at: localToUtcISO(d.created_at, "09:00"),
-  })));
-  const deal = new Map(data.deals.map((d, i) => [d.key, dealIds[i]!.id]));
-  const did = (key: string) => deal.get(key)!;
-
-  await insert("viewings", data.viewings.map((v) => ({
-    deal_id: did(v.deal), contact_id: cid(v.contact), scheduled_at: localToUtcISO(v.date, v.time), status: v.status,
-    feedback: v.feedback, rating: v.rating, source: v.source,
-  })));
-  await insert("bids", data.bids.map((b) => ({
-    deal_id: did(b.deal), bidder_contact_id: cid(b.contact), amount: b.amount, conditions: b.conditions,
-    proposed_transfer_date: b.proposed_transfer_date, status: b.status, created_at: localToUtcISO(b.date, "12:00"),
-  })));
-  await insert("milestones", data.milestones.map((m) => ({
-    deal_id: did(m.deal), owner_id: ownerId, type: m.type, due_date: m.due_date, extended_until: m.extended_until, status: m.status,
-    done_at: m.done_at ? localToUtcISO(m.done_at, "12:00") : null, evidence_kind: m.evidence_kind, evidence_ref: m.evidence_ref,
-  })));
-  await insert("wwft_entries", data.wwft.map((w) => {
-    const retention = new Date(localToUtcISO(w.verified_at, "12:00")); retention.setUTCFullYear(retention.getUTCFullYear() + 5);
-    return {
-      owner_id: ownerId, deal_id: did(w.deal), contact_id: cid(w.contact), risk_score: w.risk_score, pep_check: w.pep_check,
-      sanctions_check: w.sanctions_check, funding_source: w.funding_source, verified_at: localToUtcISO(w.verified_at, "12:00"), retention_until: retention.toISOString(),
-    };
-  }));
-  await insert("funda_stats", data.funda.map((f) => ({ deal_id: did(f.deal), export_date: f.export_date, shown: f.shown, viewed: f.viewed, saved: f.saved, source: f.source, created_by: ownerId })));
-
-  // Dossier: the documents a deal has by its stage.
-  await insert("documents", data.deals.flatMap((d) => {
-    const idx = STAGES.indexOf(d.stage);
-    const count = Math.min(DOC_TYPES.length, 2 + idx + (idx >= 3 ? 2 : 0));
-    return DOC_TYPES.slice(0, count).map((type) => ({ owner_id: ownerId, deal_id: did(d.key), name: `${type}.pdf`, type, signed: idx >= 3 && type.startsWith("Getekende") }));
-  }));
-
+  for (const table of ORDER) {
+    const rows = tables[table];
+    for (let i = 0; i < rows.length; i += 500) {
+      const { error } = await supabase.from(table).insert(rows.slice(i, i + 500));
+      if (error) fail(`insert ${table}`, error);
+    }
+  }
   console.log(`Seeded ${data.deals.length} deals, ${data.viewings.length} viewings, ${data.bids.length} bids, ${data.milestones.length} milestones, ${data.funda.length} Funda days.`);
 }
 

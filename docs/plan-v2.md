@@ -51,23 +51,23 @@ One PR per phase into `main`, not merged without Tom (N7). Each PR: what changed
 
 | ID | Status | Notes |
 | --- | --- | --- |
-| N1 | partly | No K+B data found. Demo office name and agents still to change (F4). |
+| N1 | done for seed | No K+B data. Seed is now "Havenstad Makelaars" with fictional staff and contacts (`@example.invalid`). `src/lib/demo.ts` / client demo copy still to check in phase 2. |
 | N2 | todo | Move.nl labels, `dealflow` package name (D4, W6). `reliable-deadlines` already labels some integrations "Demo-koppeling". |
 | N3 | todo | Phase 7 (`src/lib/extract`) and `/api/generate-message`. |
 | N4 | todo | W3, audit log. |
 | N5 | partly | `feat/design-precise` (D1–D4). |
-| N6 | partly | `npm test` = `tsx --test` on `main`; `reliable-deadlines` switched to vitest (to be ported back). |
+| N6 | done (phase 1) | vitest removed; all 147 tests run on `tsx --test`. New logic lives in pure modules (`metrics.ts`, `milestones.ts`, `seed/*`). |
 | N7 | ongoing | Stop points: live migrations, merge to main, deleting branches, paid services. |
 
 ### Phase 1: foundation
 
 | ID | Status | Branch | Notes |
 | --- | --- | --- | --- |
-| F1 | todo | `feat/bedenktijd` | Merge, keep tests. |
-| F2 | partly | `feat/reliable-deadlines` (conditions only) | bids, milestones, funda_stats, extractions to write. Migration files only. |
-| F3 | partly | `feat/reliable-deadlines` | `metrics.ts` used by Pipeline, Overzicht, Kantoor, digest. Statistieken still has its own query (selects `deals.updated_at`, which the seed never sets: likely the cause of "Nog geen deals"). KPI set to extend: sold this quarter, avg days to sale. |
-| F4 | partly | `feat/reliable-deadlines`, `feat/design-precise` | One region and price per m² exist; pure generator exists. Missing: Havenstad Makelaars, 4 agents + assistant, buy/rent mix, viewing time rules, feedback on every past viewing. |
-| F5 | todo | | Invariant tests. |
+| F1 | done | `v2/1-foundation` b735928, 4f9a124 | Merged `feat/bedenktijd` and `feat/reliable-deadlines`; 43 vitest tests ported to node:test; `deadlines.ts` uses `bedenktijd()` (tests updated for Algemene termijnenwet). |
+| F2 | done (files, not applied) | 9d4bc58, 3b177a2 | `20261216_deal_dates.sql`, `20261217_v2_foundation.sql`: bids (one accepted per deal), milestones (evidence CHECKs), funda_stats, `viewings.source`, `deals.transaction_type`, document storage, extractions, RLS. App reads/writes conditions through `condition-store.ts` on milestones. **Not applied to any database (N7).** |
+| F3 | done | 5768b43 | `metrics.ts` adds sold this quarter, avg days to sale, courtage this year, new this month; rentals excluded from value KPIs. Statistieken rewritten on `loadOwnDeals` + `buildDashboard` (cause confirmed: it selected `deals.updated_at`, which does not exist, and swallowed the error). `tests/unit/kpi-consistency.test.ts`; screenshots show the same numbers on Overzicht and Statistieken. Orphan `/dashboard/stats` removed. |
+| F4 | done | 3b177a2 | `src/lib/seed/havenstad.ts` (fixed seed, relative to today): 46 deals, 4 agents + 1 assistant, sales + rentals, price per m², viewings weekdays 16:00–19:00 and Saturday 10:00–15:00 (no Sundays/holidays), feedback on every past viewing, bids, milestones, Wwft, Funda demo days. `rows.ts` is the one mapping for `scripts/seed-demo.ts` and the local mock. |
+| F5 | done | 3b177a2 | `src/lib/seed/invariants.ts`; `tests/unit/seed.test.ts` runs it for 3 seeds x 5 dates and proves each rule catches a broken dataset (15 mutation tests). The seed script refuses to write data that breaks a rule. |
 
 ### Phase 2: design and mobile
 
@@ -144,6 +144,18 @@ Realworks read-only sync, WeFact invoice push, Google Drive / SharePoint connect
 5. **Old branches.** `claude/fix-typescript-errors-zczvH`, `feature/demo-account`, `fix/demo-seed-and-rls`, `feat/real-addresses` are fully in `main`; `claude/build-documents-section-Z4X5x` is stale. Delete them? (I will not delete without a yes.)
 6. **Rent mix (F4) vs "rentals not in this round".** I read this as: demo data may contain rentals, but no rental-specific flow is built.
 
+## Phase 1 result
+
+- Checks: `npm run lint` (0 errors, existing warnings only), `npm test` 147/147, `npm run build` green (locally with placeholder Supabase env vars).
+- Screenshots (`docs/screenshots/v2-1/`, local mock with the Havenstad data): overzicht, pipeline, deal, new-deal, statistieken, kantoor at 1440x900; overzicht, pipeline, deal, wwft, statistieken at 390x844. No page wider than the viewport.
+- Assumptions:
+  - "Sold" = koopakte signed (koopakte stage or later, on `koopakte_date`); a closed deal without one uses its closing date. "Gesloten" in the F5 rules = transferred.
+  - Rentals: `deals.transaction_type = 'huur'`, prices are monthly rent, left out of value/courtage/sales KPIs. No rental flow (open question 6).
+  - Agent per deal is generator-only until open question 2 is answered (no agent column on deals).
+  - Funda "Aanvragen" is a funnel total in the generator; `funda_stats` has no column for it yet (phase 6).
+  - `loadOwnDeals` selects `*` so a column that is not live yet cannot empty every KPI again.
+- Before the seed runs on the live project: apply the two migrations (needs Tom, N7).
+
 ## Next
 
-Phase 1 on `v2/1-foundation`: merge `feat/bedenktijd` and `feat/reliable-deadlines`, port vitest tests to node:test, write migration files (bids, milestones, funda_stats, extractions, `viewings.source`), extend `metrics.ts` and use it on Statistieken, seed generator and invariant tests.
+Phase 2 on `v2/2-design` (from `v2/1-foundation`): carry over tokens, fonts, ui components and app shell from `feat/design-precise`, re-run the codemod on top of phase 1, remove emoji (e.g. Overzicht quick actions, alert icons), mobile pass.

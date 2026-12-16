@@ -159,7 +159,7 @@ export default function StatistiekenPage() {
 
         <Section title="Financieel">
           <KpiCard label="Pipelinewaarde" value={euro(m.pipelineValue)} sub="Overeengekomen of vraagprijs" />
-          <KpiCard label="Courtage verwacht deze maand" value={euro(m.courtageExpectedThisMonth)} sub={`${m.dealsTransferringThisMonth} overdrachten, excl. btw`} />
+          <KpiCard label="Courtage verwacht deze maand" value={euro(m.courtageExpectedThisMonth)} sub={`${m.dealsTransferringThisMonth} ${m.dealsTransferringThisMonth === 1 ? "overdracht" : "overdrachten"}, excl. btw`} />
           <KpiCard label="Courtage dit jaar" value={euro(m.courtageThisYear)} sub={`${m.closedThisYear} gesloten deals, excl. btw`} />
           <KpiCard label="Urgente deadlines" value={String(m.urgentDeadlines)} sub="Binnen 7 dagen of te laat" />
         </Section>
