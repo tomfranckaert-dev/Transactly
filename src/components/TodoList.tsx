@@ -6,7 +6,8 @@ import { splitTodo, TODO_LIMIT, type Alert } from "@/lib/alerts";
 import { href as alertHref } from "@/lib/alert-links";
 
 const COLOR: Record<Alert["kind"], string> = { deadline: "var(--risk)", missing: "var(--deadline)", idle: "var(--petrol)" };
-const ICON: Record<Alert["kind"], string> = { deadline: "", missing: "", idle: "" };
+const TINT: Record<Alert["kind"], string> = { deadline: "var(--risk-tint)", missing: "var(--deadline-tint)", idle: "var(--petrol-tint)" };
+const LABEL: Record<Alert["kind"], string> = { deadline: "Deadline", missing: "Ontbreekt", idle: "Stil" };
 
 function Row({ alert }: { alert: Alert }) {
   const router = useRouter();
@@ -16,15 +17,17 @@ function Row({ alert }: { alert: Alert }) {
       role="link" tabIndex={0} data-testid="todo-row"
       onClick={() => router.push(alertHref(alert))}
       onKeyDown={(e) => { if (e.key === "Enter") router.push(alertHref(alert)); }}
-      className="flex items-center gap-[12px] py-[12px] px-[16px] bg-surface border border-line [border-left-width:4] rounded-lg mb-[8px] cursor-pointer" style={{ borderLeft: `4px solid ${color}`, borderLeftColor: color }}
+      className="flex flex-col md:flex-row md:items-center gap-[8px] md:gap-[12px] py-[12px] px-[16px] bg-surface border border-line rounded-lg mb-[8px] cursor-pointer hover:bg-surface-sunken"
     >
-      <span className="text-[18px] shrink-0">{ICON[alert.kind]}</span>
       <div className="flex-1 min-w-0">
-        <div className="text-[13px] font-semibold text-ink">{alert.title}</div>
-        <div className="text-[11px] text-ink-muted">{alert.dealLabel}</div>
-        <div className="text-[11px] text-ink-muted mt-[2px]">{alert.subtitle}</div>
+        <div className="flex items-center gap-[8px]">
+          <span className="text-[11px] font-semibold py-[1px] px-[6px] rounded-[3px]" style={{ color, background: TINT[alert.kind] }}>{LABEL[alert.kind]}</span>
+          <span className="text-[13px] font-semibold text-ink truncate">{alert.title}</span>
+        </div>
+        <div className="text-[12px] text-ink-muted mt-[2px]">{alert.dealLabel}</div>
+        <div className="text-[12px] text-ink-muted">{alert.subtitle}</div>
       </div>
-      <div className="text-[11px] font-semibold py-[4px] px-[10px] rounded-md whitespace-nowrap" style={{ color, background: `${color}18`, border: `1px solid ${color}30` }}>{alert.cta} →</div>
+      <div className="text-[12px] font-semibold text-petrol whitespace-nowrap">{alert.cta} →</div>
     </div>
   );
 }

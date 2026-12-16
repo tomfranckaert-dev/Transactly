@@ -69,10 +69,10 @@ export default async function OverzichtPage() {
         <span className="text-[13px] text-ink-muted capitalize">{todayNL()}</span>
       </div>
 
-      <div className="py-[20px] px-[24px] flex flex-col gap-[16px]">
+      <div className="py-[16px] px-[16px] md:py-[20px] md:px-[24px] flex flex-col gap-[16px]">
 
         {/* KPI row */}
-        <div className="grid grid-cols-[repeat(4,_1fr)] gap-[12px]">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-[12px]">
           {[
             { label: "Actieve deals",     value: metrics.activeDeals,     sub: "In behandeling" },
             { label: "Pipeline waarde",   value: formatEuro(metrics.pipelineValue), sub: "Overeengekomen of vraagprijs, excl. gesloten" },
@@ -88,7 +88,7 @@ export default async function OverzichtPage() {
         </div>
 
         {/* Two-column row */}
-        <div className="grid grid-cols-[1fr_1fr] gap-[16px]">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-[16px]">
 
           {/* Vandaag doen: the same list as on the Pipeline page */}
           <TodoList alerts={alerts} />
@@ -120,7 +120,7 @@ export default async function OverzichtPage() {
         </div>
 
         {/* Snelle acties */}
-        <div className="grid grid-cols-[repeat(3,_1fr)] gap-[12px]">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-[12px]">
           {[
             { label: "Nieuwe deal", href: "/dashboard/new-deal", icon: "", color: "var(--petrol)", bg: "var(--petrol-tint)", border: "var(--petrol-tint)" },
             { label: "Document genereren", href: "/dashboard", icon: "", color: "var(--petrol)", bg: "var(--petrol-tint)", border: "var(--petrol-tint)" },

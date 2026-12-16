@@ -69,3 +69,11 @@ body {
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* Mobile: deal sections were laid out for a wide content pane. Stack their grids and keep content inside the screen. */
+@media (max-width: 767px) {
+  .deal-content [class*="grid-cols-"] { grid-template-columns: minmax(0, 1fr) !important; }
+  .deal-content > div { padding-left: 16px !important; padding-right: 16px !important; }
+  .deal-content * { min-width: 0; }
+  .deal-content table { display: block; overflow-x: auto; }
+}

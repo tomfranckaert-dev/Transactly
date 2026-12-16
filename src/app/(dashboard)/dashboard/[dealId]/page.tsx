@@ -2643,13 +2643,13 @@ export default function DealDetailPage() {
       )}
 
       {/* Top bar */}
-      <div className="h-[56px] bg-surface border-b border-line flex items-center justify-between py-0 px-[24px] shrink-0">
-        <div className="flex items-center gap-[12px]">
+      <div className="min-h-[56px] bg-surface border-b border-line flex flex-wrap items-center justify-between gap-x-[12px] gap-y-[6px] py-[10px] md:py-0 px-[16px] md:px-[24px] shrink-0">
+        <div className="flex items-center gap-[12px] min-w-0 basis-full md:basis-auto">
           <button onClick={() => router.push("/dashboard")} className="bg-transparent border-0 cursor-pointer text-ink-muted flex items-center p-0">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="15,18 9,12 15,6" /></svg>
           </button>
-          <span className="text-[18px] font-bold text-ink tracking-[-0.4px]">{deal.address ?? deal.title}</span>
-          {deal.city && <span className="text-[14px] text-ink-muted">{deal.city}</span>}
+          <span className="text-[17px] md:text-[18px] font-bold text-ink tracking-[-0.4px] truncate">{deal.address ?? deal.title}</span>
+          {deal.city && <span className="text-[14px] text-ink-muted shrink-0">{deal.city}</span>}
         </div>
         <div className="flex items-center gap-[12px]">
           <div className="relative">
@@ -2684,7 +2684,7 @@ export default function DealDetailPage() {
             )}
           </div>
           {(deal.agreed_price ?? deal.value) != null && (
-            <span className="text-[16px] font-bold text-ink tracking-[-0.4px]">
+            <span className="num text-[16px] font-bold text-ink tracking-[-0.4px] whitespace-nowrap">
               {formatEuro(deal.agreed_price ?? deal.value ?? 0)}
             </span>
           )}
@@ -2692,7 +2692,10 @@ export default function DealDetailPage() {
       </div>
 
       {/* Stage progress strip */}
-      <div className="bg-surface border-b border-line pt-[12px] px-[24px] pb-[8px] shrink-0">
+      <div className="bg-surface border-b border-line pt-[12px] px-[16px] md:px-[24px] pb-[8px] shrink-0">
+        <div className="md:hidden text-[12px] text-ink-muted mb-[8px]">
+          <span className="font-semibold text-petrol">{STAGES[stageIdx]?.label}</span> · stap {stageIdx + 1} van {STAGES.length}
+        </div>
         <div className="flex items-center">
           {STAGES.map((s, i) => {
             const completed = i < stageIdx;
@@ -2706,15 +2709,15 @@ export default function DealDetailPage() {
                 {i < STAGES.length - 1 && (
                   <div className="absolute right-0 top-[4px] w-[50%] h-[1px]" style={{ background: completed ? "var(--petrol)" : "var(--line)" }} />
                 )}
-                <div className="w-[9px] h-[9px] rounded-full z-[1] mb-[6px]" style={{ background: future ? "var(--line)" : "var(--petrol)" }} />
-                <span className="text-[9px] text-center" style={{ fontWeight: current ? "600" : "400", color: current ? "var(--petrol)" : completed ? "var(--ink-muted)" : "var(--ink-muted)" }}>
+                <div className="w-[9px] h-[9px] rounded-full z-[1] md:mb-[6px]" style={{ background: future ? "var(--line)" : "var(--petrol)" }} />
+                <span className="hidden md:block text-[9px] text-center" style={{ fontWeight: current ? "600" : "400", color: current ? "var(--petrol)" : completed ? "var(--ink-muted)" : "var(--ink-muted)" }}>
                   {s.label}
                 </span>
               </div>
             );
           })}
         </div>
-        <div className="text-right mt-[6px]">
+        <div className="hidden md:block text-right mt-[6px]">
           <span className="text-[10px] text-ink-muted italic">Fase wordt automatisch bijgewerkt op basis van acties in de deal</span>
         </div>
       </div>
@@ -2761,16 +2764,16 @@ export default function DealDetailPage() {
       )}
 
       {/* Two-column layout */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* Left sub-nav */}
-        <div className="w-[200px] shrink-0 bg-surface border-r border-line py-[16px] px-[10px] flex flex-col gap-[2px]">
+      <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
+        {/* Sub-nav: a scrollable tab row on mobile, a column on desktop */}
+        <div className="w-full md:w-[200px] shrink-0 bg-surface border-b md:border-b-0 md:border-r border-line py-[8px] md:py-[16px] px-[8px] md:px-[10px] flex flex-row md:flex-col gap-[2px] overflow-x-auto md:overflow-visible">
           {SUB_NAV.map((item) => {
             const active = activeNav === item.id;
             return (
               <button
                 key={item.id}
                 onClick={() => setActiveNav(item.id)}
-                className="flex items-center gap-[8px] py-[8px] px-[10px] rounded-lg border-0 cursor-pointer text-[13px] text-left w-full" style={{ background: active ? "var(--petrol-tint)" : "transparent", color: active ? "var(--petrol)" : "var(--ink-muted)", fontWeight: active ? "600" : "400" }}
+                className="flex items-center gap-[8px] py-[8px] px-[10px] rounded-lg border-0 cursor-pointer text-[13px] text-left w-auto md:w-full whitespace-nowrap shrink-0" style={{ background: active ? "var(--petrol-tint)" : "transparent", color: active ? "var(--petrol)" : "var(--ink-muted)", fontWeight: active ? "600" : "400" }}
               >
                 {item.icon}
                 {item.label}
@@ -2780,7 +2783,7 @@ export default function DealDetailPage() {
         </div>
 
         {/* Right content */}
-        <div className="flex-1 overflow-y-auto bg-surface-sunken">
+        <div className="deal-content flex-1 min-w-0 overflow-y-auto bg-surface-sunken">
           {activeNav === "overzicht" && <OverviewSection deal={deal} dealId={dealId} currentStage={currentStage} days={days} setActiveNav={setActiveNav} />}
 
           {activeNav === "bezichtigingen" && <BezichtigingenSection dealId={dealId} currentStage={currentStage} onAdvanceStage={advanceStage} />}
