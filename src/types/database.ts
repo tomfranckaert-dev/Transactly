@@ -82,3 +82,56 @@ export interface Condition {
   created_at: string;
   updated_at?: string;
 }
+
+// ---- v2 foundation (supabase/migrations/20261217_v2_foundation.sql) ----
+
+export type BidStatus = "uitgebracht" | "tegenbod" | "afgewezen" | "geaccepteerd" | "ingetrokken";
+
+export interface Bid {
+  id: string;
+  deal_id: string;
+  bidder_contact_id: string | null;
+  amount: number;
+  conditions: string[];
+  proposed_transfer_date: string | null;
+  status: BidStatus;
+  counter_amount: number | null;
+  created_at: string;
+}
+
+export type MilestoneType =
+  | "koopakte_overhandigd" | "bedenktijd" | "notaris_gekoppeld"
+  | "voorwaarde_financiering" | "voorwaarde_bouwkundige_keuring" | "voorwaarde_nhg" | "voorwaarde_overig"
+  | "bankgarantie" | "waarborgsom" | "verkocht" | "courtage_factuur" | "inspectie" | "transport" | "na_transport";
+export type MilestoneStatus = "open" | "vervuld" | "verlengd" | "ingeroepen" | "verlopen" | "nvt";
+export type EvidenceKind = "document" | "mail" | "datum";
+
+export interface Milestone {
+  id: string;
+  deal_id: string;
+  owner_id: string | null;
+  type: MilestoneType;
+  label: string | null;
+  due_date: string | null;
+  extended_until: string | null;
+  status: MilestoneStatus;
+  done_at: string | null;
+  evidence_kind: EvidenceKind | null;
+  evidence_document_id: string | null;
+  evidence_ref: string | null;
+  note: string | null;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface FundaStat {
+  id: string;
+  deal_id: string;
+  export_date: string;
+  shown: number;
+  viewed: number;
+  saved: number;
+  source: "funda_desk_export" | "demo";
+  created_by: string | null;
+  created_at: string;
+}

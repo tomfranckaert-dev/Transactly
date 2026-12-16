@@ -1,5 +1,7 @@
 "use client";
 
+import { deleteCondition, insertConditions, loadConditions, updateCondition } from "@/lib/condition-store";
+import type { ConditionPatch, Evidence } from "@/lib/milestones";
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -1362,11 +1364,11 @@ function VoorwaardenSection({ dealId, currentStage, onAdvanceStage }: { dealId: 
 
   const load = useCallback(async () => {
     const supabase = createClient();
-    const [{ data }, { data: d }] = await Promise.all([
-      supabase.from("conditions").select("*").eq("deal_id", dealId).order("created_at", { ascending: true }),
+    const [loadedConditions, { data: d }] = await Promise.all([
+      loadConditions(supabase, { dealIds: [dealId] }).catch(() => [] as Condition[]),
       supabase.from("deals").select("id, stage, koopakte_date, waarborgsom_deadline, waarborgsom_received, notary_date, transfer_date").eq("id", dealId).single(),
     ]);
-    const loaded = (data ?? []) as Condition[];
+    const loaded = loadedConditions;
     setConditions(loaded);
     setDealDates((d as DeadlineDeal | null) ?? null);
     setLoadingConds(false);
@@ -1375,9 +1377,14 @@ function VoorwaardenSection({ dealId, currentStage, onAdvanceStage }: { dealId: 
 
   useEffect(() => { load(); }, [load]);
 
-  async function patchCondition(id: string, patch: Partial<Condition>) {
+  async function patchCondition(id: string, patch: ConditionPatch, evidence?: Evidence | null) {
     const supabase = createClient();
-    await supabase.from("conditions").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id);
+    try {
+      await updateCondition(supabase, id, patch, evidence);
+    } catch (e) {
+      alert((e as Error).message);
+      return;
+    }
     const updated = conditions.map(c => c.id === id ? { ...c, ...patch } : c);
     setConditions(updated);
     setShowFinancieringBanner(currentStage === "voorwaarden" && updated.length > 0 && updated.every(c => c.status !== "open"));
@@ -1387,14 +1394,26 @@ function VoorwaardenSection({ dealId, currentStage, onAdvanceStage }: { dealId: 
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    await supabase.from("conditions").insert({ deal_id: dealId, owner_id: user.id, type: "overig", status: "open", deadline: null, note: "Nieuwe voorwaarde" });
+    await insertConditions(supabase, [{ deal_id: dealId, owner_id: user.id, type: "overig", deadline: null, note: "Nieuwe voorwaarde" }]).catch((e) => alert((e as Error).message));
     await load();
+  }
+
+  /** Ticking a condition needs evidence (A2). Until the afwikkeling tab exists, the agent confirms the date. */
+  async function changeStatus(id: string, status: ConditionStatus) {
+    let evidence: Evidence | null = null;
+    if (status === "vervuld" || status === "ingeroepen") {
+      const d = window.prompt(`Op welke datum is deze voorwaarde ${status}? (jjjj-mm-dd)`, today);
+      if (!d) return;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { alert("Gebruik de vorm jjjj-mm-dd."); return; }
+      evidence = { kind: "datum", date: d };
+    }
+    await patchCondition(id, { status }, evidence);
   }
 
   async function removeCondition(id: string) {
     if (!confirm("Voorwaarde verwijderen?")) return;
     const supabase = createClient();
-    await supabase.from("conditions").delete().eq("id", id);
+    try { await deleteCondition(supabase, id); } catch (e) { alert((e as Error).message); return; }
     setConditions(prev => prev.filter(c => c.id !== id));
   }
 
@@ -1473,7 +1492,7 @@ function VoorwaardenSection({ dealId, currentStage, onAdvanceStage }: { dealId: 
                   <label style={{ fontSize: 10, color: "#94a3b8" }}>Deadline<input type="date" value={c.deadline?.slice(0, 10) ?? ""} onChange={e => patchCondition(c.id, { deadline: e.target.value || null })} style={dateInput} /></label>
                   <label style={{ fontSize: 10, color: "#94a3b8" }}>Verlengd tot<input type="date" value={c.extended_until?.slice(0, 10) ?? ""} onChange={e => patchCondition(c.id, { extended_until: e.target.value || null })} style={dateInput} /></label>
                   <label style={{ fontSize: 10, color: "#94a3b8" }}>Status{now !== c.status ? " (verlopen)" : ""}
-                    <select value={c.status} onChange={e => patchCondition(c.id, { status: e.target.value as ConditionStatus })} style={{ ...sectionInp, fontSize: 12, padding: "5px 8px" }}>
+                    <select value={c.status} onChange={e => changeStatus(c.id, e.target.value as ConditionStatus)} style={{ ...sectionInp, fontSize: 12, padding: "5px 8px" }}>
                       {CONDITION_STATUSES.map(st => <option key={st.value} value={st.value}>{st.label}</option>)}
                     </select>
                   </label>

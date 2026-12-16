@@ -36,4 +36,11 @@ At most one alert per deal (the most important candidate: deadline in its remind
 
 ## Tables
 
-`conditions(deal_id, owner_id, type financiering | bouwkundige_keuring | nhg | overig, deadline, status open | vervuld | verlopen | ingeroepen, extended_until, note, created_at, updated_at)`; `deals` gets `koopakte_date`, `waarborgsom_deadline`, `waarborgsom_received`, `notary_date`. See `supabase/migrations/20261216_conditions_and_deadlines.sql` (review and apply by hand).
+Migration files (review and apply by hand, never applied automatically): `supabase/migrations/20261216_deal_dates.sql` and `20261217_v2_foundation.sql`.
+
+- `deals` gets `koopakte_date`, `waarborgsom_deadline`, `waarborgsom_received`, `notary_date`.
+- `milestones(deal_id, owner_id, type, label, due_date, extended_until, status open | vervuld | verlengd | ingeroepen | verlopen | nvt, done_at, evidence_kind document | mail | datum, evidence_document_id, evidence_ref, note)`. Conditions are milestones of type `voorwaarde_financiering | voorwaarde_bouwkundige_keuring | voorwaarde_nhg | voorwaarde_overig`; `src/lib/milestones.ts` maps them to the `Condition` shape the deadline logic uses. The database refuses `vervuld`/`ingeroepen` without evidence and `verlengd` without written proof and a new date.
+- `bids(deal_id, bidder_contact_id, amount, conditions[], proposed_transfer_date, status uitgebracht | tegenbod | afgewezen | geaccepteerd | ingetrokken, counter_amount)`, at most one `geaccepteerd` per deal.
+- `funda_stats(deal_id, export_date, shown, viewed, saved, source funda_desk_export | demo, created_by)`, one row per day and source.
+- `viewings.source` (`funda | eigen | qr | overig`): Funda viewing requests are viewings with source `funda`.
+- `documents` gets `storage_path`, `mime_type`, `size_bytes`, `uploaded_by`; private bucket `deal-documents`; `extractions(document_id, deal_id, document_type, extractor demo | live, model, fields, status concept | bevestigd | handmatig, confirmed_by, confirmed_at)`.

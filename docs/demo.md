@@ -23,5 +23,5 @@ The service role key must not be added to Vercel: the app itself never needs it.
 First run: `npm run seed:demo` once locally, or run the "Reset demo data" workflow manually (Actions > Reset demo data > Run workflow). This creates the demo user.
 
 ## Order of operations for the deadline features
-1. Review and apply `supabase/migrations/20261216_conditions_and_deadlines.sql` (creates/updates `conditions`, adds four nullable date columns to `deals`).
+1. Review and apply `supabase/migrations/20261216_deal_dates.sql` and `20261217_v2_foundation.sql` (milestones replace the old `conditions` table; adds four nullable date columns to `deals`).
 2. Then run the demo reset (`npm run seed:demo` or the workflow). The seed writes the new columns, so it fails loudly until the migration is applied.

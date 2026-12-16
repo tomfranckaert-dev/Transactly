@@ -1,3 +1,4 @@
+import { loadConditions } from "@/lib/condition-store";
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { COURTAGE_RATE } from "@/lib/metrics";
@@ -50,8 +51,8 @@ export async function POST(req: Request) {
 
       const [conditionsRes, viewingsRes, messagesRes] = await Promise.all([
         dealIds.length > 0
-          ? supabase.from("conditions").select("*").in("deal_id", dealIds).eq("status", "open")
-          : Promise.resolve({ data: [] }),
+          ? loadConditions(supabase, { dealIds, openOnly: true }).catch(() => [] as Condition[])
+          : Promise.resolve([] as Condition[]),
         dealIds.length > 0
           ? supabase.from("viewings").select("id, scheduled_at").in("deal_id", dealIds)
           : Promise.resolve({ data: [] }),
@@ -60,7 +61,7 @@ export async function POST(req: Request) {
           : Promise.resolve({ data: [] }),
       ]);
 
-      const conditions = (conditionsRes.data ?? []) as Condition[];
+      const conditions = conditionsRes;
       const viewings = (viewingsRes.data ?? []) as { id: string; scheduled_at: string }[];
       const pending = (messagesRes.data ?? []) as { id: string; status: string }[];
 

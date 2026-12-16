@@ -1,5 +1,8 @@
 "use client";
 
+import { loadConditions } from "@/lib/condition-store";
+import type { Condition } from "@/types/database";
+import { conditionLabel, effectiveDeadline } from "@/lib/deadlines";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -36,13 +39,6 @@ function daysUntil(dateStr: string) {
   return Math.ceil((new Date(dateStr).getTime() - Date.now()) / 86400000);
 }
 
-interface Condition {
-  id: string;
-  deal_id: string;
-  label: string;
-  deadline: string;
-  status: string;
-}
 
 function KpiCard({ label, value, sub, color }: { label: string; value: string | number; sub: string; color: string }) {
   return (
@@ -80,12 +76,8 @@ export default function MakelaarPage() {
         setDeals(mine);
 
         if (mine.length > 0) {
-          const { data: conds } = await supabase
-            .from("conditions")
-            .select("*")
-            .in("deal_id", mine.map((d) => d.id))
-            .eq("status", "open");
-          setConditions((conds as Condition[]) ?? []);
+          const conds = await loadConditions(supabase, { dealIds: mine.map((d) => d.id), openOnly: true }).catch(() => [] as Condition[]);
+          setConditions(conds);
         }
 
         setLoading(false);
@@ -108,7 +100,7 @@ export default function MakelaarPage() {
   // ── KPI calculations ─────────────────────────────────────────────────────
 
   const criticalCount = conditions.filter((c) =>
-    Math.ceil((new Date(c.deadline).getTime() - Date.now()) / 86400000) <= 3
+    Math.ceil((new Date(effectiveDeadline(c) ?? "9999-12-31").getTime() - Date.now()) / 86400000) <= 3
   ).length;
 
   const courtageDeals = deals.filter((d) => d.transfer_date);
@@ -118,8 +110,8 @@ export default function MakelaarPage() {
   // ── Urgent conditions (within 7 days) ────────────────────────────────────
 
   const urgentConditions = conditions
-    .filter((c) => Math.ceil((new Date(c.deadline).getTime() - Date.now()) / 86400000) <= 7)
-    .sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime());
+    .filter((c) => Math.ceil((new Date(effectiveDeadline(c) ?? "9999-12-31").getTime() - Date.now()) / 86400000) <= 7)
+    .sort((a, b) => new Date(effectiveDeadline(a) ?? "9999-12-31").getTime() - new Date(effectiveDeadline(b) ?? "9999-12-31").getTime());
 
   // ── Deals grouped by stage ───────────────────────────────────────────────
 
@@ -202,7 +194,7 @@ export default function MakelaarPage() {
                 </div>
               ) : (
                 urgentConditions.map((c, i) => {
-                  const days = Math.ceil((new Date(c.deadline).getTime() - Date.now()) / 86400000);
+                  const days = Math.ceil((new Date(effectiveDeadline(c) ?? "9999-12-31").getTime() - Date.now()) / 86400000);
                   const deal = deals.find((d) => d.id === c.deal_id);
                   const dotColor = days <= 1 ? "#ef4444" : days <= 3 ? "#f97316" : "#eab308";
                   const textColor = days <= 1 ? "#ef4444" : days <= 3 ? "#f97316" : "#eab308";
@@ -214,7 +206,7 @@ export default function MakelaarPage() {
                     >
                       <div style={{ width: 8, height: 8, borderRadius: "50%", flexShrink: 0, background: dotColor }} />
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a" }}>{c.label}</div>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a" }}>{conditionLabel(c)}</div>
                         <div style={{ fontSize: 11, color: "#64748b" }}>{deal?.address ?? "Onbekend adres"}</div>
                       </div>
                       <div style={{ fontSize: 11, fontWeight: 700, color: textColor, flexShrink: 0 }}>
