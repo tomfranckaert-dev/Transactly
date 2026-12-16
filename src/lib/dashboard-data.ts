@@ -10,6 +10,7 @@ import { buildAlerts, type Alert } from "./alerts";
 import type { ISODate } from "./dates";
 import { deadlineItems, type DeadlineItem } from "./deadlines";
 import { computeMetrics, type Metrics } from "./metrics";
+import type { DashboardDeal } from "./deal-query";
 
 export interface DashboardExtras {
   conditions: Condition[];
@@ -30,7 +31,7 @@ export async function loadDashboardExtras(supabase: SupabaseClient): Promise<Das
   return { conditions, lastActivity };
 }
 
-type DashDeal = Pick<Deal, "id" | "stage" | "address" | "title" | "city" | "agreed_price" | "asking_price" | "value" | "transfer_date" | "created_at" | "koopakte_date" | "waarborgsom_deadline" | "waarborgsom_received" | "notary_date">;
+type DashDeal = DashboardDeal;
 
 export interface Dashboard {
   deadlines: DeadlineItem[];

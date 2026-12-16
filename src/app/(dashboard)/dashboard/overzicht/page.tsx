@@ -34,13 +34,8 @@ export default async function OverzichtPage() {
     .order("created_at", { ascending: false });
 
   const allDeals = (deals ?? []) as Deal[];
-  const now = Date.now();
   const extras = await loadDashboardExtras(supabase);
   const { alerts, metrics } = buildDashboard(allDeals, extras, todayISO());
-  const active = allDeals.filter((d) => d.stage !== "gesloten");
-  const avgDays = active.length
-    ? Math.round(active.reduce((s, d) => s + (now - new Date(d.created_at).getTime()) / 86400000, 0) / active.length)
-    : 0;
 
   // --- Recent messages ---
   const { data: messages = [] } = await supabase
@@ -82,7 +77,7 @@ export default async function OverzichtPage() {
             { label: "Actieve deals",     value: metrics.activeDeals,     sub: "In behandeling" },
             { label: "Pipeline waarde",   value: formatEuro(metrics.pipelineValue), sub: "Overeengekomen of vraagprijs, excl. gesloten" },
             { label: "Gesloten dit jaar", value: metrics.closedThisYear,  sub: "Dit jaar (op overdrachtsdatum)" },
-            { label: "Gem. looptijd",     value: `${avgDays} dagen`,      sub: "Actieve deals" },
+            { label: "Gem. dagen tot verkoop", value: metrics.avgDaysToSale == null ? "—" : `${metrics.avgDaysToSale} dagen`, sub: "Intake tot koopakte, laatste 12 maanden" },
           ].map((kpi) => (
             <div key={kpi.label} style={{ ...card, padding: "16px 18px" }}>
               <div style={{ fontSize: "10px", fontWeight: "600", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: "6px" }}>{kpi.label}</div>

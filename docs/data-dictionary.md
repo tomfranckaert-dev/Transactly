@@ -9,10 +9,16 @@ Every number on a dashboard comes from `src/lib/metrics.ts` (and, for deadlines,
 | Actieve deals | Number of deals whose stage is not `gesloten` | `computeMetrics` |
 | Pipeline waarde | Sum over active deals of the **best known price**: agreed price, else asking price, else legacy `value`, else 0 | `dealPrice` |
 | Gesloten dit jaar | Deals in stage `gesloten` whose **closing date** is in the current calendar year. Closing date = `transfer_date`, else the creation date | `closedDate` |
+| Courtage dit jaar | `COURTAGE_RATE` (1,5%) of the agreed price of deals closed this year (closing date as above) | `courtageThisYear` |
+| Verkocht dit kwartaal | Deals in stage koopakte or later whose **sold date** is in the current calendar quarter. Sold date = `koopakte_date`; a closed deal without one uses its closing date; otherwise not counted | `soldDate`, `soldThisQuarter` |
+| Gem. dagen tot verkoop | Mean calendar days from `created_at` (intake) to sold date, over deals sold in the last 365 days; "—" when none | `avgDaysToSale` |
+| Nieuw deze maand | Deals whose `created_at` falls in the current calendar month | `newThisMonth` |
 | Courtage verwacht deze maand | 1.5% of the agreed price, for active deals that **have an agreed price** and whose `transfer_date` falls in the current calendar month | `COURTAGE_RATE` |
 | Urgente deadlines | Open deadline items (below) due within 7 calendar days or already late | `isUrgent` |
 
 Courtage rate 1.5% (excl. VAT) is an **assumption**, not read from a contract. The old contradictions (4.9M vs 8.06M, closed 4 vs 0, "verwacht deze maand" summing all active deals) came from each page using its own rule (agreed price only vs. asking price included; all closed deals vs. created this year).
+
+Every KPI screen (Overzicht, Pipeline, Kantoor, Statistieken) loads deals with at least `DASHBOARD_DEAL_COLUMNS` (`src/lib/deal-query.ts`) and reads its numbers from `buildDashboard`. `tests/unit/kpi-consistency.test.ts` enforces this.
 
 ## Deadlines
 
