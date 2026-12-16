@@ -5,7 +5,7 @@
 import { localToUtcISO, type SeedData } from "./havenstad";
 
 export type Row = Record<string, unknown>;
-export type Tables = Record<"agents" | "contacts" | "deals" | "viewings" | "bids" | "milestones" | "wwft_entries" | "funda_stats" | "documents", Row[]>;
+export type Tables = Record<"agents" | "team_members" | "messages" | "contacts" | "deals" | "viewings" | "bids" | "milestones" | "wwft_entries" | "funda_stats" | "documents", Row[]>;
 
 const DOC_TYPES = ["Opdracht tot dienstverlening", "Energielabel", "Foto's", "Plattegrond", "Lijst van zaken", "Vragenlijst", "Eigendomsakte", "Concept koopovereenkomst", "Getekende koopovereenkomst", "Wwft-verificatie", "Hypotheekakte", "Transportakte"];
 const STAGES = ["lead", "bezichtiging", "bod", "koopakte", "voorwaarden", "financiering", "overdracht", "gesloten"];
@@ -24,10 +24,13 @@ export function toRows(data: SeedData, opts: { ownerId: string; email: string; i
   const at = (d: string, t = "12:00") => localToUtcISO(d, t);
   return {
     agents: [{ id: ownerId, email: opts.email, name: data.staff[0]!.name, office_name: `${data.office.name} (demo)` }],
+    // The office team (4 makelaars + 1 assistent). Deals point at their makelaar through deals.agent_id.
+    team_members: data.staff.map((m) => ({ id: idFor(`team-${m.key}`), owner_id: ownerId, name: m.name, role: m.role, email: m.email, created_at: at(data.today, "08:00") })),
+    messages: data.messages.map((m) => ({ id: id(m.key), owner_id: ownerId, deal_id: id(m.deal), contact_id: id(m.contact), channel: m.channel, content: m.content, status: "verzonden", trigger_event: "verkoper_update", scheduled_at: null, sent_at: at(m.date, "10:00"), created_at: at(m.date, "10:00") })),
     // contacts has no tenant type: tenants are stored as buyers.
     contacts: data.contacts.map((c) => ({ id: id(c.key), owner_id: ownerId, name: c.name, email: c.email, phone: c.phone, type: c.type === "seller" ? "seller" : "buyer", created_at: at(data.today, "08:00") })),
     deals: data.deals.map((d) => ({
-      id: id(d.key), owner_id: ownerId, title: `${d.address}, ${d.city}`, address: d.address, postcode: d.postcode, city: d.city,
+      id: id(d.key), owner_id: ownerId, agent_id: idFor(`team-${d.agent}`), title: `${d.address}, ${d.city}`, address: d.address, postcode: d.postcode, city: d.city,
       property_type: d.property_type, stage: d.stage, transaction_type: d.kind, asking_price: d.asking_price, agreed_price: d.agreed_price,
       surface: d.surface, rooms: d.rooms, seller_id: id(d.seller), buyer_id: id(d.buyer), notary_name: d.notary_name,
       transfer_date: d.transfer_date, koopakte_date: d.koopakte_date, notary_date: d.notary_date, waarborgsom_received: d.waarborgsom_received,

@@ -145,3 +145,21 @@ describe("rows (one mapping for seed script and mock)", async () => {
     for (const m of t.milestones) if (m.status === "vervuld" || m.status === "ingeroepen") assert.ok(m.evidence_kind, String(m.id));
   });
 });
+
+describe("dashboard cases in the demo (phase 3)", () => {
+  const d = base();
+  it("has a listing on the market for more than 90 days without a bid", () => {
+    assert.ok(d.deals.some((x) => x.live_date && x.live_date < "2026-09-17" && !["gesloten"].includes(x.stage) && !d.bids.some((b) => b.deal === x.key)));
+  });
+  it("has a listing where at least 5 viewers name the price as a minus", () => {
+    assert.ok(d.deals.some((x) => d.viewings.filter((v) => v.deal === x.key && /prijs|te duur/i.test(v.feedback ?? "")).length >= 5));
+  });
+  it("has listings whose seller has not been updated for more than 10 days", () => {
+    const last = (k: string) => d.messages.filter((m) => m.deal === k).map((m) => m.date).sort().pop();
+    assert.ok(d.deals.some((x) => { const l = last(x.key); return l != null && l < "2026-12-06"; }));
+  });
+  it("assigns every deal to one of the four makelaars", () => {
+    const keys = new Set(d.staff.filter((s) => s.role === "makelaar").map((s) => s.key));
+    assert.ok(d.deals.every((x) => keys.has(x.agent)));
+  });
+});

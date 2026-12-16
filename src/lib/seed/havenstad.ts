@@ -106,6 +106,11 @@ export interface SeedFundaDay { deal: string; export_date: ISODate; shown: numbe
 /** Funnel totals per deal; `requests` (viewing requests via Funda) is not a funda_stats column. */
 export interface SeedFunnel { deal: string; shown: number; viewed: number; saved: number; requests: number }
 
+/** A message the office sent to the seller (status update). Used for "verkoper niet gesproken". */
+export interface SeedMessage { key: string; deal: string; contact: string; date: ISODate; channel: "whatsapp" | "email"; content: string }
+/** Special cases so every dashboard insight has something real to point at. */
+type Variant = "lang_te_koop" | "prijs_feedback";
+
 export interface SeedData {
   office: { name: string; region: string };
   today: ISODate;
@@ -118,6 +123,7 @@ export interface SeedData {
   wwft: SeedWwft[];
   funda: SeedFundaDay[];
   funnels: SeedFunnel[];
+  messages: SeedMessage[];
 }
 
 // ---------- Fictional reference data ----------
@@ -156,6 +162,8 @@ const FEEDBACK = {
   neutral: ["Leuk huis, maar twijfelt over de ligging aan de doorgaande weg.", "Keuken moet op termijn vervangen, neemt mee in bod.", "Vindt de vraagprijs aan de hoge kant, denkt na.", "Ziet nog een woning in Westerdijk, laat het weten.", "Slaapkamers aan de kleine kant, verder positief."],
   negative: ["Te weinig bergruimte, valt af.", "Geen buitenruimte, haakt af.", "Parkeren is een probleem voor ze, geen interesse.", "Te veel werk aan het huis, niet voor hen."],
 };
+/** Viewers who name the price as the reason to hold back. */
+const PRICE_MINUS = ["Mooi huis, maar te duur voor wat het is.", "Vindt de vraagprijs aan de hoge kant, denkt na.", "Ziet het zitten, maar niet voor deze prijs.", "Prijs te hoog in vergelijking met de buurt.", "Zou ruim onder de vraagprijs bieden.", "Vraagprijs past niet bij de staat van de keuken."];
 const RENT_FEEDBACK = ["Huurder wil per 1e van de maand in, inkomen voldoet.", "Vindt servicekosten hoog, twijfelt.", "Wil graag, levert stukken aan.", "Te klein voor het gezin, valt af."];
 
 // ---------- Stage plan: per agent 8 koop + 1 or 2 huur ----------
@@ -210,7 +218,7 @@ export function generateHavenstad(opts: { seed?: number; today: ISODate }): Seed
   const data: SeedData = {
     office: OFFICE, today,
     staff: STAFF.map((s) => ({ ...s, email: `${s.name.toLowerCase().replace(/[^a-z]+/g, ".")}@havenstad-makelaars.example` })),
-    contacts: [], deals: [], viewings: [], bids: [], milestones: [], wwft: [], funda: [], funnels: [],
+    contacts: [], deals: [], viewings: [], bids: [], milestones: [], wwft: [], funda: [], funnels: [], messages: [],
   };
   let n = 0;
   const person = (type: SeedContact["type"]): string => {
@@ -225,10 +233,14 @@ export function generateHavenstad(opts: { seed?: number; today: ISODate }): Seed
     const plan: [Kind, DealStage][] = [...KOOP_PLAN.map((s) => ["koop", s] as [Kind, DealStage]), ...HUUR_PLAN.slice(0, agent.key === "a1" || agent.key === "a3" ? 2 : 1).map((s) => ["huur", s] as [Kind, DealStage])];
     for (const [kind, stage] of plan) buildDeal(r, data, `d${++n}`, agent.key, kind, stage, today, person);
   }
+  // Appended after the regular plan, so the deals above stay the same.
+  buildDeal(r, data, `d${++n}`, "a2", "koop", "bezichtiging", today, person, "lang_te_koop");
+  buildDeal(r, data, `d${++n}`, "a4", "koop", "bezichtiging", today, person, "prijs_feedback");
+  addSellerMessages(rng((opts.seed ?? 20261215) + 1), data, today);
   return data;
 }
 
-function buildDeal(r: Rng, data: SeedData, key: string, agent: string, kind: Kind, stage: DealStage, today: ISODate, person: (t: SeedContact["type"]) => string) {
+function buildDeal(r: Rng, data: SeedData, key: string, agent: string, kind: Kind, stage: DealStage, today: ISODate, person: (t: SeedContact["type"]) => string, variant?: Variant) {
   const town = r.pick(TOWNS);
   const type = kind === "huur" ? r.pick(["appartement", "bovenwoning", "tussenwoning"]) : r.pick(Object.keys(TYPES));
   const spec = TYPES[type]!;
@@ -254,12 +266,14 @@ function buildDeal(r: Rng, data: SeedData, key: string, agent: string, kind: Kin
     live = addDays(accept, -r.int(14, 30));
   } else if (stage !== "lead") {
     live = addDays(today, -({ bezichtiging: r.int(16, 40), bod: r.int(25, 55) } as Record<string, number>)[stage]!);
+    if (variant === "lang_te_koop") live = addDays(today, -r.int(96, 130));
+    if (variant === "prijs_feedback") live = addDays(today, -r.int(45, 60));
   }
   const created = live ? addDays(live, -r.int(3, 9)) : addDays(today, -r.int(1, 12));
 
   // ---- Viewings ----
   const viewingsEnd = accept ? addDays(accept, -1) : addDays(today, -1);
-  const pastCount = live ? (sold ? r.int(3, 8) : stage === "bod" ? r.int(3, 6) : kind === "huur" ? r.int(2, 5) : r.int(1, 4)) : 0;
+  const pastCount = variant ? r.int(6, 8) : live ? (sold ? r.int(3, 8) : stage === "bod" ? r.int(3, 6) : kind === "huur" ? r.int(2, 5) : r.int(1, 4)) : 0;
   const pastDays = live ? viewingDays(r, addDays(live, 2), viewingsEnd, pastCount) : [];
   const futureCount = !accept && live ? (stage === "bezichtiging" ? r.int(1, 2) : stage === "bod" ? r.int(0, 1) : 0) : 0;
   const futureDays = futureCount ? viewingDays(r, today, addDays(today, 10), futureCount) : [];
@@ -273,7 +287,8 @@ function buildDeal(r: Rng, data: SeedData, key: string, agent: string, kind: Kin
     viewers.push(contact);
     const time = r.pick(weekday(date) === 6 ? SATURDAY_SLOTS : WEEKDAY_SLOTS);
     const mood = r.next();
-    const feedback = !past ? null : kind === "huur" ? r.pick(RENT_FEEDBACK) : r.pick(mood < 0.45 ? FEEDBACK.positive : mood < 0.8 ? FEEDBACK.neutral : FEEDBACK.negative);
+    const feedback = !past ? null : variant === "prijs_feedback" && i < 6 ? PRICE_MINUS[i % PRICE_MINUS.length]!
+      : kind === "huur" ? r.pick(RENT_FEEDBACK) : r.pick(mood < 0.45 ? FEEDBACK.positive : mood < 0.8 ? FEEDBACK.neutral : FEEDBACK.negative);
     dealViewings.push({
       key: `${key}-v${i + 1}`, deal: key, contact, date, time, status: past ? "afgerond" : "gepland", feedback,
       rating: past ? (mood < 0.45 ? r.int(4, 5) : mood < 0.8 ? 3 : r.int(1, 2)) : null,
@@ -395,5 +410,26 @@ function buildDeal(r: Rng, data: SeedData, key: string, agent: string, kind: Kin
     notary_name: sold ? r.pick(NOTARIES) : null, notary_date: sold && (stage === "overdracht" || stage === "gesloten") ? transfer : null,
     transfer_date: transfer, waarborgsom_received: waarborgsomReceived, seller, buyer,
     lat: +(town.lat + (r.next() - 0.5) * 0.03).toFixed(5), lng: +(town.lng + (r.next() - 0.5) * 0.05).toFixed(5),
+  });
+}
+
+/**
+ * Status updates to sellers of listed houses: roughly weekly from going live, through WhatsApp or mail.
+ * Every third listing has had no update for 11-20 days, which the dashboard should flag.
+ */
+function addSellerMessages(r: Rng, data: SeedData, today: ISODate) {
+  const listed = data.deals.filter((d) => d.live_date && d.live_date < today && !["gesloten"].includes(d.stage));
+  listed.forEach((d, i) => {
+    const quiet = i % 3 === 1;
+    const last = quiet ? addDays(today, -r.int(11, 20)) : addDays(today, -r.int(1, 7));
+    const dates: ISODate[] = [];
+    for (let x = last; x > d.live_date!; x = addDays(x, -r.int(6, 9))) dates.unshift(x);
+    for (const date of dates) {
+      const seen = data.viewings.filter((v) => v.deal === d.key && v.date <= date && v.date > addDays(date, -8)).length;
+      const content = d.stage === "lead" ? "Foto's en plattegrond zijn binnen, we gaan online zodra u de tekst heeft goedgekeurd."
+        : seen > 0 ? `Update ${d.address}: afgelopen week ${seen} bezichtiging${seen === 1 ? "" : "en"}. Ik bel u morgen met de reacties.`
+        : `Update ${d.address}: rustige week, geen bezichtigingen. Zullen we de presentatie op Funda bespreken?`;
+      data.messages.push({ key: `${d.key}-msg${data.messages.length + 1}`, deal: d.key, contact: d.seller, date, channel: r.next() < 0.7 ? "whatsapp" : "email", content });
+    }
   });
 }
