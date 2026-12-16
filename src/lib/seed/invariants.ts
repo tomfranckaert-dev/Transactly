@@ -87,6 +87,7 @@ export function checkInvariants(data: SeedData): string[] {
       if (row.export_date >= today) fail(d, `Funda figures for ${row.export_date}, which has not ended`);
     }
     if (sale && bids.length < 1) fail(d, "sold without a bid");
+    if (sale && d.kind === "koop" && bids.length < 2) fail(d, `sold with ${bids.length} bid, expected at least 2`);
   }
   return errors;
 }

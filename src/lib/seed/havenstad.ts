@@ -288,7 +288,8 @@ function buildDeal(r: Rng, data: SeedData, key: string, agent: string, kind: Kin
   if (kind === "koop" && idx >= stageIdx("bod") && pastDays.length > 0) {
     const firstViewing = pastDays[0]!;
     const lastBidDay = accept ?? addDays(today, -1);
-    const count = Math.min(r.int(1, 3), pastDays.length);
+    // A sold house always had competition or a negotiation: at least 2 bids, often 3 or 4.
+    const count = Math.min(accept ? r.int(2, 4) : r.int(1, 3), pastDays.length);
     // Bidders are people who viewed; each bids after their own viewing.
     const order = dealViewings.filter((v) => v.status === "afgerond").slice(-count);
     let amount = round(asking * r.between(0.92, 0.97), 1000);
