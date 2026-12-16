@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { deleteCondition, insertConditions, loadConditions, updateCondition } from "@/lib/condition-store";
 import type { ConditionPatch, Evidence } from "@/lib/milestones";
 import { useEffect, useState, useCallback } from "react";
@@ -312,7 +314,9 @@ function WwftSection({ deal, dealId }: { deal: DealWithContacts; dealId: string 
             {initial}
           </div>
           <div>
-            <div className="text-[14px] font-semibold text-ink">{currentContact?.name ?? "Onbekend"}</div>
+            {currentContact?.name
+              ? <Link href={`/dashboard/relaties?q=${encodeURIComponent(currentContact.name)}`} className="block text-[14px] font-semibold text-petrol no-underline hover:underline">{currentContact.name}</Link>
+              : <div className="text-[14px] font-semibold text-ink">Onbekend</div>}
             <div className="text-[11px] text-ink-muted">{activeParty === "buyer" ? "Koper" : "Verkoper"}</div>
           </div>
         </div>
@@ -2364,7 +2368,7 @@ function OverviewSection({
                 <div className="w-[36px] h-[36px] rounded-full bg-petrol text-on-petrol font-bold text-[14px] flex items-center justify-center shrink-0">
                   {deal.seller.name.charAt(0).toUpperCase()}
                 </div>
-                <div className="text-[13px] font-semibold text-ink">{deal.seller.name}</div>
+                <button onClick={() => setActiveNav("verkoper")} className="text-[13px] font-semibold text-petrol bg-transparent border-0 p-0 cursor-pointer text-left hover:underline">{deal.seller.name}</button>
               </div>
               {deal.seller.phone && <a href={`tel:${deal.seller.phone}`} className="text-[12px] text-ink-muted no-underline mb-[4px]">{deal.seller.phone}</a>}
               {deal.seller.email && <a href={`mailto:${deal.seller.email}`} className="text-[12px] text-ink-muted no-underline overflow-hidden text-ellipsis whitespace-nowrap mb-[4px]">{deal.seller.email}</a>}
@@ -2466,7 +2470,7 @@ function OverviewSection({
                 {deal.buyer.name.charAt(0).toUpperCase()}
               </div>
               <div>
-                <div className="text-[13px] font-semibold text-ink">{deal.buyer.name}</div>
+                <Link href={`/dashboard/relaties?q=${encodeURIComponent(deal.buyer.name)}`} className="text-[13px] font-semibold text-petrol no-underline hover:underline">{deal.buyer.name}</Link>
                 {deal.buyer.partner_name && <div className="text-[11px] text-ink-muted mt-[2px]">& {deal.buyer.partner_name}</div>}
               </div>
             </div>

@@ -74,16 +74,16 @@ export default async function OverzichtPage() {
         {/* KPI row */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-[12px]">
           {[
-            { label: "Actieve deals",     value: metrics.activeDeals,     sub: "In behandeling" },
-            { label: "Pipeline waarde",   value: formatEuro(metrics.pipelineValue), sub: "Overeengekomen of vraagprijs, excl. gesloten" },
-            { label: "Gesloten dit jaar", value: metrics.closedThisYear,  sub: "Dit jaar (op overdrachtsdatum)" },
-            { label: "Gem. dagen tot verkoop", value: metrics.avgDaysToSale == null ? "—" : `${metrics.avgDaysToSale} dagen`, sub: "Intake tot koopakte, laatste 12 maanden" },
+            { label: "Actieve deals",     value: metrics.activeDeals,     sub: "In behandeling", href: "/dashboard" },
+            { label: "Pipeline waarde",   value: formatEuro(metrics.pipelineValue), sub: "Overeengekomen of vraagprijs, excl. gesloten", href: "/dashboard" },
+            { label: "Gesloten dit jaar", value: metrics.closedThisYear,  sub: "Dit jaar (op overdrachtsdatum)", href: "/dashboard/statistieken" },
+            { label: "Gem. dagen tot verkoop", value: metrics.avgDaysToSale == null ? "—" : `${metrics.avgDaysToSale} dagen`, sub: "Intake tot koopakte, laatste 12 maanden", href: "/dashboard/statistieken" },
           ].map((kpi) => (
-            <div key={kpi.label} className="py-[16px] px-[18px]" style={{ ...card }}>
+            <Link key={kpi.label} href={kpi.href} className="block py-[16px] px-[18px] no-underline hover:border-line-strong" style={{ ...card }}>
               <div className="text-[10px] font-semibold text-ink-muted uppercase tracking-[0.6px] mb-[6px]">{kpi.label}</div>
               <div className="text-[22px] font-bold text-ink tracking-[-0.5px] mb-[2px]">{kpi.value}</div>
               <div className="text-[11px] text-ink-muted">{kpi.sub}</div>
-            </div>
+            </Link>
           ))}
         </div>
 

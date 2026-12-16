@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -30,6 +31,7 @@ const STAGES: { key: string; label: string; color: string }[] = [
 
 interface Viewing {
   id: string;
+  deal_id: string;
   scheduled_at: string;
   status: string;
   deals: { address: string | null; city: string | null } | null;
@@ -95,7 +97,7 @@ export default function DirecteurPage() {
       supabase.from("deals").select("*"),
       supabase
         .from("viewings")
-        .select("id, scheduled_at, status, deals(address, city)")
+        .select("id, deal_id, scheduled_at, status, deals(address, city)")
         .gte("scheduled_at", today)
         .lt("scheduled_at", tomorrow),
     ]).then(([{ data: d }, { data: v }]) => {
@@ -262,13 +264,13 @@ export default function DirecteurPage() {
                         ? [v.deals.address, v.deals.city].filter(Boolean).join(", ")
                         : "Onbekend adres";
                       return (
-                        <div key={v.id} className="bg-surface-sunken rounded-lg py-[8px] px-[10px]" style={{ borderLeft: `3px solid ${member.color}` }}>
-                          <div className="text-[12px] font-bold text-ink">{fmtTime(v.scheduled_at)}</div>
+                        <Link key={v.id} href={`/dashboard/${v.deal_id}?section=bezichtigingen`} className="block bg-surface-sunken border border-line rounded-lg py-[8px] px-[10px] no-underline hover:border-line-strong">
+                          <div className="num text-[12px] font-bold text-ink">{fmtTime(v.scheduled_at)}</div>
                           <div className="text-[11px] text-ink mt-[2px] leading-[1.4]">{addr}</div>
-                          <span className="inline-block mt-[4px] text-[10px] font-semibold bg-petrol-tint text-petrol-strong rounded-sm py-[1px] px-[6px]">
+                          <span className="inline-block mt-[4px] text-[10px] font-semibold rounded-sm py-[1px] px-[6px]" style={{ background: "var(--petrol-tint)", color: member.color }}>
                             Bezichtiging
                           </span>
-                        </div>
+                        </Link>
                       );
                     })}
                   </div>

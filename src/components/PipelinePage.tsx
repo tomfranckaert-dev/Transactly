@@ -356,7 +356,7 @@ export default function PipelinePage({ deals, conditions = [], lastActivity = {}
             </div>
             {viewings.length > 0 ? (
               viewings.map((v, i) => (
-                <div key={v.id} className="flex items-center gap-[12px] py-[8px] px-0" style={{ borderBottom: i < viewings.length - 1 ? "1px solid var(--line)" : "none" }}>
+                <Link key={v.id} href={`/dashboard/${v.deal_id}?section=bezichtigingen`} className="flex items-center gap-[12px] py-[8px] px-0 no-underline hover:bg-surface-sunken" style={{ borderBottom: i < viewings.length - 1 ? "1px solid var(--line)" : "none" }}>
                   <div className="text-[13px] font-bold text-ink w-[44px] shrink-0">
                     {new Date(v.scheduled_at).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })}
                   </div>
@@ -365,13 +365,8 @@ export default function PipelinePage({ deals, conditions = [], lastActivity = {}
                     <div className="text-[13px] text-ink">{v.deals?.address || "Onbekend adres"}</div>
                     <div className="text-[11px] text-ink-muted">{v.status}</div>
                   </div>
-                  <button
-                    onClick={() => router.push(`/dashboard/${v.deal_id}`)}
-                    className="text-[11px] text-petrol bg-transparent border-0 cursor-pointer"
-                  >
-                    Openen →
-                  </button>
-                </div>
+                  <span className="text-[11px] text-petrol">Openen →</span>
+                </Link>
               ))
             ) : (
               <div className="text-[13px] text-ink-muted text-center py-[12px] px-0">

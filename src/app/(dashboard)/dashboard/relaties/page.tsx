@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
 interface Contact {
@@ -144,6 +145,7 @@ export default function RelatiesPage() {
   const [toast, setToast] = useState("");
   const [tab, setTab] = useState<"actief" | "gesloten">("actief");
   const [search, setSearch] = useState("");
+  useEffect(() => { const q = new URLSearchParams(window.location.search).get("q"); if (q) setSearch(q); }, []);
   const [jubileaOpen, setJubileaOpen] = useState(true);
 
   useEffect(() => {
@@ -197,7 +199,7 @@ export default function RelatiesPage() {
     ["lead", "bezichtiging", "bod"].includes(d.stage?.toLowerCase() ?? "")
   );
 
-  const matchAlerts: { buyerName: string; buyerPhone: string | null; previousAddress: string | null; listingAddress: string; listingPrice: number; listingId: string; city: string }[] = [];
+  const matchAlerts: { buyerName: string; buyerPhone: string | null; previousAddress: string | null; previousDealId: string; listingAddress: string; listingPrice: number; listingId: string; city: string }[] = [];
   for (const buyer of previousBuyers) {
     for (const listing of activeListings) {
       const priceOk = (buyer.previousPrice ?? 0) * 1.2 >= (listing.asking_price ?? 0) && (listing.asking_price ?? 0) > 0;
@@ -207,6 +209,7 @@ export default function RelatiesPage() {
           buyerName: buyer.name!,
           buyerPhone: buyer.phone,
           previousAddress: buyer.previousAddress,
+          previousDealId: buyer.dealId,
           listingAddress: listing.address ?? listing.title ?? "Onbekend adres",
           listingPrice: listing.asking_price!,
           listingId: listing.id,
@@ -314,7 +317,7 @@ export default function RelatiesPage() {
                       <span className="text-[20px] shrink-0"></span>
                       <div className="flex-1 min-w-0">
                         <div className="text-[13px] font-semibold text-ink">
-                          {years} jaar geleden verkocht — {addr}
+                          {years} jaar geleden verkocht — <Link href={`/dashboard/${deal.id}`} className="text-petrol no-underline hover:underline">{addr}</Link>
                         </div>
                         <div className="text-[11px] text-ink-muted">
                           Koper: {deal.buyer?.name ?? "Onbekend"} · Vandaag jubileum!
@@ -342,7 +345,7 @@ export default function RelatiesPage() {
                       <span className="text-[20px] shrink-0"></span>
                       <div className="flex-1 min-w-0">
                         <div className="text-[13px] font-semibold text-ink">
-                          {years} jaar geleden verkocht — {addr}
+                          {years} jaar geleden verkocht — <Link href={`/dashboard/${deal.id}`} className="text-petrol no-underline hover:underline">{addr}</Link>
                         </div>
                         <div className="text-[11px] text-ink-muted">
                           Koper: {deal.buyer?.name ?? "Onbekend"} · Over {daysLeft} dag{daysLeft === 1 ? "" : "en"}
@@ -485,10 +488,11 @@ export default function RelatiesPage() {
                 <div className="flex items-start justify-between gap-[10px]">
                   <div>
                     <div className="text-[13px] font-semibold text-ink mb-[2px]">
-                      {m.buyerName} kocht eerder in {m.city}
+                      <Link href={`/dashboard/${m.previousDealId}`} className="text-ink no-underline hover:underline">{m.buyerName}</Link> kocht eerder in {m.city}
+                      {m.previousAddress && <> (<Link href={`/dashboard/${m.previousDealId}`} className="text-petrol no-underline hover:underline font-normal">{m.previousAddress}</Link>)</>}
                     </div>
-                    <div className="text-[11px] text-petrol mb-[1px]">
-                      Mogelijk interesse in: {m.listingAddress}
+                    <div className="text-[11px] text-ink-muted mb-[1px]">
+                      Mogelijk interesse in: <Link href={`/dashboard/${m.listingId}`} className="text-petrol no-underline hover:underline">{m.listingAddress}</Link>
                     </div>
                     <div className="text-[11px] text-petrol-strong font-semibold">
                       {fmt(m.listingPrice)}
