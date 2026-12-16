@@ -108,7 +108,7 @@ function ActionRow({
         onClick={() => !sent && onAction()}
         className="py-[5px] px-[12px] rounded-md text-[11px] font-semibold shrink-0" style={{ background: sent ? "var(--done-tint)" : "var(--surface)", border: `1px solid ${sent ? "var(--line)" : "var(--line)"}`, color: sent ? "var(--done)" : "var(--ink-muted)", cursor: sent ? "default" : "pointer" }}
       >
-        {sent ? "✓ Verzonden" : buttonLabel}
+        {sent ? "Verzonden" : buttonLabel}
       </button>
     </div>
   );
@@ -369,7 +369,7 @@ export default function RelatiesPage() {
         <SectionCard header="Vandaag">
           {todayItems === 0 ? (
             <div className="text-center py-[16px] px-0 text-[13px] font-semibold text-done">
-              ✓ Geen actie vereist vandaag
+              Geen actie vereist vandaag
             </div>
           ) : (
             <>

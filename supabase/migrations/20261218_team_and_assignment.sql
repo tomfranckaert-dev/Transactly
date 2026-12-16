@@ -1,5 +1,5 @@
 -- Phase 3 (L3): the office team and which makelaar handles a deal.
--- NOT APPLIED. Ask Tom before running this on the live project (N7). Safe to run more than once.
+-- Applied on the live project on 2026-12-16 after Tom's approval (N7). Safe to run more than once.
 -- Additive only: existing deals get agent_id = null ("Niet toegewezen").
 
 create table if not exists public.team_members (

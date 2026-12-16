@@ -77,3 +77,11 @@ body {
   .deal-content * { min-width: 0; }
   .deal-content table { display: block; overflow-x: auto; }
 }
+
+/* W6: an empty field must never look filled in. Placeholders are muted and italic everywhere. */
+input::placeholder,
+textarea::placeholder {
+  color: var(--ink-muted);
+  opacity: 0.8;
+  font-style: italic;
+}

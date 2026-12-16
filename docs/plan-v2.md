@@ -92,13 +92,13 @@ One PR per phase into `main`, not merged without Tom (N7). Each PR: what changed
 
 | ID | Status | Notes |
 | --- | --- | --- |
-| W1 | todo | List (`wwft_entries`) and dossier use separate logic today. |
-| W2 | todo | |
-| W3 | todo | FIU card has a default answer (N4). |
-| W4 | todo | |
-| W5 | todo | |
-| W6 | todo | Move.nl labels, "Dealflow". |
-| W7 | todo | |
+| W1 | done | One status ladder per party in `src/lib/wwft.ts` (Niet gestart, Verzoek verstuurd, ID geverifieerd, Risico beoordeeld, Compleet). The Wwft list, the dossier, the alerts, the gate and the export all call it; the random "Voortgang koper" is gone. |
+| W2 | done | Each party carries a role: opdrachtgever (the side the office acts for, by default the seller) and wederpartij. Both get the same full check. |
+| W3 | done | Risk and FIU decision start empty; saving needs both and stores who and when (`riskPatch`). Old pre-filled values count as not assessed. Audit log `wwft_audit` is append-only (RLS without update/delete, plus a trigger). |
+| W4 | done | `useWwftGate` blocks a move to koopakte or later (dossier stage menu, "Deal sluiten", board drag) with a dialog that lists what is missing; going on needs a reason of at least 15 characters, which is logged before the stage changes. |
+| W5 | done | UBO step for a legal entity, "ID-kopie vastgelegd" with timestamp, sanctions check split into EU list and national list. Retention end = 5 years after the end of the relationship (transfer), shown in the dossier and export. |
+| W6 | done | "ID-verificatie (handmatig)" (or "Demo-koppeling" in demo). No Move.nl, "Dealflow" (package name too) or ✓/✗ left in the UI; statuses are Chips. Placeholders are muted and italic everywhere, value-like examples start with "Bijv.". |
+| W7 | done | `/dashboard/[dealId]/wwft-export`: one printable page per dossier (save as PDF from the print dialog) with all fields, decisions, timestamps, retention end and the log. |
 
 ### Phase 5: afwikkeling
 
@@ -167,6 +167,18 @@ Realworks read-only sync, WeFact invoice push, Google Drive / SharePoint connect
   - Weekrapport: the live date is the first Funda export day, else the intake date. Score = viewing rating 1-5.
   - "Plus/minus" themes come from fixed word lists, not from AI; a feedback line can count for several themes.
   - Courtage on Kantoor = 1,5% of the agreed price for transfers this month (same as metrics.ts).
+
+## Phase 4 result
+
+- Checks: lint 0 errors, typecheck clean, `npm test` 229/229, build green.
+- Screenshots in `docs/screenshots/v2-4/` (19 pages at 1440x900 and 390x844, including the blocking dialog, both parties of a dossier and the export). No horizontal overflow.
+- Migration `20261219_wwft_cdd.sql` is **not applied** live. Read-only check of live: 116 `wwft_entries`, no duplicate (deal, contact) pairs, `risk_score` holds '1', '2' and 'laag' from the old default. These are kept but count as not assessed. Without the migration the dossier reads, but saving a step fails with a clear message, and the nightly demo seed must not run from this branch.
+- Assumptions:
+  - The office acts for the seller unless a row says otherwise (role is stored per party).
+  - "Compleet" needs: request, ID verified, ID copy, UBO (legal entity only), PEP, sanctions EU and NL, source of funds, risk and FIU decision.
+  - The relationship ends at transfer; retention runs to 5 years after that date.
+  - The PDF is the browser's "save as PDF" on a print layout; no PDF library was added.
+  - No BSN or document numbers are stored.
 
 ## Next
 

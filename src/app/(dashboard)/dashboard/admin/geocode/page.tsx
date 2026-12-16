@@ -73,9 +73,9 @@ export default function GeocodePage() {
           .update({ lat: coords.lat, lng: coords.lng })
           .eq("id", deal.id);
         count++;
-        addLog(`✓ ${deal.address}, ${deal.city} → ${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}`, true);
+        addLog(`Gevonden: ${deal.address}, ${deal.city} → ${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}`, true);
       } else {
-        addLog(`✗ ${deal.address}, ${deal.city} → niet gevonden`, false);
+        addLog(`Niet gevonden: ${deal.address}, ${deal.city}`, false);
       }
       setCurrent((n) => n + 1);
       await sleep(1100);

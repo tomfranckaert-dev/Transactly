@@ -4,14 +4,15 @@
  */
 import type { SeedData, SeedDeal } from "./havenstad";
 import { isViewingSlot, SALE_STAGES } from "./havenstad";
+import { partyStatus } from "../wwft";
 
 const PRE_VOORWAARDEN = ["lead", "bezichtiging", "bod", "koopakte"];
 
-/** Wwft is complete for a party when the identity, PEP and sanctions checks are done and a risk is recorded. */
+/** Wwft is complete for a party by the same rule the app uses (src/lib/wwft.ts). */
 export function wwftComplete(data: SeedData, deal: string, contact: string | null): boolean {
   if (!contact) return false;
-  return data.wwft.some((w) => w.deal === deal && w.contact === contact && w.pep_check && w.sanctions_check && !!w.risk_score && !!w.verified_at
-    && (w.party === "verkoper" || !!w.funding_source));
+  const w = data.wwft.find((x) => x.deal === deal && x.contact === contact);
+  return !!w && partyStatus(w.party, contact, { ...w, deal_id: deal, contact_id: contact }).step === "compleet";
 }
 
 export function checkInvariants(data: SeedData): string[] {
@@ -70,6 +71,12 @@ export function checkInvariants(data: SeedData): string[] {
     if (d.kind === "koop" && !PRE_VOORWAARDEN.includes(d.stage)) {
       if (!wwftComplete(data, d.key, d.seller) || !wwftComplete(data, d.key, d.buyer)) fail(d, "Wwft incomplete from voorwaarden on");
     }
+    // W4: a deal can only sit in koopakte with open Wwft when the move was overridden with a reason.
+    if (d.kind === "koop" && d.stage === "koopakte" && (!wwftComplete(data, d.key, d.seller) || !wwftComplete(data, d.key, d.buyer))
+      && !data.overrides.some((o) => o.deal === d.key && o.reason.trim().length >= 15)) fail(d, "koopakte with incomplete Wwft and no logged override");
+    // W3: a risk is never stored without an FIU decision, or without who and when.
+    for (const w of data.wwft.filter((x) => x.deal === d.key))
+      if ((w.risk_score === null) !== (w.fiu_decision === null) || (w.risk_score && (!w.risk_assessed_by || !w.risk_assessed_at))) fail(d, `Wwft ${w.party}: risk and FIU decision not stored together`);
 
     // Evidence rule (A2)
     for (const m of ms) {

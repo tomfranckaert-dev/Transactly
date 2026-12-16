@@ -35,6 +35,17 @@ const SHOTS: Shot[] = [
   ...both("relaties", "/dashboard/relaties"),
   ...both("bezichtigingen", "/dashboard/bezichtigingen"),
   ...both("new-deal", "/dashboard/new-deal"),
+  // Phase 4 (Wwft): d5 sits in koopakte with an open buyer file (override logged), d27 is a bod deal with a company seller.
+  ...both("wwft-alles", "/dashboard/wwft?toon=alles"),
+  ...both("deal-wwft", `/dashboard/${stableUuid("d5")}?section=wwft`),
+  ...both("deal-wwft-koper", `/dashboard/${stableUuid("d5")}?section=wwft`, async (p) => { await p.getByRole("tab", { name: /Koper/ }).click(); await p.waitForTimeout(300); }),
+  ...both("wwft-export", `/dashboard/${stableUuid("d5")}/wwft-export`),
+  ...both("wwft-blokkade", `/dashboard/${stableUuid("d27")}`, async (p) => {
+    await p.getByRole("button", { name: "Bod", exact: true }).click();
+    await p.getByRole("button", { name: "Koopakte" }).last().click();
+    await p.getByRole("alertdialog").waitFor();
+    await p.getByLabel(/Toch doorzetten/).fill("Koper legitimeert zich bij de notaris");
+  }),
 ];
 
 async function main() {
