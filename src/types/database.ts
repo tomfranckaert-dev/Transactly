@@ -45,6 +45,8 @@ export interface Deal {
   waarborgsom_deadline?: string | null;
   waarborgsom_received?: boolean | null;
   notary_date?: string | null;
+  /** The bedenktijd only applies to a buyer who is a consumer. Defaults to true. */
+  buyer_is_consumer?: boolean | null;
   /** koop (default) or huur; for huur the prices are monthly rent. */
   transaction_type?: "koop" | "huur";
   /** The makelaar handling the deal (team_members.id); undefined until migration 20261218 is applied. */
@@ -133,6 +135,8 @@ export interface Milestone {
   evidence_document_id: string | null;
   evidence_ref: string | null;
   note: string | null;
+  /** Step-specific data: courtage ladder, inspection checklist, aftercare checklist (see afwikkeling.ts). */
+  detail?: import("@/lib/afwikkeling").MilestoneDetail | null;
   created_at: string;
   updated_at?: string;
 }
