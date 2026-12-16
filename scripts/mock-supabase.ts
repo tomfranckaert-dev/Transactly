@@ -33,7 +33,7 @@ export function mockSessionCookie(): { name: string; value: string } {
 type Row = Record<string, unknown>;
 const seed = toRows(generateHavenstad({ today: process.env.TODAY ?? todayISO() }), { ownerId: MOCK_USER_ID, email: MOCK_EMAIL, idFor: stableUuid });
 const db: Record<string, Row[]> = {
-  ...seed, messages: [], bezichtigingen: [], marketing_costs: [], whatsapp_sequences: [], viewings_guests: [], calls: [],
+  ...seed, bezichtigingen: [], marketing_costs: [], whatsapp_sequences: [], viewings_guests: [], calls: [],
 };
 
 const singular = (t: string) => t.replace(/ies$/, "y").replace(/s$/, "");

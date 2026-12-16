@@ -83,10 +83,10 @@ One PR per phase into `main`, not merged without Tom (N7). Each PR: what changed
 
 | ID | Status | Branch | Notes |
 | --- | --- | --- | --- |
-| L1 | partly | `feat/reliable-deadlines` | "Vandaag doen" with ranking deadline → courtage → idle, max 5 and "Alles tonen". KPIs not yet all clickable. |
-| L2 | todo | | |
-| L3 | todo | | |
-| L4 | partly | `feat/reliable-deadlines` | Printable weekly report per deal; no Funda funnel, no top 3 plus/minus. |
+| L1 | done | `v2/3-dashboard` | Overzicht: 4 clickable KPIs (`KpiTile` with source line). "Vandaag doen" max 5, sorted deadline → money → days idle, one alert per deal, rest behind "Alles tonen". Each alert is the concrete next step for that deal (`src/lib/alerts.ts`: deadline, open bid, missing transfer date, Wwft, missing feedback, viewing today/tomorrow, seller quiet, stage-specific idle action). |
+| L2 | done | `v2/3-dashboard` | `src/lib/insights.ts`, plain Dutch, no AI: >90 days without bid, price named as minus by ≥5 viewers, past viewings without feedback, seller not contacted >10 days, condition expiring within 2 working days. Each insight links to its evidence (deal section, seller contact, weekrapport). Theme detection in `src/lib/feedback.ts`. |
+| L3 | done | `v2/3-dashboard` | Filters makelaar, fase, plaats, soort in the URL (`src/lib/filters.ts`), breadcrumb back. Stage bars (Kantoor, Statistieken) → `/dashboard?fase=…`; makelaar → `/dashboard?makelaar=…` and `/dashboard/agenda?makelaar=…`; rows → deal. Kantoor uses `team_members` + `deals.agent_id` (`src/lib/team-stats.ts`), the fake `idx % 5` team is gone. Deal page: breadcrumb and a Biedingen section. |
+| L4 | done | `v2/3-dashboard` | `/dashboard/[dealId]/weekrapport`, printable: viewings and score per week since going live, top 3 plus and minus, Funda funnel shown → bekeken → bewaard → bezichtigd → bod, bid log, rule-based advice (`src/lib/weekly-report.ts`). |
 
 ### Phase 4: Wwft
 
@@ -155,6 +155,18 @@ Realworks read-only sync, WeFact invoice push, Google Drive / SharePoint connect
   - Funda "Aanvragen" is a funnel total in the generator; `funda_stats` has no column for it yet (phase 6).
   - `loadOwnDeals` selects `*` so a column that is not live yet cannot empty every KPI again.
 - Migrations applied live on 2026-12-16 (Tom: "Ok"). The storage policy compares the folder name as text, so objects in other buckets can never fail a uuid cast. The new seed runs nightly once this branch reaches `main` (the workflow uses the default branch).
+
+## Phase 3 result
+
+- Checks: lint 0 errors (existing warnings only), `npm test` 209/209, build green, typecheck clean.
+- Screenshots in `docs/screenshots/v2-3/`: 14 pages at 1440x900 and 390x844 against the local mock. The screenshot check now also fails on content that a parent clips past the right edge (it found and fixed the pipeline KPI strip and header on mobile).
+- Migration `20261218_team_and_assignment.sql` (team_members, deals.agent_id) is **not applied** live. Until it is, the makelaar filter is hidden and Kantoor shows everything under "Niet toegewezen".
+- Assumptions:
+  - ">90 days without bid" counts from `created_at` (no live date column); only koop deals in lead/bezichtiging/bod.
+  - "Seller contacted" = last message to the seller contact; calls are not logged in a table yet.
+  - Weekrapport: the live date is the first Funda export day, else the intake date. Score = viewing rating 1-5.
+  - "Plus/minus" themes come from fixed word lists, not from AI; a feedback line can count for several themes.
+  - Courtage on Kantoor = 1,5% of the agreed price for transfers this month (same as metrics.ts).
 
 ## Next
 

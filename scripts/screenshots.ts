@@ -16,18 +16,25 @@ type Shot = { name: string; path: string; width: number; height: number; full?: 
 const desktop = (name: string, path: string, act?: Shot["act"]): Shot => ({ name, path, width: 1440, height: 900, full: true, act });
 const mobile = (name: string, path: string, act?: Shot["act"]): Shot => ({ name: `${name}-390`, path, width: 390, height: 844, act });
 
+const REPORT = stableUuid("d48"); // d48: listed with price named as minus by most viewers
+const AGENT = stableUuid("team-a2");
+const both = (name: string, path: string, act?: Shot["act"]): Shot[] => [desktop(name, path, act), mobile(name, path, act)];
+
 const SHOTS: Shot[] = [
-  desktop("overzicht", "/dashboard/overzicht"),
-  desktop("deal", `/dashboard/${DEAL}`),
-  desktop("new-deal", "/dashboard/new-deal"),
-  desktop("pipeline", "/dashboard"),
-  desktop("statistieken", "/dashboard/statistieken"),
-  desktop("kantoor", "/dashboard/directeur"),
-  mobile("overzicht", "/dashboard/overzicht"),
-  mobile("pipeline", "/dashboard"),
-  mobile("deal", `/dashboard/${DEAL}`),
-  mobile("wwft", "/dashboard/wwft"),
-  mobile("statistieken", "/dashboard/statistieken"),
+  ...both("overzicht", "/dashboard/overzicht"),
+  ...both("pipeline", "/dashboard"),
+  ...both("pipeline-gefilterd", `/dashboard?makelaar=${AGENT}&fase=bezichtiging&soort=koop`),
+  ...both("deal", `/dashboard/${DEAL}`),
+  ...both("deal-biedingen", `/dashboard/${REPORT}?section=biedingen`),
+  ...both("weekrapport", `/dashboard/${REPORT}/weekrapport`),
+  ...both("kantoor", "/dashboard/directeur"),
+  ...both("agenda", "/dashboard/agenda"),
+  ...both("agenda-makelaar", `/dashboard/agenda?makelaar=${AGENT}`),
+  ...both("statistieken", "/dashboard/statistieken"),
+  ...both("wwft", "/dashboard/wwft"),
+  ...both("relaties", "/dashboard/relaties"),
+  ...both("bezichtigingen", "/dashboard/bezichtigingen"),
+  ...both("new-deal", "/dashboard/new-deal"),
 ];
 
 async function main() {
@@ -50,7 +57,22 @@ async function main() {
         const cs = getComputedStyle(el);
         if (/(auto|scroll)/.test(cs.overflowY) && el.scrollWidth > el.clientWidth + 1 && !/(auto|scroll)/.test(cs.overflowX)) sw = Math.max(sw, el.scrollWidth);
       });
-      return { sw, vw: window.innerWidth };
+      // Also catch content that a parent clips (overflow hidden): anything past the right edge,
+      // unless it lives in a container that scrolls sideways on purpose (tab rows, KPI strips).
+      const vwNow = window.innerWidth;
+      const clipped: string[] = [];
+      document.querySelectorAll<HTMLElement>("body *").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0 || r.right <= vwNow + 1 || getComputedStyle(el).position === "fixed") return;
+        let scroller = false; // inline on purpose: tsx would wrap a named helper in __name, which the page lacks
+        for (let p = el.parentElement; p && !scroller; p = p.parentElement) scroller = /(auto|scroll)/.test(getComputedStyle(p).overflowX);
+        if (scroller) return;
+        if (el.closest('[aria-hidden="true"], [hidden]')) return;
+        clipped.push(`${el.tagName.toLowerCase()}.${String(el.className).split(" ").slice(0, 2).join(".")}`);
+        sw = Math.max(sw, Math.ceil(r.right));
+      });
+      if (clipped.length) console.log("  clipped:", clipped.slice(0, 3).join(" | "));
+      return { sw, vw: vwNow };
     });
     const ok = sw <= vw;
     if (!ok) failed++;

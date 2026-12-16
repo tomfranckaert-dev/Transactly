@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import type { DealStage } from "@/types/database";
 import { loadOwnDeals, type DashboardDeal } from "@/lib/deal-query";
@@ -61,7 +62,7 @@ function KpiCard({ label, value, sub }: { label: string; value: string; sub: str
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="text-[13px] font-semibold text-[#334155] mt-0 mx-0 mb-[10px]">{title}</h2>
+      <h2 className="text-[13px] font-semibold text-ink mt-0 mx-0 mb-[10px]">{title}</h2>
       <div className="grid grid-cols-[repeat(auto-fit,_minmax(180px,_1fr))] gap-[12px]">{children}</div>
     </section>
   );
@@ -115,7 +116,7 @@ export default function StatistiekenPage() {
   );
 
   if (state === "loading") return <Shell>{centered(<span className="text-[13px] text-ink-muted">Laden…</span>)}</Shell>;
-  if (state === "error") return <Shell>{centered(<span className="text-[13px] text-[#b91c1c]">De cijfers konden niet worden geladen. Probeer het later opnieuw.</span>)}</Shell>;
+  if (state === "error") return <Shell>{centered(<span className="text-[13px] text-risk">De cijfers konden niet worden geladen. Probeer het later opnieuw.</span>)}</Shell>;
   if (deals.length === 0 || !dash) {
     return (
       <Shell>
@@ -154,16 +155,16 @@ export default function StatistiekenPage() {
         </Section>
 
         <section className="bg-surface border border-line rounded-lg py-[18px] px-[20px]">
-          <h2 className="text-[13px] font-semibold text-[#334155] mt-0 mx-0 mb-[14px]">Deals per fase</h2>
+          <h2 className="text-[13px] font-semibold text-ink mt-0 mx-0 mb-[14px]">Deals per fase</h2>
           <div className="flex flex-col gap-[8px]">
             {stageCounts.map((s) => (
-              <div key={s.id} className="flex items-center gap-[12px]">
+              <Link key={s.id} href={`/dashboard?fase=${s.id}`} className="-mx-2 flex items-center gap-[12px] rounded-md px-2 py-[3px] hover:bg-surface-sunken">
                 <span className="text-[12px] text-ink-muted w-[96px] shrink-0">{s.label}</span>
                 <div className="flex-1 bg-surface-sunken rounded-sm h-[16px] overflow-hidden">
-                  <div className="h-full bg-[#334155]" style={{ width: `${(s.count / maxCount) * 100}%`, minWidth: s.count > 0 ? 3 : 0 }} />
+                  <div className="h-full bg-petrol" style={{ width: `${(s.count / maxCount) * 100}%`, minWidth: s.count > 0 ? 3 : 0 }} />
                 </div>
                 <span className="text-[12px] font-semibold text-ink w-[28px] text-right [font-variant-numeric:tabular-nums]">{s.count}</span>
-              </div>
+              </Link>
             ))}
           </div>
         </section>

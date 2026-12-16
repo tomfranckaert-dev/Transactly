@@ -14,6 +14,8 @@ import { ensureDefaultConditions, onStageEntered } from "@/lib/deal-actions";
 import { documentReminderDraft, stageUpdateDraft, viewingFeedbackDraft } from "@/lib/drafts";
 import { ctxFor, loadDealPeople } from "@/lib/draft-loaders";
 import DraftReview, { type DraftTarget } from "@/components/DraftReview";
+import BiedingenSection from "@/components/deal/BiedingenSection";
+import Breadcrumb from "@/components/Breadcrumb";
 import { dealClosedEmail } from "@/lib/email-templates";
 import { COURTAGE_RATE } from "@/lib/metrics";
 
@@ -39,7 +41,7 @@ const STAGE_BADGE: Record<DealStage, { bg: string; text: string; dot: string }> 
   gesloten:     { bg: "var(--surface-sunken)", text: "var(--ink)", dot: "var(--ink-muted)" },
 };
 
-type SubNav = "overzicht" | "documenten" | "marketing" | "voorwaarden" | "wwft" | "whatsapp" | "gesprekken" | "overdracht" | "bezichtigingen" | "verkoper" | "gastenlijst";
+type SubNav = "overzicht" | "documenten" | "marketing" | "voorwaarden" | "wwft" | "whatsapp" | "gesprekken" | "overdracht" | "bezichtigingen" | "verkoper" | "gastenlijst" | "biedingen";
 
 const SUB_NAV: { id: SubNav; label: string; icon: React.ReactNode }[] = [
   {
@@ -53,6 +55,10 @@ const SUB_NAV: { id: SubNav; label: string; icon: React.ReactNode }[] = [
   {
     id: "gastenlijst", label: "Gastenlijst",
     icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>,
+  },
+  {
+    id: "biedingen", label: "Biedingen",
+    icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>,
   },
   {
     id: "verkoper", label: "Verkoper",
@@ -789,7 +795,7 @@ function WhatsAppSection({ deal, dealId }: { deal: DealWithContacts; dealId: str
             <textarea
               value={messageText}
               onChange={(e) => setMessageText(e.target.value)}
-              placeholder="Typ je bericht of laat AI het genereren..."
+              placeholder="Typ je bericht of maak een concept"
               rows={4}
               className="resize-y leading-[1.5]" style={{ ...inpStyle }}
             />
@@ -797,7 +803,7 @@ function WhatsAppSection({ deal, dealId }: { deal: DealWithContacts; dealId: str
 
           <div className="flex gap-[8px] items-center mb-[12px]">
             <button onClick={handleGenerateAI} disabled={generatingAI} className="py-[6px] px-[12px] bg-surface border border-line rounded-md text-[11px] text-petrol cursor-pointer font-medium" style={{ opacity: generatingAI ? 0.6 : 1 }}>
-              {generatingAI ? "Genereren…" : "AI genereer"}
+              {generatingAI ? "Concept maken…" : "Concept maken"}
             </button>
           </div>
 
@@ -926,8 +932,8 @@ function BezichtigingenSection({ dealId, currentStage, onAdvanceStage }: { dealI
       {feedbackDrafts && (feedbackDrafts.length > 0
         ? <DraftReview drafts={feedbackDrafts} title="Feedbackverzoek na bezichtiging (concept)" onClose={() => setFeedbackDrafts(null)} />
         : <div className="bg-deadline-tint border border-line rounded-lg p-[12px] text-[12px] text-deadline mb-[12px]">Geen koper gekoppeld aan deze deal: er is geen ontvanger voor het feedbackverzoek. <button onClick={() => setFeedbackDrafts(null)} className="bg-transparent border-0 text-petrol cursor-pointer">Sluiten</button></div>)}
-      <div className="flex justify-end gap-[8px] mb-[12px]">
-        <a href={`/dashboard/${dealId}/weekrapport`} target="_blank" rel="noopener noreferrer" className="py-[7px] px-[14px] bg-surface border border-line rounded-lg text-ink text-[12px] font-semibold no-underline">Weekrapport verkoper (printbaar)</a>
+      <div className="flex flex-wrap justify-end gap-[8px] mb-[12px]">
+        <Link href={`/dashboard/${dealId}/weekrapport`} className="py-[7px] px-[14px] bg-surface border border-line rounded-lg text-ink text-[12px] font-semibold no-underline">Weekrapport verkoper</Link>
         <button onClick={openFeedbackRequest} className="py-[7px] px-[14px] bg-surface border border-line rounded-lg text-petrol text-[12px] font-semibold cursor-pointer">Feedbackverzoek opstellen</button>
         <button onClick={() => setShowForm(!showForm)} className="py-[7px] px-[14px] bg-petrol border-0 rounded-lg text-on-petrol text-[12px] font-semibold cursor-pointer">+ Bezichtiging plannen</button>
       </div>
@@ -1066,10 +1072,10 @@ function VerkoperSection({ deal }: { deal: DealWithContacts }) {
         )}
       </Card>
 
-      {/* AI weekrapport generator */}
+      {/* Seller update message (concept, approved before sending) */}
       <Card>
         <div className="text-[10px] font-bold text-ink-muted uppercase tracking-[0.8px] mb-[4px]">
-          AI Weekrapport
+          Update aan verkoper
         </div>
         <div className="text-[11px] text-ink-muted mb-[14px]">
           Stuur wekelijks een update naar de verkoper over de voortgang van de verkoop
@@ -1079,7 +1085,7 @@ function VerkoperSection({ deal }: { deal: DealWithContacts }) {
           disabled={generating}
           className="w-full py-[10px] px-[16px] text-on-petrol border-0 rounded-lg text-[13px] font-bold flex items-center justify-center gap-[8px]" style={{ background: generating ? "var(--ink-muted)" : "var(--petrol)", cursor: generating ? "default" : "pointer" }}
         >
-          {generating ? "Genereren…" : "Genereer weekrapport"}
+          {generating ? "Concept maken…" : "Concept update maken"}
         </button>
 
         {rapport && (
@@ -2233,12 +2239,12 @@ function getNextActions(stage: string): NextAction[] {
   ];
   if (s === "bezichtiging") return [
     { nr: 1, title: "Bezichtiging feedback loggen",   sub: "Na elke bezichtiging — 30 seconden",               cta: "Log feedback →",      color: "var(--petrol)", section: "bezichtigingen" },
-    { nr: 2, title: "Weekrapport naar verkoper",      sub: "Houd verkoper op de hoogte",                       cta: "Genereer rapport →",  color: "var(--done)", section: "verkoper" },
+    { nr: 2, title: "Weekrapport naar verkoper",      sub: "Houd verkoper op de hoogte",                       cta: "Update maken →",      color: "var(--done)", section: "verkoper" },
     { nr: 3, title: "Move.nl voortgang checken",      sub: "Zijn vragenlijst en documenten ingevuld?",         cta: "Open Move.nl →",      color: "var(--deadline)", href: "https://move.nl" },
   ];
   if (s === "bod") return [
-    { nr: 1, title: "Biedingen bekijken",             sub: "Biedlogboek via Move.nl",                          cta: "Open Move.nl →",      color: "var(--petrol)", href: "https://move.nl" },
-    { nr: 2, title: "Verkoper informeren over bod",   sub: "AI bericht klaar voor goedkeuring",                cta: "Stuur WhatsApp →",    color: "var(--done)", section: "whatsapp" },
+    { nr: 1, title: "Biedingen bekijken",             sub: "Biedlogboek van deze woning",                      cta: "Naar biedingen →",    color: "var(--petrol)", section: "biedingen" },
+    { nr: 2, title: "Verkoper informeren over bod",   sub: "Concept klaarzetten en laten goedkeuren",           cta: "Stuur WhatsApp →",    color: "var(--done)", section: "whatsapp" },
     { nr: 3, title: "Koopakte voorbereiden in RW",    sub: "Zodra overeenstemming bereikt",                    cta: "Open Realworks →",    color: "var(--petrol)", href: "https://crm.realworks.nl" },
   ];
   if (s === "koopakte") return [
@@ -2646,10 +2652,13 @@ export default function DealDetailPage() {
         </div>
       )}
 
+      <div className="bg-surface px-[16px] md:px-[24px] pt-[8px]">
+        <Breadcrumb items={[{ label: "Pipeline", href: "/dashboard" }, ...(deal.stage ? [{ label: STAGES.find((x) => x.id === currentStage)?.label ?? "", href: `/dashboard?fase=${currentStage}` }] : []), { label: deal.address ?? deal.title ?? "Dossier" }]} />
+      </div>
       {/* Top bar */}
       <div className="min-h-[56px] bg-surface border-b border-line flex flex-wrap items-center justify-between gap-x-[12px] gap-y-[6px] py-[10px] md:py-0 px-[16px] md:px-[24px] shrink-0">
         <div className="flex items-center gap-[12px] min-w-0 basis-full md:basis-auto">
-          <button onClick={() => router.push("/dashboard")} className="bg-transparent border-0 cursor-pointer text-ink-muted flex items-center p-0">
+          <button aria-label="Terug" onClick={() => (window.history.length > 1 ? router.back() : router.push("/dashboard"))} className="bg-transparent border-0 cursor-pointer text-ink-muted flex items-center p-0">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="15,18 9,12 15,6" /></svg>
           </button>
           <span className="text-[17px] md:text-[18px] font-bold text-ink tracking-[-0.4px] truncate">{deal.address ?? deal.title}</span>
@@ -2792,6 +2801,7 @@ export default function DealDetailPage() {
 
           {activeNav === "bezichtigingen" && <BezichtigingenSection dealId={dealId} currentStage={currentStage} onAdvanceStage={advanceStage} />}
           {activeNav === "gastenlijst" && <GastenlijstSection deal={deal} dealId={dealId} />}
+          {activeNav === "biedingen" && <BiedingenSection dealId={dealId} askingPrice={deal.asking_price ?? null} />}
           {activeNav === "verkoper" && <VerkoperSection deal={deal} />}
           {activeNav === "documenten" && <DocumentenSection dealId={dealId} currentStage={currentStage} onAdvanceStage={advanceStage} />}
           {activeNav === "marketing" && <MarketingSection deal={deal} dealId={dealId} />}

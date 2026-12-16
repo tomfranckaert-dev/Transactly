@@ -25,6 +25,13 @@ export function checkInvariants(data: SeedData): string[] {
     if (!isViewingSlot(v.date, v.time)) errors.push(`${v.key}: ${v.date} ${v.time} is not a viewing slot`);
   }
 
+  for (const m of data.messages) {
+    const d = data.deals.find((x) => x.key === m.deal);
+    if (!d) errors.push(`${m.key}: message for an unknown deal`);
+    else if (m.contact !== d.seller) errors.push(`${m.key}: seller update not sent to the seller`);
+    if (m.date >= today) errors.push(`${m.key}: message sent in the future`);
+  }
+
   for (const d of data.deals) {
     const views = data.viewings.filter((v) => v.deal === d.key);
     const past = views.filter((v) => v.date < today);

@@ -47,6 +47,17 @@ export interface Deal {
   notary_date?: string | null;
   /** koop (default) or huur; for huur the prices are monthly rent. */
   transaction_type?: "koop" | "huur";
+  /** The makelaar handling the deal (team_members.id); undefined until migration 20261218 is applied. */
+  agent_id?: string | null;
+}
+
+export interface TeamMember {
+  id: string;
+  owner_id: string;
+  name: string;
+  role: "makelaar" | "assistent";
+  email: string | null;
+  created_at: string;
 }
 
 export interface Contact {
