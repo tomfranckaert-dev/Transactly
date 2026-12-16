@@ -5,7 +5,7 @@
  */
 import { loadConditions } from "./condition-store";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Condition, Deal } from "@/types/database";
+import type { Condition } from "@/types/database";
 import { buildAlerts, type Alert } from "./alerts";
 import type { ISODate } from "./dates";
 import { deadlineItems, type DeadlineItem } from "./deadlines";
