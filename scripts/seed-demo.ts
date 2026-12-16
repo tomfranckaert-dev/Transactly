@@ -74,7 +74,7 @@ async function wipe(ownerId: string): Promise<void> {
   if (error) fail("select demo deals", error);
   const dealIds = (deals ?? []).map((d) => d.id as string);
   if (dealIds.length) {
-    for (const table of ["wwft_entries", "marketing_costs", "viewings", "bids", "milestones", "funda_stats", "documents"]) {
+    for (const table of ["wwft_entries", "marketing_costs", "viewings", "bids", "milestones", "funda_stats", "documents", "appointments"]) {
       const { error: e } = await supabase.from(table).delete().in("deal_id", dealIds);
       if (e) fail(`delete ${table}`, e);
     }
@@ -91,7 +91,7 @@ async function wipe(ownerId: string): Promise<void> {
 
 // ---------- Seed ----------
 /** Insert order respects foreign keys. Ids are fresh uuids per reset. */
-const ORDER = ["team_members", "contacts", "deals", "messages", "documents", "viewings", "bids", "milestones", "wwft_entries", "wwft_audit", "funda_stats"] as const;
+const ORDER = ["team_members", "contacts", "deals", "messages", "documents", "viewings", "bids", "milestones", "wwft_entries", "wwft_audit", "funda_stats", "appointments"] as const;
 
 async function seed(ownerId: string, data: SeedData): Promise<void> {
   const ids = new Map<string, string>();

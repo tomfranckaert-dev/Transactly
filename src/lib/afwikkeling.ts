@@ -11,7 +11,9 @@
  */
 import { addDays, daysBetween, parseISO, type ISODate } from "./dates";
 import { bedenktijd, isNonWorkingDay, messageDay } from "./bedenktijd";
-import type { DealStage, Milestone, MilestoneStatus, MilestoneType } from "@/types/database";
+import type { AfwikkelingMilestoneType, DealStage, Milestone, MilestoneStatus, MilestoneType } from "@/types/database";
+
+export const AFWIKKELING_TYPES: readonly string[] = ["koopakte_overhandigd", "bedenktijd", "notaris_gekoppeld", "voorwaarde_financiering", "voorwaarde_bouwkundige_keuring", "voorwaarde_nhg", "voorwaarde_overig", "bankgarantie", "waarborgsom", "verkocht", "courtage_factuur", "inspectie", "transport", "na_transport"];
 
 export const nonWorking = (iso: ISODate): boolean => isNonWorkingDay(parseISO(iso));
 
@@ -78,7 +80,7 @@ export interface TimelineStep {
   isCondition: boolean;
 }
 
-export const STEP_TITLE: Record<MilestoneType, string> = {
+export const STEP_TITLE: Record<AfwikkelingMilestoneType, string> = {
   koopakte_overhandigd: "Koopakte overhandigd",
   bedenktijd: "Bedenktijd koper",
   notaris_gekoppeld: "Notaris gekoppeld",
@@ -94,12 +96,14 @@ export const STEP_TITLE: Record<MilestoneType, string> = {
   transport: "Transport",
   na_transport: "Na transport",
 };
-const WHO: Record<MilestoneType, string> = {
+const WHO: Record<AfwikkelingMilestoneType, string> = {
   koopakte_overhandigd: "Makelaar", bedenktijd: "Koper", notaris_gekoppeld: "Makelaar",
   voorwaarde_financiering: "Koper", voorwaarde_bouwkundige_keuring: "Koper", voorwaarde_nhg: "Koper", voorwaarde_overig: "Koper",
   bankgarantie: "Koper", waarborgsom: "Koper", verkocht: "Makelaar", courtage_factuur: "Makelaar", inspectie: "Makelaar en koper",
   transport: "Notaris", na_transport: "Makelaar",
 };
+const titleOf = (t: MilestoneType): string => (STEP_TITLE as Record<string, string>)[t] ?? t;
+const whoOf = (t: MilestoneType): string => (WHO as Record<string, string>)[t] ?? "Makelaar";
 export const isConditionType = (t: MilestoneType) => t.startsWith("voorwaarde_");
 const DONE: MilestoneStatus[] = ["vervuld", "nvt"];
 
@@ -164,8 +168,8 @@ export function buildTimeline(deal: TimelineDeal, milestones: TimelineMilestone[
     const cond = isConditionType(type);
     steps.push({
       key: m?.id ?? `${type}-computed`, type, milestoneId: m?.id ?? null,
-      title: titleOverride ?? (type === "voorwaarde_overig" && m?.label ? `Ontbindende voorwaarde: ${m.label}` : STEP_TITLE[type]),
-      date, who: WHO[type], state, evidence: m ? evidenceText(m) : null,
+      title: titleOverride ?? (type === "voorwaarde_overig" && m?.label ? `Ontbindende voorwaarde: ${m.label}` : titleOf(type)),
+      date, who: whoOf(type), state, evidence: m ? evidenceText(m) : null,
       action: m && state !== "klaar" && state !== "ontbonden" ? action : null,
       urgency: date && state !== "klaar" && state !== "ontbonden" ? urgency(date, today) : null,
       isCondition: cond,
@@ -279,7 +283,7 @@ export function dissolutionPlan(reason: DissolutionReason, buyerId: string | nul
   if (reason === "bedenktijd") patch.push({ type: "bedenktijd", status: "ingeroepen" });
   else if (conditionType) patch.push({ type: conditionType, status: "ingeroepen" });
   // Everything after the dissolution no longer applies.
-  for (const m of milestones) if (!DONE.includes(m.status) && m.status !== "ingeroepen" && !patch.some((p) => p.type === m.type)) patch.push({ type: m.type, status: "nvt" });
+  for (const m of milestones) if (AFWIKKELING_TYPES.includes(m.type) && !DONE.includes(m.status) && m.status !== "ingeroepen" && !patch.some((p) => p.type === m.type)) patch.push({ type: m.type, status: "nvt" });
   return {
     stage: "bezichtiging", buyerCleared: true, milestonePatch: patch,
     callSuggestions: Array.from(best).map(([contactId, amount]) => ({ contactId, amount })).sort((a, b) => b.amount - a.amount),

@@ -7,7 +7,7 @@ import { relationshipEnd, retentionEnd } from "../wwft";
 import { addDays } from "../dates";
 
 export type Row = Record<string, unknown>;
-export type Tables = Record<"agents" | "team_members" | "messages" | "contacts" | "deals" | "viewings" | "bids" | "milestones" | "wwft_entries" | "wwft_audit" | "funda_stats" | "documents", Row[]>;
+export type Tables = Record<"agents" | "team_members" | "messages" | "contacts" | "deals" | "viewings" | "bids" | "milestones" | "appointments" | "wwft_entries" | "wwft_audit" | "funda_stats" | "documents", Row[]>;
 
 const DOC_TYPES = ["Opdracht tot dienstverlening", "Energielabel", "Foto's", "Plattegrond", "Lijst van zaken", "Vragenlijst", "Eigendomsakte", "Concept koopovereenkomst", "Getekende koopovereenkomst", "Wwft-verificatie", "Hypotheekakte", "Transportakte"];
 const STAGES = ["lead", "bezichtiging", "bod", "koopakte", "voorwaarden", "financiering", "overdracht", "gesloten"];
@@ -58,6 +58,10 @@ export function toRows(data: SeedData, opts: { ownerId: string; email: string; i
       detail: milestoneDetail(data, m),
       id: idFor(`${m.deal}-m${i}`), deal_id: id(m.deal), owner_id: ownerId, type: m.type, label: null, due_date: m.due_date, extended_until: m.extended_until,
       status: m.status, done_at: m.done_at ? at(m.done_at) : null, evidence_kind: m.evidence_kind, evidence_document_id: null, evidence_ref: m.evidence_ref, note: null, created_at: at(data.today, "08:00"),
+    })),
+    appointments: data.appointments.map((a) => ({
+      id: id(a.key), deal_id: id(a.deal), contact_id: id(a.contact), owner_id: ownerId, agent_id: idFor(`team-${a.agent}`), type: a.type,
+      starts_at: at(a.date, a.start), ends_at: at(a.date, a.end), location: a.location, status: a.status, note: null, created_at: at(data.today, "08:00"),
     })),
     wwft_entries: data.wwft.map((w, i) => {
       const deal = data.deals.find((d) => d.key === w.deal)!;
