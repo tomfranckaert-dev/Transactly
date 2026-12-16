@@ -1,5 +1,5 @@
 -- Phase 4 (Wwft): client due diligence per party, no pre-filled answers, append-only audit log.
--- NOT applied on the live project: Tom applies it after review (N7).
+-- Applied on the live project on 2026-12-16 after Tom's approval (N7).
 --
 -- Live notes (read-only check, 2026-12-16): wwft_entries has 116 rows, no duplicate (deal, contact) pairs.
 -- risk_score holds old values ('1', '2', 'laag') written through a default. They are kept as they are,
@@ -63,10 +63,11 @@ create policy "Owner appends audit" on public.wwft_audit for insert with check (
 
 -- The trigger also stops the table owner and the service role from editing history.
 -- Only the nightly demo reset (service role) may delete, and only rows of demo users.
+-- auth.role() reads the request's JWT role; current_user would be the function owner here (security definer).
 create or replace function public.wwft_audit_append_only() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if tg_op = 'DELETE' and current_user = 'service_role'
+  if tg_op = 'DELETE' and coalesce(auth.role(), '') = 'service_role'
      and exists (select 1 from auth.users u where u.id = old.owner_id and coalesce((u.raw_app_meta_data ->> 'is_demo')::boolean, false)) then
     return old;
   end if;
