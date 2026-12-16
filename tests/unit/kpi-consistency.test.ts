@@ -27,8 +27,11 @@ describe("KPI pages use one metrics layer", () => {
 });
 
 describe("deal query", () => {
+  it("selects * so a column missing from the live schema cannot empty every KPI", () => {
+    assert.match(readFileSync("src/lib/deal-query.ts", "utf8"), /\.select\("\*"\)/);
+  });
   const cols = DASHBOARD_DEAL_COLUMNS.split(",").map((c) => c.trim());
-  it("selects every column the metrics need", () => {
+  it("lists every column the metrics need", () => {
     for (const c of METRIC_DEAL_COLUMNS.split(",").map((x) => x.trim())) assert.ok(cols.includes(c), c);
   });
 

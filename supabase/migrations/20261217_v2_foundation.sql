@@ -92,6 +92,13 @@ alter table public.viewings add column if not exists source text;
 alter table public.viewings drop constraint if exists viewings_source_check;
 alter table public.viewings add constraint viewings_source_check check (source is null or source in ('funda','eigen','qr','overig'));
 
+-- 4b. deals.transaction_type: koop or huur. For huur, asking_price/agreed_price are the monthly rent and the
+--     deal is left out of pipeline value, courtage and sales KPIs (src/lib/metrics.ts).
+alter table public.deals add column if not exists transaction_type text not null default 'koop';
+do $$ begin
+  alter table public.deals add constraint deals_transaction_type_check check (transaction_type in ('koop','huur'));
+exception when duplicate_object then null; end $$;
+
 -- 5. documents in private storage + extractions ---------------------------------------------------------
 alter table public.documents add column if not exists storage_path text;   -- '<deal_id>/<uuid>.pdf' in bucket deal-documents
 alter table public.documents add column if not exists mime_type text;

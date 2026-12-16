@@ -75,3 +75,19 @@ describe("sold", () => {
   it("averages days from intake to koopakte over sales in the last 365 days", () => assert.equal(m.avgDaysToSale, 60));
   it("sums courtage of deals closed this year", () => assert.ok(Math.abs(m.courtageThisYear - 400000 * COURTAGE_RATE) < 1e-6));
 });
+
+describe("rentals", () => {
+  const m = computeMetrics([
+    deal({ stage: "bod", asking_price: 400000 }),
+    deal({ stage: "bezichtiging", asking_price: 1450, transaction_type: "huur" }),
+    deal({ stage: "gesloten", agreed_price: 1600, transfer_date: "2026-11-01", koopakte_date: "2026-10-01", transaction_type: "huur" }),
+    deal({ stage: "overdracht", agreed_price: 1500, transfer_date: "2026-12-20", transaction_type: "huur" }),
+  ], [], today);
+  it("count as active and closed deals", () => { assert.equal(m.activeDeals, 3); assert.equal(m.closedThisYear, 1); });
+  it("stay out of pipeline value, courtage and sales", () => {
+    assert.equal(m.pipelineValue, 400000);
+    assert.equal(m.courtageThisYear, 0);
+    assert.equal(m.courtageExpectedThisMonth, 0);
+    assert.equal(m.soldThisQuarter, 0);
+  });
+});

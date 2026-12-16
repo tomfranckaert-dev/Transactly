@@ -10,16 +10,19 @@ import { daysBetween, addDays, type ISODate } from "./dates";
 /** Assumption: courtage = 1.5% of the agreed price (excl. VAT). Not read from a contract. */
 export const COURTAGE_RATE = 0.015;
 
-export type MetricDeal = Pick<Deal, "stage" | "agreed_price" | "asking_price" | "value" | "transfer_date" | "created_at" | "koopakte_date">;
+export type MetricDeal = Pick<Deal, "stage" | "agreed_price" | "asking_price" | "value" | "transfer_date" | "created_at" | "koopakte_date" | "transaction_type">;
 
 /** Columns every KPI needs. Pages that show KPIs select at least these (see deal-query.ts). */
-export const METRIC_DEAL_COLUMNS = "id, stage, agreed_price, asking_price, value, transfer_date, created_at, koopakte_date";
+export const METRIC_DEAL_COLUMNS = "id, stage, agreed_price, asking_price, value, transfer_date, created_at, koopakte_date, transaction_type";
 
 /** Stages in which the house is sold (koopakte signed). */
 export const SOLD_STAGES: readonly Deal["stage"][] = ["koopakte", "voorwaarden", "financiering", "overdracht", "gesloten"];
 
 /** Best known price of a deal: agreed price, else asking price, else the legacy `value` field, else 0. */
 export const dealPrice = (d: Pick<Deal, "agreed_price" | "asking_price" | "value">): number => d.agreed_price ?? d.asking_price ?? d.value ?? 0;
+
+/** Rentals carry a monthly rent, not a sale price: they count as deals but not in value, courtage or sales. */
+export const isSale = (d: Pick<Deal, "transaction_type">): boolean => d.transaction_type !== "huur";
 
 export const isActive = (d: Pick<Deal, "stage">): boolean => d.stage !== "gesloten";
 
@@ -30,8 +33,8 @@ export const closedDate = (d: Pick<Deal, "transfer_date" | "created_at">): ISODa
  * The day a deal was sold: its koopakte date. A closed deal without one falls back to its closing date.
  * A deal in a sold stage without any known date is not counted (null), rather than guessed.
  */
-export const soldDate = (d: Pick<Deal, "stage" | "koopakte_date" | "transfer_date" | "created_at">): ISODate | null => {
-  if (!SOLD_STAGES.includes(d.stage)) return null;
+export const soldDate = (d: Pick<Deal, "stage" | "koopakte_date" | "transfer_date" | "created_at" | "transaction_type">): ISODate | null => {
+  if (!isSale(d) || !SOLD_STAGES.includes(d.stage)) return null;
   if (d.koopakte_date) return d.koopakte_date.slice(0, 10);
   return d.stage === "gesloten" ? closedDate(d) : null;
 };
@@ -71,13 +74,13 @@ export function computeMetrics(deals: MetricDeal[], deadlines: DeadlineItem[], t
   const sold = deals.map((d) => ({ d, sold: soldDate(d) })).filter((x): x is { d: MetricDeal; sold: ISODate } => x.sold != null);
   const yearAgo = addDays(today, -365);
   const recent = sold.filter((x) => x.sold > yearAgo && x.sold <= today);
-  const thisMonth = active.filter((d) => d.agreed_price != null && d.transfer_date?.slice(0, 7) === month);
+  const thisMonth = active.filter((d) => isSale(d) && d.agreed_price != null && d.transfer_date?.slice(0, 7) === month);
   return {
     activeDeals: active.length,
-    pipelineValue: active.reduce((s, d) => s + dealPrice(d), 0),
+    pipelineValue: active.filter(isSale).reduce((s, d) => s + dealPrice(d), 0),
     closedThisYear: closedYear.length,
     newThisMonth: deals.filter((d) => d.created_at.slice(0, 7) === month).length,
-    courtageThisYear: closedYear.reduce((s, d) => s + courtageOf(d), 0),
+    courtageThisYear: closedYear.filter(isSale).reduce((s, d) => s + courtageOf(d), 0),
     soldThisQuarter: sold.filter((x) => quarterOf(x.sold) === quarterOf(today)).length,
     avgDaysToSale: recent.length
       ? Math.round(recent.reduce((s, x) => s + daysBetween(x.d.created_at.slice(0, 10), x.sold), 0) / recent.length)

@@ -45,6 +45,8 @@ export interface Deal {
   waarborgsom_deadline?: string | null;
   waarborgsom_received?: boolean | null;
   notary_date?: string | null;
+  /** koop (default) or huur; for huur the prices are monthly rent. */
+  transaction_type?: "koop" | "huur";
 }
 
 export interface Contact {
