@@ -10,7 +10,7 @@
  * Times are local (Europe/Amsterdam); `localToUtcISO` converts them for the database.
  */
 import { addDays, daysBetween, holidays, isWorkingDay, parseISO, type ISODate } from "../dates";
-import { bedenktijd, messageDay } from "../bedenktijd";
+import { bedenktijd, isNonWorkingDay, messageDay } from "../bedenktijd";
 import { previousWorkingDay } from "../afwikkeling";
 import type { BidStatus, DealStage, MilestoneStatus, MilestoneType } from "@/types/database";
 
@@ -129,6 +129,13 @@ export interface SeedMessage { key: string; deal: string; contact: string; date:
 /** Special cases so every dashboard insight has something real to point at. */
 type Variant = "lang_te_koop" | "prijs_feedback";
 
+/** Something with a time: valuation, intake, photographer, open house, inspection, key hand-over, buyer's survey, callback. */
+export interface SeedAppointment {
+  key: string; deal: string | null; contact: string | null; agent: string;
+  type: "waardebepaling" | "intakegesprek" | "fotograaf" | "meting" | "energielabel_opname" | "open_huis" | "bouwkundige_keuring" | "taxatie" | "inspectie" | "sleuteloverdracht" | "terugbelafspraak";
+  date: ISODate; start: string; end: string; location: string | null; status: "gepland" | "gedaan";
+}
+
 export interface SeedData {
   office: { name: string; region: string };
   today: ISODate;
@@ -138,6 +145,7 @@ export interface SeedData {
   viewings: SeedViewing[];
   bids: SeedBid[];
   milestones: SeedMilestone[];
+  appointments: SeedAppointment[];
   wwft: SeedWwft[];
   funda: SeedFundaDay[];
   funnels: SeedFunnel[];
@@ -237,7 +245,7 @@ export function generateHavenstad(opts: { seed?: number; today: ISODate }): Seed
   const data: SeedData = {
     office: OFFICE, today,
     staff: STAFF.map((s) => ({ ...s, email: `${s.name.toLowerCase().replace(/[^a-z]+/g, ".")}@havenstad-makelaars.example` })),
-    contacts: [], deals: [], viewings: [], bids: [], milestones: [], wwft: [], funda: [], funnels: [], messages: [], overrides: [],
+    contacts: [], deals: [], viewings: [], bids: [], milestones: [], appointments: [], wwft: [], funda: [], funnels: [], messages: [], overrides: [],
   };
   let n = 0;
   const person = (type: SeedContact["type"]): string => {
@@ -256,6 +264,7 @@ export function generateHavenstad(opts: { seed?: number; today: ISODate }): Seed
   buildDeal(r, data, `d${++n}`, "a2", "koop", "bezichtiging", today, person, "lang_te_koop");
   buildDeal(r, data, `d${++n}`, "a4", "koop", "bezichtiging", today, person, "prijs_feedback");
   addSellerMessages(rng((opts.seed ?? 20261215) + 1), data, today);
+  addPlanning(data, today);
   return data;
 }
 
@@ -490,6 +499,100 @@ function addSellerMessages(r: Rng, data: SeedData, today: ISODate) {
         : seen > 0 ? `Update ${d.address}: afgelopen week ${seen} bezichtiging${seen === 1 ? "" : "en"}. Ik bel u morgen met de reacties.`
         : `Update ${d.address}: rustige week, geen bezichtigingen. Zullen we de presentatie op Funda bespreken?`;
       data.messages.push({ key: `${d.key}-msg${data.messages.length + 1}`, deal: d.key, contact: d.seller, date, channel: r.next() < 0.7 ? "whatsapp" : "email", content });
+    }
+  });
+}
+
+/**
+ * The dates around each listing (B6): valuation and intake, preparation (photographer, measuring, floor plan,
+ * energy label, questionnaire, sign, Funda), sale (open house, bid deadline), settlement and aftercare. No random
+ * numbers, so adding this does not change any other data. Everything follows from the deal's own dates:
+ * preparation lies before going live, nothing about the sale happens before it, aftercare only after the transfer.
+ */
+function addPlanning(data: SeedData, today: ISODate) {
+  const workday = (d: ISODate, dir: 1 | -1): ISODate => { let x = d; while (isNonWorkingDay(parseISO(x))) x = addDays(x, dir); return x; };
+  const SLOTS = ["09:00", "10:30", "13:00", "14:30", "16:00"];
+  const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  let seq = 0;
+  /** Puts an appointment on the first free slot of that agent on or before (dir -1) or after (dir 1) the date. */
+  const place = (deal: SeedDeal | null, agent: string, contact: string | null, type: SeedAppointment["type"], date: ISODate, dir: 1 | -1, minutes: number, location: string | null, preferred = 0) => {
+    let day = workday(date, dir);
+    for (let guard = 0; guard < 30; guard++) {
+      const taken = data.appointments.filter((a) => a.agent === agent && a.date === day);
+      for (let k = 0; k < SLOTS.length; k++) {
+        const start = SLOTS[(k + preferred) % SLOTS.length]!;
+        if (!taken.some((a) => mins(start) < mins(a.end) && mins(a.start) < mins(start) + minutes)) {
+          data.appointments.push({ key: `ap${++seq}`, deal: deal?.key ?? null, contact, agent, type, date: day, start, end: hhmm(mins(start) + minutes), location, status: day < today ? "gedaan" : "gepland" });
+          return day;
+        }
+      }
+      day = workday(addDays(day, dir), dir);
+    }
+    throw new Error("No free slot for an appointment");
+  };
+  const pm = (deal: string, type: MilestoneType, due: ISODate) => {
+    const done = due < today;
+    data.milestones.push({ deal, type, due_date: due, extended_until: null, status: done ? "vervuld" : "open", done_at: done ? due : null, evidence_kind: done ? "datum" : null, evidence_ref: done ? "Datum vastgelegd in dossier" : null });
+  };
+  const hash = (k: string) => Array.from(k).reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7) >>> 0;
+
+  // Inspection and key hand-over come first: they are tied to the transfer date and must not be pushed to another day.
+  for (const d of data.deals) {
+    if (d.kind !== "koop" || !d.transfer_date || !d.koopakte_date || !d.live_date) continue;
+    const where = `${d.address}, ${d.city}`;
+    place(d, d.agent, d.buyer, "inspectie", previousWorkingDay(d.transfer_date), -1, 60, where, 0);
+    place(d, d.agent, d.buyer, "sleuteloverdracht", d.transfer_date, 1, 30, where, 4);
+  }
+  data.deals.forEach((d, i) => {
+    const place0 = `${d.address}, ${d.city}`;
+    if (!d.live_date) {
+      // A lead: valued, not yet signed. A callback is planned.
+      place(d, d.agent, d.seller, "waardebepaling", addDays(d.created_at, -2), -1, 60, place0, i);
+      place(d, d.agent, d.seller, "terugbelafspraak", addDays(today, 1 + (i % 3)), 1, 15, null, i + 1);
+      return;
+    }
+    const live = d.live_date, created = d.created_at;
+    const onOrAfterCreated = (k: number) => (addDays(live, -k) < created ? created : addDays(live, -k));
+    // Acquisition
+    place(d, d.agent, d.seller, "waardebepaling", addDays(created, -3), -1, 60, place0, i);
+    place(d, d.agent, d.seller, "intakegesprek", created, -1, 45, place0, i + 2);
+    pm(d.key, "opdracht_getekend", created);
+    pm(d.key, "opdracht_einde", addDays(created, 183));
+    // Preparation, all before the listing goes live
+    pm(d.key, "vragenlijst_retour", onOrAfterCreated(3));
+    pm(d.key, "lijst_van_zaken_retour", onOrAfterCreated(3));
+    place(d, d.agent, d.seller, "meting", workday(onOrAfterCreated(3), -1), -1, 60, place0, i + 1);
+    place(d, d.agent, d.seller, "energielabel_opname", workday(onOrAfterCreated(3), -1), -1, 45, place0, i + 3);
+    pm(d.key, "energielabel_aanvragen", onOrAfterCreated(3));
+    // Every sixth home with a transfer date has a label that runs out before the transfer: the agenda warns.
+    pm(d.key, "energielabel_geldig_tot", d.transfer_date && hash(d.key) % 6 === 0 ? addDays(d.transfer_date, -20) : addDays(live, 3650 - 400));
+    place(d, d.agent, d.seller, "fotograaf", workday(addDays(live, -2), -1), -1, 90, place0, i);
+    pm(d.key, "plattegrond_klaar", workday(addDays(live, -1), -1));
+    pm(d.key, "bord_plaatsen", workday(addDays(live, -1), -1));
+    pm(d.key, "live_funda", live);
+    // Sale
+    if (d.stage === "bezichtiging" && i % 4 === 0 && addDays(live, 14) <= today) {
+      let sat = addDays(today, 1);
+      while (parseISO(sat).getUTCDay() !== 6) sat = addDays(sat, 1);
+      data.appointments.push({ key: `ap${++seq}`, deal: d.key, contact: null, agent: d.agent, type: "open_huis", date: sat, start: "14:00", end: "16:00", location: place0, status: "gepland" });
+    }
+    if (d.stage === "bod" && i % 3 === 0) pm(d.key, "bieddeadline", workday(addDays(today, 3), 1));
+    // Settlement and aftercare (sold koop deals)
+    const tr = d.transfer_date;
+    if (d.kind === "koop" && tr && d.koopakte_date) {
+      pm(d.key, "concept_akte", workday(addDays(tr, -14), -1));
+      pm(d.key, "nota_afrekening", workday(addDays(tr, -5), -1));
+      const keuring = data.milestones.find((m) => m.deal === d.key && m.type === "voorwaarde_bouwkundige_keuring")?.due_date;
+      if (keuring) place(d, d.agent, d.buyer, "bouwkundige_keuring", addDays(keuring, -2), -1, 90, place0, 2);
+      if (["financiering", "overdracht", "gesloten"].includes(d.stage)) place(d, d.agent, d.buyer, "taxatie", addDays(d.koopakte_date, 14), -1, 60, place0, 3);
+      pm(d.key, "bord_ophalen", workday(addDays(tr, 1), 1));
+      pm(d.key, "reviewverzoek", workday(addDays(tr, 3), 1));
+    }
+    // Rentals: lease start and end (the transfer date of a rented-out home is the start of the lease)
+    if (d.kind === "huur" && d.stage === "gesloten" && tr) {
+      pm(d.key, "huur_ingang", tr);
+      pm(d.key, "huur_einde", addDays(tr, 365));
     }
   });
 }

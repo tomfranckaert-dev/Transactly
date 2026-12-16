@@ -68,8 +68,8 @@ describe("buildPlan: derived dates", () => {
   });
   it("weekly feedback on Monday and report on Friday for a listed home", () => {
     const items = buildPlan({ ...base, milestones: [ms("l", "a", "live_funda", "2026-11-20", { status: "vervuld" })] }, today);
-    assert.deepEqual(items.filter((i) => i.label === "Feedback naar verkoper").map((i) => i.date), ["2026-12-21", "2026-12-28"]);
-    assert.deepEqual(items.filter((i) => i.label === "Verkopersrapport").map((i) => i.date), ["2026-12-18", "2026-12-25"]);
+    assert.deepEqual(items.filter((i) => i.label === "Feedback naar verkoper").map((i) => i.date), ["2026-12-21"]);
+    assert.deepEqual(items.filter((i) => i.label === "Verkopersrapport").map((i) => i.date), ["2026-12-18"]);
   });
   it("aftercare after 1 and 5 years, 5 years links to Relaties; nothing before the deed", () => {
     const items = buildPlan(base, today);
@@ -125,6 +125,11 @@ describe("week view and gaps", () => {
     assert.equal(cols[0]!.date, "2026-12-14");
     assert.equal(cols[3]!.timed.length, 1);
   });
+  it("gaps are per agent: two agents busy at the same time is not an overlap", () => {
+    const a = viewing("1", "16:00", "16:30", "A 1"), b = { ...viewing("2", "16:00", "16:30", "B 2"), agentId: "m2" }, c = viewing("3", "16:45", "17:15", "C 3");
+    const col = weekGrid([a, b, c], "2026-12-17")[3]!;
+    assert.deepEqual(Object.entries(col.gaps).map(([id, g]) => [id, g.minutes, g.tight]), [["1", 15, true]]);
+  });
 });
 
 describe("overlapWarning (B5)", () => {
@@ -146,5 +151,32 @@ describe("localToUtc", () => {
   it("converts Amsterdam time in winter and summer", () => {
     assert.equal(localToUtc("2026-12-17", "10:00"), "2026-12-17T09:00:00.000Z");
     assert.equal(localToUtc("2026-07-01", "10:00"), "2026-07-01T08:00:00.000Z");
+  });
+});
+
+import { fold, toIcs } from "@/lib/ical";
+describe("iCal feed (B7)", () => {
+  const item = (over: Partial<PlanItem>): PlanItem => ({ id: "v-1", dealId: "a", contactId: "k1", agentId: "m1", address: "Lindelaan 14", label: "Bezichtiging", phase: "verkoop", date: "2026-12-17", time: "16:00", endTime: "16:30", location: "Lindelaan 14", state: "open", kind: "afspraak", section: "bezichtigingen", href: "", note: "Sanne de Vries, 06 12 34 56 78", warning: null, ...over });
+  it("has time, type and address, in UTC", () => {
+    const ics = toIcs([item({})], "2026-12-16T08:00:00.000Z");
+    assert.match(ics, /BEGIN:VCALENDAR\r\n/);
+    assert.match(ics, /DTSTART:20261217T150000Z/);
+    assert.match(ics, /DTEND:20261217T153000Z/);
+    assert.match(ics, /SUMMARY:Bezichtiging/);
+    assert.match(ics, /LOCATION:Lindelaan 14/);
+  });
+  it("leaves out notes, names and phone numbers", () => {
+    const ics = toIcs([item({ note: "Sanne de Vries 06 12 34 56 78" })], "2026-12-16T08:00:00.000Z");
+    assert.doesNotMatch(ics, /Sanne|06 12|k1/);
+  });
+  it("an item without a deal has no location; all-day items use a date; done items are skipped", () => {
+    const ics = toIcs([item({ id: "a-9", dealId: null, address: "Sanne de Vries" }), item({ id: "m-1", time: null, endTime: null, date: "2026-12-31" }), item({ id: "x", state: "klaar" })], "2026-12-16T08:00:00.000Z");
+    assert.doesNotMatch(ics, /Sanne/);
+    assert.match(ics, /DTSTART;VALUE=DATE:20261231\r\nDTEND;VALUE=DATE:20270101/);
+    assert.doesNotMatch(ics, /UID:x@/);
+  });
+  it("escapes special characters and folds long lines", () => {
+    assert.match(toIcs([item({ label: "A, B; C" })], "2026-12-16T08:00:00.000Z"), /SUMMARY:A\\, B\; C/);
+    assert.ok(fold("X".repeat(200)).split("\r\n").every((l) => Buffer.byteLength(l) <= 75));
   });
 });

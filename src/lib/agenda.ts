@@ -116,7 +116,7 @@ export const GROUP_ORDER: AgendaGroup[] = ["Te laat", "Vandaag", "Morgen", "Deze
 const dayNumber = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86400000;
 
 /** Groups by calendar week (Monday start). Done items in the past go to "Afgerond". */
-export function groupOf(item: AgendaItem, today: string): AgendaGroup {
+export function groupOf(item: Pick<AgendaItem, "state" | "date">, today: string): AgendaGroup {
   if (item.state === "te_laat") return "Te laat";
   const diff = dayNumber(item.date) - dayNumber(today);
   if (diff < 0) return "Afgerond";

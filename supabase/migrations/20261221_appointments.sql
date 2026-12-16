@@ -41,3 +41,7 @@ alter table public.milestones add constraint milestones_type_check check (type i
 
 -- Read-only checks (run first):
 --   select type, count(*) from public.milestones group by 1 order by 1;   -- every existing type must be in the list above
+
+-- 3. iCal feed (B7): only the SHA-256 hash of the feed token is stored; the token itself is shown once.
+alter table public.agents add column if not exists ical_token_hash text;
+create unique index if not exists agents_ical_token_hash_idx on public.agents(ical_token_hash) where ical_token_hash is not null;

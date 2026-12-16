@@ -5,9 +5,9 @@
 import type { SeedData, SeedDeal } from "./havenstad";
 import { isViewingSlot, SALE_STAGES } from "./havenstad";
 import { partyStatus } from "../wwft";
-import { bedenktijd } from "../bedenktijd";
+import { bedenktijd, isNonWorkingDay } from "../bedenktijd";
 import { previousWorkingDay } from "../afwikkeling";
-import { addDays } from "../dates";
+import { addDays, parseISO } from "../dates";
 
 const PRE_VOORWAARDEN = ["lead", "bezichtiging", "bod", "koopakte"];
 
@@ -96,6 +96,33 @@ export function checkInvariants(data: SeedData): string[] {
       if (bt && bt.status === "open" && bt.due_date! < addDays(today, -4)) fail(d, "bedenktijd open long after its end");
     }
 
+    // Planning order (B6): preparation before going live, nothing of the sale before it, aftercare after the transfer
+    if (d.live_date) {
+      const at = (t: string) => ms.find((m) => m.type === t)?.due_date ?? null;
+      const photo = data.appointments.find((a) => a.deal === d.key && a.type === "fotograaf");
+      if (!photo || photo.date >= d.live_date) fail(d, "photographer not before the listing went live");
+      for (const t of ["plattegrond_klaar", "bord_plaatsen", "vragenlijst_retour", "lijst_van_zaken_retour", "energielabel_aanvragen"]) {
+        const x = at(t);
+        if (!x || x > d.live_date) fail(d, `${t} after the listing went live`);
+      }
+      if (at("live_funda") !== d.live_date) fail(d, "live_funda differs from the live date");
+      const sign = at("opdracht_getekend"), end = at("opdracht_einde");
+      if (!sign || !end || end <= sign) fail(d, "assignment end not after the signing");
+      const label = at("energielabel_geldig_tot"), asked = at("energielabel_aanvragen");
+      if (!label || !asked || label <= asked) fail(d, "energy label valid until before it was requested");
+    }
+    if (d.stage !== "bezichtiging" && ms.some((m) => m.type === "bieddeadline" && d.stage !== "bod")) fail(d, "bid deadline on a deal without a bidding phase");
+    for (const t of ["bord_ophalen", "reviewverzoek"] as const) {
+      const x = ms.find((m) => m.type === t)?.due_date;
+      if (x && (!d.transfer_date || x <= d.transfer_date)) fail(d, `${t} not after the transfer`);
+    }
+    if (sale && d.transfer_date) {
+      const conc = ms.find((m) => m.type === "concept_akte")?.due_date, nota = ms.find((m) => m.type === "nota_afrekening")?.due_date;
+      if (!conc || !nota || !(conc < nota && nota < d.transfer_date)) fail(d, "concept deed, settlement statement and transfer are not in order");
+      const insp = data.appointments.find((a) => a.deal === d.key && a.type === "inspectie");
+      if (!insp || insp.date !== previousWorkingDay(d.transfer_date)) fail(d, "inspection appointment is not 1 working day before transfer");
+    }
+
     // Evidence rule (A2)
     for (const m of ms) {
       if ((m.status === "vervuld" || m.status === "ingeroepen") && !m.evidence_kind) fail(d, `${m.type} done without evidence`);
@@ -120,6 +147,16 @@ export function checkInvariants(data: SeedData): string[] {
     }
     if (sale && bids.length < 1) fail(d, "sold without a bid");
     if (sale && d.kind === "koop" && bids.length < 2) fail(d, `sold with ${bids.length} bid, expected at least 2`);
+  }
+  // Appointments: on working days (open house excepted), status follows the date, no overlap for one agent
+  const appts = data.appointments;
+  for (const a of appts) {
+    if (a.type !== "open_huis" && isNonWorkingDay(parseISO(a.date))) errors.push(`${a.key}: ${a.type} on a non-working day (${a.date})`);
+    if ((a.date < today) !== (a.status === "gedaan")) errors.push(`${a.key}: status ${a.status} does not match ${a.date}`);
+    if (a.end <= a.start) errors.push(`${a.key}: ends before it starts`);
+  }
+  for (const a of appts) for (const b of appts) {
+    if (a.key < b.key && a.agent === b.agent && a.date === b.date && a.start < b.end && b.start < a.end) errors.push(`${a.key} and ${b.key}: overlap for ${a.agent} on ${a.date}`);
   }
   return errors;
 }

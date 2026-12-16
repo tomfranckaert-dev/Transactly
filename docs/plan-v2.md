@@ -126,12 +126,17 @@ Seed: `buyer_is_consumer` (every seventh sold deal has a company as buyer, so no
 | --- | --- | --- |
 | H1–H6 | todo | `documents` table exists; no storage bucket, no extraction. |
 
-### Phase 8: agenda and widget
+### Phase 5b: agenda with every important date (K1)
 
 | ID | Status | Notes |
 | --- | --- | --- |
-| K1 | partly | `/dashboard/agenda` exists (list from `bezichtigingen`); no grouping, gaps or free slots. |
-| K2 | todo | |
+| B1 | done (not applied) | Table `appointments` (type, `starts_at`/`ends_at`, location, status gepland/gedaan/geannuleerd, `agent_id` so overlap is per agent) with RLS like deals; milestone types extended with 16 deadlines (`20261221_appointments.sql`). |
+| B2 | done | `src/lib/agenda-plan.ts` (`buildPlan`): seven phases (acquisitie, voorbereiding, verkoop, afwikkeling, nazorg, huur, Wwft). Stored: viewings, appointments, milestones. Derived: follow-up 2, 7 and 14 days after a waardebepaling without assignment, prijsevaluatie 42 days after going live without a bid, weekly feedback (Monday) and seller report (Friday), nazorg after 1 year and 5 years after transfer (5 years links to Relaties), Wwft ID verification before the deed, energy label that expires before the planned transfer (warning). |
+| B3 | done | Agenda page: list (Te laat / Vandaag / Morgen / Deze week / Volgende week / Later) and week view (7 columns on desktop, one day per screen with day buttons on mobile). Filters: phase (with counts), makelaar, dossier. Free time between a makelaar's appointments is shown; under 30 minutes between two addresses is "Krap", overlapping items "Overlap". |
+| B4 | done | Every item has an `href`: the deal tab (`?section=...`), or Relaties for an item without a deal (callback, waardebepaling lead). |
+| B5 | done | "Nieuwe afspraak" on the agenda and on the deal Overzicht: type, date, from/to, dossier or contact, makelaar; overlap with the same makelaar warns but does not block. |
+| B6 | done | Seed gives every deal the dates of its phase (`addPlanning` in `havenstad.ts`, no random numbers, so other data did not change). Invariants: photographer before live, floor plan/sign/questionnaire/label request not after live, `live_funda` equals the live date, assignment end after signing, concept deed < nota < transfer, inspection appointment on the previous working day, aftercare only after transfer, appointments on working days (open house excepted), status follows the date, no overlap per makelaar. 60-date test. |
+| B7 | done (not live) | `/api/agenda.ics?token=...`: read-only, token random and shown once, only its SHA-256 hash stored (`agents.ical_token_hash`). Feed: type, property address, time. No names, phone numbers or notes; items without a deal have no location; the demo account has no feed. |
 
 ## Not in this round (noted, not built)
 
@@ -195,6 +200,19 @@ Realworks read-only sync, WeFact invoice push, Google Drive / SharePoint connect
   - The cron is not deployed with sending enabled; switching `BEDENKTIJD_SEND=on` is Tom's call.
   - Vercel cron plan limits were not checked (four small daily jobs added to `vercel.json`).
 - Not covered: the agenda page still shows milestones as before (phase B), no push or mail to the agent for the question (it shows on Overzicht and in the deal), no Playwright test for the tab (screenshots only).
+
+## Phase 5b result
+
+- Checks: lint 0 errors, typecheck clean, `npm test` 293/293, build green. Screenshots in `docs/screenshots/v2-5b/` (list, week, one phase, new appointment) at 1440x900 and 390x844, no horizontal overflow.
+- Migration `20261221_appointments.sql` is **not applied** live (needs `20261220_afwikkeling.sql` first). Until then: the agenda reads without appointments, saving a new appointment fails with a clear message, and the nightly demo seed must not run from this branch.
+- Assumptions:
+  - A viewing counts as 30 minutes.
+  - The weekly seller feedback is on Monday and the seller report on Friday; only the next one of each is listed.
+  - Wwft ID deadline = the koopakte date, only for deals in the koopakte stage (no other stage has a date to hold on to).
+  - Prijsevaluatie applies to lead and bezichtiging deals with a `live_funda` date and no bid; an old one stays "te laat" as a signal.
+  - "Nazorg 1 jaar" and "5 jaar" are listed for sold deals only (overdracht, gesloten); rentals have lease start and end instead.
+  - Free time and "krap" are computed per makelaar, so the week view shows them only when a makelaar is chosen.
+- Not covered: no Playwright test for the new screens (screenshots only), no push or mail reminders, the feed is not tested against Outlook or Google Agenda, no recurring appointments, no calendar free/busy.
 
 ## Next
 

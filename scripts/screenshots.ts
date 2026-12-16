@@ -51,6 +51,14 @@ const SHOTS: Shot[] = [
   ...both("deal-afwikkeling", `/dashboard/${stableUuid("d6")}?section=afwikkeling`),
   ...both("deal-afwikkeling-bedenktijd", `/dashboard/${stableUuid("d5")}?section=afwikkeling`, async (p) => { await p.getByText("Concepten bekijken").click(); }, "2026-12-18T09:30:00"),
   ...both("deal-afwikkeling-inspectie", `/dashboard/${stableUuid("d31")}?section=afwikkeling`, async (p) => { await p.getByRole("button", { name: "Inspectie invullen" }).click(); await p.waitForTimeout(200); }),
+  // Phase 5b (agenda): week view, one phase, the new-appointment dialog with its overlap warning.
+  ...both("agenda-week", `/dashboard/agenda?makelaar=${AGENT}`, async (p) => { await p.getByRole("tab", { name: "Week" }).click(); await p.waitForTimeout(300); }),
+  ...both("agenda-fase", "/dashboard/agenda", async (p) => { await p.getByRole("button", { name: /^Voorbereiding/ }).click(); await p.waitForTimeout(300); }),
+  ...both("agenda-nieuw", "/dashboard/agenda", async (p) => {
+    await p.getByRole("button", { name: "Nieuwe afspraak" }).first().click();
+    await p.getByRole("dialog").waitFor();
+    await p.getByLabel("Soort").selectOption("meting");
+  }),
 ];
 
 async function main() {

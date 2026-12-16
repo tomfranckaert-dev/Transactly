@@ -17,6 +17,7 @@ import DraftReview, { type DraftTarget } from "@/components/DraftReview";
 import BiedingenSection from "@/components/deal/BiedingenSection";
 import WwftSection from "@/components/deal/WwftSection";
 import AfwikkelingSection from "@/components/deal/AfwikkelingSection";
+import DealNewAppointment from "@/components/agenda/DealNewAppointment";
 import { Chip } from "@/components/ui";
 import { useWwftGate } from "@/components/deal/WwftGate";
 import Breadcrumb from "@/components/Breadcrumb";
@@ -1862,6 +1863,7 @@ function OverviewSection({
 
   return (
     <div className="py-[20px] px-[24px] flex flex-col gap-[12px]">
+      <div><DealNewAppointment dealId={dealId} address={deal.address ?? deal.title ?? "Dossier"} agentId={deal.agent_id ?? null} contacts={[...(deal.seller_id && deal.seller?.name ? [{ id: deal.seller_id, name: `${deal.seller.name} (verkoper)` }] : []), ...(deal.buyer_id && deal.buyer?.name ? [{ id: deal.buyer_id, name: `${deal.buyer.name} (koper)` }] : [])]} /></div>
 
       {/* Compact stat pills */}
       <div className="flex gap-[8px] mb-[4px]">

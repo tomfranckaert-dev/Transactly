@@ -1,136 +1,134 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { buildAgenda, groupOf, shortDate, GROUP_ORDER, type AgendaItem, type AgendaGroup } from "@/lib/agenda";
-import { todayISO } from "@/lib/dates";
+import { GROUP_ORDER, groupOf, shortDate, type AgendaGroup } from "@/lib/agenda";
+import { PHASES, PHASE_LABEL, filterPlan, phaseCounts, type Phase, type PlanItem } from "@/lib/agenda-plan";
+import { loadPlanData, planOf, type PlanData } from "@/lib/agenda-store";
+import { addDays, todayISO } from "@/lib/dates";
 import Breadcrumb from "@/components/Breadcrumb";
+import { Button, Chip } from "@/components/ui";
+import type { ChipKind } from "@/components/ui";
+import WeekView from "@/components/agenda/WeekView";
+import IcalLink from "@/components/agenda/IcalLink";
+import NewAppointment, { type DealOption } from "@/components/agenda/NewAppointment";
 
-type Filter = "alles" | "bezichtigingen" | "afwikkeling";
+const sel = "h-8 rounded-md border border-line bg-surface px-2 text-[12px] text-ink";
 
-const KIND: Record<AgendaItem["kind"], { word: string; color: string; bg: string }> = {
-  bezichtiging: { word: "Bezichtiging", color: "var(--petrol)", bg: "var(--petrol-tint)" },
-  afwikkeling: { word: "Deadline", color: "var(--deadline)", bg: "var(--deadline-tint)" },
-  transport: { word: "Transport", color: "var(--done)", bg: "var(--done-tint)" },
-};
-
-function Row({ item, sameDay }: { item: AgendaItem; sameDay: boolean }) {
-  const k = KIND[item.kind];
-  const late = item.state === "te_laat";
-  const done = item.state === "klaar";
+function Row({ item, sameDay }: { item: PlanItem; sameDay: boolean }) {
+  const late = item.state === "te_laat", done = item.state === "klaar";
+  const chip: { kind: ChipKind; label: string } = late ? { kind: "risk", label: "Te laat" } : done ? { kind: "done", label: "Klaar" } : item.kind === "info" ? { kind: "neutral", label: "Info" } : { kind: "info", label: PHASE_LABEL[item.phase] };
   return (
-    <Link
-      href={`/dashboard/${item.dealId}?section=${item.section}`}
-      className="flex items-start gap-[14px] bg-surface border border-line rounded-lg py-[12px] px-[14px] no-underline hover:border-line-strong"
-      style={{ opacity: done ? 0.6 : 1 }}
-    >
+    <Link href={item.href} data-testid="agenda-row" data-phase={item.phase}
+      className={`flex items-start gap-3.5 rounded-lg border border-line bg-surface px-3.5 py-3 no-underline hover:border-line-strong ${done ? "opacity-60" : ""}`}>
       <div className="w-[76px] shrink-0 whitespace-nowrap">
-        {!sameDay && <div className="text-[12px] font-semibold" style={{ color: late ? "var(--risk)" : "var(--ink)" }}>{shortDate(item.date)}</div>}
-        {item.time
-          ? <div className="num text-[12px]" style={{ color: sameDay ? "var(--ink)" : "var(--ink-muted)", fontWeight: sameDay ? 600 : 400 }}>{item.time}</div>
-          : <div className="text-[12px] text-ink-muted">hele dag</div>}
+        {!sameDay && <div className={`text-[12px] font-semibold ${late ? "text-risk" : "text-ink"}`}>{shortDate(item.date)}</div>}
+        {item.time ? <div className={`num text-[12px] ${sameDay ? "font-semibold text-ink" : "text-ink-muted"}`}>{item.time}{item.endTime ? `-${item.endTime}` : ""}</div> : <div className="text-[12px] text-ink-muted">hele dag</div>}
       </div>
-      <div className="flex-1 min-w-0">
+      <div className="min-w-0 flex-1">
         <div className="text-[13px] font-semibold text-ink">{item.label}</div>
-        <div className="text-[12px] text-ink-muted truncate">{item.address}{item.note ? ` · ${item.note}` : ""}</div>
+        <div className="truncate text-[12px] text-ink-muted">{item.address}{item.note ? ` · ${item.note}` : ""}</div>
+        {item.warning && <div className="mt-0.5 text-[12px] font-medium text-deadline">{item.warning}</div>}
       </div>
-      <span
-        className="text-[11px] font-semibold py-[2px] px-[8px] rounded-[3px] shrink-0 whitespace-nowrap"
-        style={late ? { color: "var(--risk)", background: "var(--risk-tint)" } : done ? { color: "var(--done)", background: "var(--done-tint)" } : { color: k.color, background: k.bg }}
-      >
-        {late ? "Te laat" : done ? "Klaar" : item.note ? "Verlengd" : k.word}
-      </span>
+      <Chip kind={chip.kind}>{chip.label}</Chip>
     </Link>
   );
 }
 
 export default function AgendaPage() {
-  const [items, setItems] = useState<AgendaItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<Filter>("alles");
+  const [data, setData] = useState<PlanData | null>(null);
+  const [view, setView] = useState<"lijst" | "week">("lijst");
+  const [phase, setPhase] = useState<Phase | "">("");
+  const [agentId, setAgentId] = useState("");
+  const [dealId, setDealId] = useState("");
   const [showDone, setShowDone] = useState(false);
-  const [agent, setAgent] = useState<{ id: string; name: string } | null>(null);
+  const [anchor, setAnchor] = useState(todayISO());
+  const [creating, setCreating] = useState(false);
+  const [agentName, setAgentName] = useState<string | null>(null);
   const today = todayISO();
 
-  useEffect(() => {
-    (async () => {
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      // ?makelaar=<id> (from Kantoor) narrows the agenda to one makelaar's deals; "geen" = not assigned.
-      const makelaar = new URLSearchParams(window.location.search).get("makelaar");
-      const { data: all } = await supabase.from("deals").select("*").eq("owner_id", user.id);
-      const deals = (all ?? []).filter((d) => !makelaar || (makelaar === "geen" ? !d.agent_id : d.agent_id === makelaar));
-      if (makelaar) {
-        const { data: member } = makelaar === "geen" ? { data: null } : await supabase.from("team_members").select("id, name").eq("id", makelaar).maybeSingle();
-        setAgent({ id: makelaar, name: member?.name ?? "Niet toegewezen" });
-      }
-      const ids = (deals ?? []).map((d) => d.id);
-      const [viewings, milestones] = ids.length === 0 ? [{ data: [] }, { data: [] }] : await Promise.all([
-        supabase.from("viewings").select("id, deal_id, scheduled_at, status").in("deal_id", ids),
-        supabase.from("milestones").select("id, deal_id, type, label, due_date, extended_until, status").in("deal_id", ids),
-      ]);
-      setItems(buildAgenda({ deals, viewings: viewings.data ?? [], milestones: milestones.data ?? [] }, todayISO()));
-      setLoading(false);
-    })();
+  const load = useCallback(async () => {
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    // ?makelaar=<id> (from Kantoor) narrows the agenda to one makelaar; "geen" = not assigned.
+    const qs = new URLSearchParams(window.location.search);
+    const makelaar = qs.get("makelaar");
+    if (makelaar) setAgentId(makelaar);
+    if (qs.get("fase") && (PHASES as readonly string[]).includes(qs.get("fase")!)) setPhase(qs.get("fase") as Phase);
+    const loaded = await loadPlanData(supabase, user.id);
+    if (makelaar && makelaar !== "geen") setAgentName(loaded.agents.find((t) => t.id === makelaar)?.name ?? null); else if (makelaar) setAgentName("Niet toegewezen");
+    setData(loaded);
+    setLoading(false);
   }, []);
+  useEffect(() => { void load(); }, [load]);
 
-  const visible = useMemo(() => items.filter((i) =>
-    (filter === "alles" || (filter === "bezichtigingen" ? i.kind === "bezichtiging" : i.kind !== "bezichtiging")) &&
-    (showDone || groupOf(i, today) !== "Afgerond")), [items, filter, showDone, today]);
-
+  const plan = useMemo(() => (data ? planOf(data, today) : ([] as PlanItem[])), [data, today]);
+  const visible = useMemo(() => filterPlan(plan, { phase: phase || null, agentId: agentId || null, dealId: dealId || null }).filter((i) => showDone || groupOf(i, today) !== "Afgerond"), [plan, phase, agentId, dealId, showDone, today]);
+  const counts = useMemo(() => phaseCounts(filterPlan(plan, { agentId: agentId || null, dealId: dealId || null })), [plan, agentId, dealId]);
   const grouped = useMemo(() => {
-    const g = new Map<AgendaGroup, AgendaItem[]>();
+    const g = new Map<AgendaGroup, PlanItem[]>();
     for (const i of visible) { const k = groupOf(i, today); if (!g.has(k)) g.set(k, []); g.get(k)!.push(i); }
-    const done = g.get("Afgerond"); if (done) done.reverse(); // most recent first
+    const done = g.get("Afgerond"); if (done) done.reverse();
     return g;
   }, [visible, today]);
+  const late = visible.filter((i) => i.state === "te_laat").length;
 
-  const count = (f: Filter) => items.filter((i) => groupOf(i, today) !== "Afgerond" && (f === "alles" || (f === "bezichtigingen" ? i.kind === "bezichtiging" : i.kind !== "bezichtiging"))).length;
-  const late = items.filter((i) => i.state === "te_laat").length;
-
-  if (loading) return <div className="flex-1 flex items-center justify-center bg-surface-sunken"><span className="text-[13px] text-ink-muted">Laden…</span></div>;
+  if (loading || !data) return <div className="flex flex-1 items-center justify-center bg-surface-sunken"><span className="text-[13px] text-ink-muted">Laden...</span></div>;
+  const dealOptions: DealOption[] = data.deals.map((d) => ({ id: d.id, label: [d.address ?? d.title, d.city].filter(Boolean).join(", "), agent_id: d.agent_id ?? null }));
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden">
-      <div className="bg-surface border-b border-line py-[12px] px-[16px] md:px-[24px] shrink-0 flex flex-col gap-[10px]">
-        {agent && <Breadcrumb items={[{ label: "Kantoor", href: "/dashboard/directeur" }, { label: `Agenda van ${agent.name}` }]} />}
-        <div className="flex items-baseline justify-between gap-[12px]">
-          <span className="text-[20px] font-bold text-ink tracking-[-0.5px]">Agenda</span>
-          <span className="text-[12px] text-ink-muted">{count("alles")} gepland{late > 0 && <span className="text-risk font-semibold"> · {late} te laat</span>}</span>
+    <div className="flex flex-1 flex-col overflow-hidden">
+      <div className="flex shrink-0 flex-col gap-2.5 border-b border-line bg-surface px-4 py-3 md:px-6">
+        {agentName && <Breadcrumb items={[{ label: "Kantoor", href: "/dashboard/directeur" }, { label: `Agenda van ${agentName}` }]} />}
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <span className="text-[20px] font-bold tracking-[-0.5px] text-ink">Agenda</span>
+          <div className="flex items-center gap-3">
+            <span className="text-[12px] text-ink-muted">{visible.filter((i) => i.state !== "klaar").length} gepland{late > 0 && <span className="font-semibold text-risk"> · {late} te laat</span>}</span>
+            <Button size="sm" variant="primary" onClick={() => setCreating(true)}>Nieuwe afspraak</Button>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-[6px]">
-          {(["alles", "bezichtigingen", "afwikkeling"] as Filter[]).map((f) => (
-            <button key={f} onClick={() => setFilter(f)}
-              className="py-[5px] px-[12px] rounded-md text-[12px] cursor-pointer whitespace-nowrap border"
-              style={filter === f ? { background: "var(--petrol)", color: "var(--on-petrol)", borderColor: "var(--petrol)", fontWeight: 600 } : { background: "var(--surface)", color: "var(--ink-muted)", borderColor: "var(--line)" }}>
-              {f === "alles" ? "Alles" : f === "bezichtigingen" ? "Bezichtigingen" : "Afwikkeling"} <span className="num">{count(f)}</span>
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Fase">
+          <button aria-pressed={phase === ""} onClick={() => setPhase("")} className={`rounded-md border px-3 py-1 text-[12px] ${phase === "" ? "border-petrol bg-petrol text-on-petrol font-semibold" : "border-line bg-surface text-ink-muted"}`}>Alles</button>
+          {PHASES.map((p) => (
+            <button key={p} aria-pressed={phase === p} onClick={() => setPhase(p)} className={`whitespace-nowrap rounded-md border px-3 py-1 text-[12px] ${phase === p ? "border-petrol bg-petrol text-on-petrol font-semibold" : "border-line bg-surface text-ink-muted"}`}>
+              {PHASE_LABEL[p]} <span className="num">{counts[p]}</span>
             </button>
           ))}
-          <label className="md:ml-auto flex items-center gap-[6px] text-[12px] text-ink-muted whitespace-nowrap cursor-pointer">
-            <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Afgerond tonen
-          </label>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="tablist" aria-label="Weergave" className="flex overflow-hidden rounded-md border border-line">
+            {(["lijst", "week"] as const).map((v) => <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={`px-3 py-1 text-[12px] ${view === v ? "bg-petrol-tint font-semibold text-petrol" : "bg-surface text-ink-muted"}`}>{v === "lijst" ? "Lijst" : "Week"}</button>)}
+          </div>
+          <select aria-label="Makelaar" className={sel} value={agentId} onChange={(e) => setAgentId(e.target.value)}>
+            <option value="">Alle makelaars</option>{data.agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}<option value="geen">Niet toegewezen</option>
+          </select>
+          <select aria-label="Dossier" className={`${sel} max-w-[220px]`} value={dealId} onChange={(e) => setDealId(e.target.value)}>
+            <option value="">Alle dossiers</option>{dealOptions.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
+          </select>
+          {view === "lijst" && <label className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap text-[12px] text-ink-muted md:ml-auto"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Afgerond tonen</label>}
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto bg-surface-sunken py-[16px] px-[16px] md:py-[20px] md:px-[24px] flex flex-col gap-[20px]">
-        {visible.length === 0 ? (
-          <div className="bg-surface border border-line rounded-lg py-[48px] px-[24px] text-center">
-            <div className="text-[14px] font-semibold text-ink mb-[6px]">Niets gepland</div>
-            <div className="text-[13px] text-ink-muted">Bezichtigingen en datums uit de afwikkeling verschijnen hier vanzelf.</div>
+      <div className="flex flex-1 flex-col gap-5 overflow-y-auto bg-surface-sunken px-4 py-4 md:px-6 md:py-5">
+        {view === "week" ? (
+          <WeekView items={visible.filter((i) => i.state !== "klaar" || i.date >= addDays(anchor, -7))} anchor={anchor} today={today} onShift={(n) => setAnchor((a) => addDays(a, n))} showGaps={!!agentId && agentId !== "geen"} />
+        ) : visible.length === 0 ? (
+          <div className="rounded-lg border border-line bg-surface px-6 py-12 text-center">
+            <div className="mb-1.5 text-[14px] font-semibold text-ink">Niets gepland</div>
+            <div className="text-[13px] text-ink-muted">Bezichtigingen, afspraken en alle datums rond een dossier verschijnen hier vanzelf.</div>
           </div>
         ) : GROUP_ORDER.filter((g) => grouped.has(g)).map((g) => (
           <section key={g}>
-            <div className="text-[11px] font-bold uppercase tracking-[0.8px] mb-[8px]" style={{ color: g === "Te laat" ? "var(--risk)" : "var(--ink-muted)" }}>
-              {g} <span className="num font-normal">· {grouped.get(g)!.length}</span>
-            </div>
-            <div className="flex flex-col gap-[8px]">
-              {grouped.get(g)!.map((i) => <Row key={i.id} item={i} sameDay={g === "Vandaag" || g === "Morgen"} />)}
-            </div>
+            <div className={`mb-2 text-[11px] font-bold uppercase tracking-[0.8px] ${g === "Te laat" ? "text-risk" : "text-ink-muted"}`}>{g} <span className="num font-normal">· {grouped.get(g)!.length}</span></div>
+            <div className="flex flex-col gap-2">{grouped.get(g)!.map((i) => <Row key={i.id} item={i} sameDay={g === "Vandaag" || g === "Morgen"} />)}</div>
           </section>
         ))}
       </div>
+      <div className="shrink-0 border-t border-line bg-surface px-4 py-2 md:px-6"><IcalLink /></div>
+      {creating && <NewAppointment deals={dealOptions} contacts={data.contacts} agents={data.agents} items={plan} onClose={() => setCreating(false)} onSaved={() => { setCreating(false); void load(); }} />}
     </div>
   );
 }

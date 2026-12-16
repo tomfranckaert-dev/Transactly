@@ -194,12 +194,12 @@ export function buildPlan(input: PlanInput, today: ISODate, timeZone = "Europe/A
     add({ id: `p-${dealId}`, dealId, address: addr(dealId), label: "Prijsevaluatie: 6 weken online zonder bod", phase: "verkoop", date, time: null, state: stateOf(date, false), kind: "opvolging", section: "biedingen" });
   }
 
-  // Weekly feedback to the seller (Monday) and the seller report (Friday) for listed homes, this week and next
+  // Weekly feedback to the seller (Monday) and the seller report (Friday) for listed homes: the next one of each
   for (const d of input.deals) {
     const liveDate = live.get(d.id);
     if (!liveDate || liveDate > today || !["bezichtiging", "bod"].includes(d.stage)) continue;
     for (const [label, weekday, section, key] of [["Feedback naar verkoper", 1, "bezichtigingen", "fb"], ["Verkopersrapport", 5, "verkoper", "rp"]] as const) {
-      for (let w = 0; w < 2; w++) {
+      for (let w = 0; w < 1; w++) {
         const date = addDays(nextWeekday(today, weekday), 7 * w);
         add({ id: `${key}-${d.id}-${date}`, dealId: d.id, address: addr(d.id), label, phase: "verkoop", date, time: null, state: "open", kind: "opvolging", section });
       }
@@ -241,7 +241,8 @@ export function phaseCounts(items: PlanItem[]): Record<Phase, number> {
 // Week view
 // ---------------------------------------------------------------------------------------------------------
 export interface Gap { from: string; to: string; minutes: number; tight: boolean; overlap: boolean }
-export interface DayColumn { date: ISODate; allDay: PlanItem[]; timed: PlanItem[]; gaps: Gap[] }
+/** `gaps` is keyed by the id of the item the gap follows (per agent: two agents can be busy at the same time). */
+export interface DayColumn { date: ISODate; allDay: PlanItem[]; timed: PlanItem[]; gaps: Record<string, Gap> }
 
 /**
  * Free time between consecutive timed items of one day. A gap under 30 minutes between two items in different
@@ -265,7 +266,11 @@ export function weekGrid(items: PlanItem[], anchor: ISODate): DayColumn[] {
     const date = addDays(start, n);
     const day = items.filter((i) => i.date === date);
     const timed = day.filter((i) => i.time).sort((a, b) => a.time!.localeCompare(b.time!));
-    return { date, allDay: day.filter((i) => !i.time), timed, gaps: gapsOf(timed) };
+    const gaps: Record<string, Gap> = {};
+    const byAgent = new Map<string, PlanItem[]>();
+    for (const i of timed) { const k = i.agentId ?? "-"; byAgent.set(k, [...(byAgent.get(k) ?? []), i]); }
+    byAgent.forEach((list) => gapsOf(list).forEach((g, n) => { gaps[list[n]!.id] = g; }));
+    return { date, allDay: day.filter((i) => !i.time), timed, gaps };
   });
 }
 
