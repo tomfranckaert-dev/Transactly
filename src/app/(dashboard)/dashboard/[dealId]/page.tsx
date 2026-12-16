@@ -16,6 +16,7 @@ import { ctxFor, loadDealPeople } from "@/lib/draft-loaders";
 import DraftReview, { type DraftTarget } from "@/components/DraftReview";
 import BiedingenSection from "@/components/deal/BiedingenSection";
 import WwftSection from "@/components/deal/WwftSection";
+import AfwikkelingSection from "@/components/deal/AfwikkelingSection";
 import { Chip } from "@/components/ui";
 import { useWwftGate } from "@/components/deal/WwftGate";
 import Breadcrumb from "@/components/Breadcrumb";
@@ -44,7 +45,7 @@ const STAGE_BADGE: Record<DealStage, { bg: string; text: string; dot: string }> 
   gesloten:     { bg: "var(--surface-sunken)", text: "var(--ink)", dot: "var(--ink-muted)" },
 };
 
-type SubNav = "overzicht" | "documenten" | "marketing" | "voorwaarden" | "wwft" | "whatsapp" | "gesprekken" | "overdracht" | "bezichtigingen" | "verkoper" | "gastenlijst" | "biedingen";
+type SubNav = "overzicht" | "documenten" | "marketing" | "voorwaarden" | "wwft" | "whatsapp" | "gesprekken" | "overdracht" | "bezichtigingen" | "verkoper" | "gastenlijst" | "biedingen" | "afwikkeling";
 
 const SUB_NAV: { id: SubNav; label: string; icon: React.ReactNode }[] = [
   {
@@ -78,6 +79,10 @@ const SUB_NAV: { id: SubNav; label: string; icon: React.ReactNode }[] = [
   {
     id: "voorwaarden", label: "Voorwaarden",
     icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>,
+  },
+  {
+    id: "afwikkeling", label: "Afwikkeling",
+    icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><circle cx="3.5" cy="6" r="1" /><circle cx="3.5" cy="12" r="1" /><circle cx="3.5" cy="18" r="1" /></svg>,
   },
   {
     id: "wwft", label: "Wwft",
@@ -2347,6 +2352,7 @@ export default function DealDetailPage() {
           {activeNav === "documenten" && <DocumentenSection dealId={dealId} currentStage={currentStage} onAdvanceStage={advanceStage} />}
           {activeNav === "marketing" && <MarketingSection deal={deal} dealId={dealId} />}
           {activeNav === "voorwaarden" && <VoorwaardenSection dealId={dealId} currentStage={currentStage} onAdvanceStage={advanceStage} />}
+          {activeNav === "afwikkeling" && <AfwikkelingSection deal={deal} reloadDeal={() => window.location.assign(`/dashboard/${dealId}?section=afwikkeling`)} />}
           {activeNav === "wwft" && <WwftSection deal={{ ...deal, id: dealId, stage: currentStage }} />}
           {activeNav === "whatsapp" && <WhatsAppSection deal={deal} dealId={dealId} />}
           {activeNav === "gesprekken" && <GesprekkenSection dealId={dealId} />}

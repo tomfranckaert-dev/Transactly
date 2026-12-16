@@ -4,6 +4,7 @@
  */
 import { localToUtcISO, type SeedData } from "./havenstad";
 import { relationshipEnd, retentionEnd } from "../wwft";
+import { addDays } from "../dates";
 
 export type Row = Record<string, unknown>;
 export type Tables = Record<"agents" | "team_members" | "messages" | "contacts" | "deals" | "viewings" | "bids" | "milestones" | "wwft_entries" | "wwft_audit" | "funda_stats" | "documents", Row[]>;
@@ -17,6 +18,19 @@ export function stableUuid(key: string): string {
   for (let i = 0; i < key.length; i++) { h1 = Math.imul(h1 ^ key.charCodeAt(i), 16777619); h2 = Math.imul(h2 ^ key.charCodeAt(i), 2246822519); }
   const hex = ((h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0")).slice(0, 12);
   return `00000000-0000-4000-8000-${hex}`;
+}
+
+/** Step details for the afwikkeling tab: courtage ladder, inspection checklist, aftercare checklist. */
+function milestoneDetail(data: SeedData, m: SeedData["milestones"][number]): Row {
+  const deal = data.deals.find((d) => d.key === m.deal)!;
+  const done = m.status === "vervuld";
+  if (m.type === "courtage_factuur") {
+    const paid = !!deal.transfer_date && deal.transfer_date < data.today;
+    return { courtage: !done ? "concept" : paid ? "betaald" : deal.transfer_date && deal.transfer_date <= addDays(data.today, 1) ? "op_nota" : "verzonden" };
+  }
+  if (m.type === "inspectie" && done) return { inspectie: { meters: { gas: "5821", stroom: "14377", water: "212" }, keys: 4, lijst_van_zaken: true, photos: 8, signed_by: "Koper", signed_at: `${m.done_at ?? data.today}T10:00:00Z` } };
+  if (m.type === "na_transport" && done) return { nazorg: { courtage_betaald: true, bord_opgehaald: true, review_gevraagd: true } };
+  return {};
 }
 
 export function toRows(data: SeedData, opts: { ownerId: string; email: string; idFor: (key: string) => string }): Tables {
@@ -34,13 +48,14 @@ export function toRows(data: SeedData, opts: { ownerId: string; email: string; i
       id: id(d.key), owner_id: ownerId, agent_id: idFor(`team-${d.agent}`), title: `${d.address}, ${d.city}`, address: d.address, postcode: d.postcode, city: d.city,
       property_type: d.property_type, stage: d.stage, transaction_type: d.kind, asking_price: d.asking_price, agreed_price: d.agreed_price,
       surface: d.surface, rooms: d.rooms, seller_id: id(d.seller), buyer_id: id(d.buyer), notary_name: d.notary_name,
-      transfer_date: d.transfer_date, koopakte_date: d.koopakte_date, notary_date: d.notary_date, waarborgsom_received: d.waarborgsom_received,
+      transfer_date: d.transfer_date, buyer_is_consumer: d.buyer_is_consumer, koopakte_date: d.koopakte_date, notary_date: d.notary_date, waarborgsom_received: d.waarborgsom_received,
       waarborgsom_deadline: null, lat: d.lat, lng: d.lng, company: "", value: null, contact_name: null, contact_email: null, notes: null,
       created_at: at(d.created_at, "09:00"),
     })),
     viewings: data.viewings.map((v) => ({ id: id(v.key), deal_id: id(v.deal), contact_id: id(v.contact), scheduled_at: at(v.date, v.time), status: v.status, feedback: v.feedback, rating: v.rating, source: v.source, created_at: at(v.date, "08:00") })),
     bids: data.bids.map((b) => ({ id: id(b.key), deal_id: id(b.deal), bidder_contact_id: id(b.contact), amount: b.amount, conditions: b.conditions, proposed_transfer_date: b.proposed_transfer_date, status: b.status, counter_amount: null, created_at: at(b.date) })),
     milestones: data.milestones.map((m, i) => ({
+      detail: milestoneDetail(data, m),
       id: idFor(`${m.deal}-m${i}`), deal_id: id(m.deal), owner_id: ownerId, type: m.type, label: null, due_date: m.due_date, extended_until: m.extended_until,
       status: m.status, done_at: m.done_at ? at(m.done_at) : null, evidence_kind: m.evidence_kind, evidence_document_id: null, evidence_ref: m.evidence_ref, note: null, created_at: at(data.today, "08:00"),
     })),

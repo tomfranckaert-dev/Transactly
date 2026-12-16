@@ -104,11 +104,13 @@ One PR per phase into `main`, not merged without Tom (N7). Each PR: what changed
 
 | ID | Status | Notes |
 | --- | --- | --- |
-| A1 | partly | Conditions editor and deadline guard on `feat/reliable-deadlines`; inspection checklist idea on the stale documents branch. |
-| A2 | todo | |
-| A3 | todo | |
-| A4 | partly | `messageDay()` in `bedenktijd.ts`; approval-only drafts in `drafts.ts`. Templates file `FEATURE-transactly-afwikkeling.md` is **not in the repo** (open question 3). |
-| A5 | todo | |
+| A1 | done | Tab "Afwikkeling" (`src/components/deal/AfwikkelingSection.tsx`, logic in `src/lib/afwikkeling.ts`): one vertical timeline with status, date, who, evidence and one action per step: koopakte overhandigd, bedenktijd (only when `deals.buyer_is_consumer`, default true), notaris, each condition (vervuld, verlengd only with mail or document, ingeroepen), waarborgsom/bankgarantie, verkocht (derived), courtagefactuur ladder (concept, verzonden, op nota van afrekening, betaald), inspectie (mobile checklist: meters, keys, lijst van zaken, photos, signature), transport, na transport (courtage betaald, bord, review, nazorg contact after 1 year). Steps are created at Koopakte from the deed dates (`milestonesForDeed`, `ensureAfwikkelingMilestones`). |
+| A2 | done | Evidence rule (`evidenceProblem`) for every tick; inspection and aftercare cannot be completed while the checklist is incomplete. Reminders 5, 2 and 1 working days before each deadline (`reminderDates`, uses `isNonWorkingDay`); shown per step and feed the urgency chip. |
+| A3 | done | `rescheduleForTransfer`: a new transfer date moves inspection (1 working day before), courtagefactuur (7 days before), transport and nazorg, and their reminders; preview before saving. `dissolutionPlan`: invoked condition or used bedenktijd puts the deal back in the marketing phase (stage bezichtiging, "te koop"), clears buyer, price and dates on the deal, withdraws the accepted bid, marks later steps `nvt`, keeps everything in `deal_events`, and lists earlier bidders (best bid first) as calls. `sameHomeAgain` warns when the same seller and buyer sign again for the same address after a bedenktijd dissolution. |
+| A4 | done (not live) | `bedenktijdAction` (pure, tested): 08:30 on `messageDay()` one question; Nee sends both messages at 09:00; Ja sends nothing and records "ontbonden (bedenktijd)"; no answer stays a draft; office setting "altijd automatisch versturen, tenzij ik een ontbinding registreer". Templates are the ones from the prompt (`DEFAULT_TEMPLATES`), editable per office, with `{#voorwaarden}` blocks that vanish when no condition is open; "gisteren" becomes the weekday after a weekend. Cron route `/api/bedenktijd` (four UTC runs, DST-proof because the decision is made on Amsterdam time and the state lives in `deal_events`). The route only sends e-mail when `BEDENKTIJD_SEND=on`; the demo account never sends and shows the drafts. |
+| A5 | done | Overzicht panel "Afwikkeling deze week" (`AfwikkelingWeek.tsx`): one line per deal, red / amber / green with words, plus the bedenktijd question; each row opens the missing step (`?section=afwikkeling`). |
+
+Seed: `buyer_is_consumer` (every seventh sold deal has a company as buyer, so no bedenktijd), `na_transport` step, inspection on the previous working day, courtage ladder and checklists in `milestones.detail`, koopakte deals 0-4 days old, and a bedenktijd that stays open until its message day has passed. New invariants (in `invariants.ts`) cover the order of these dates; `seed.test.ts` runs all invariants for 60 different dates.
 
 ### Phase 6: Funda
 
@@ -179,6 +181,20 @@ Realworks read-only sync, WeFact invoice push, Google Drive / SharePoint connect
   - The relationship ends at transfer; retention runs to 5 years after that date.
   - The PDF is the browser's "save as PDF" on a print layout; no PDF library was added.
   - No BSN or document numbers are stored.
+
+## Phase 5 result
+
+- Checks: lint 0 errors, typecheck clean, `npm test` 267/267, build green. Screenshots in `docs/screenshots/v2-5/` (afwikkeling tab, bedenktijd question with drafts, inspection checklist, Overzicht), 1440x900 and 390x844, no horizontal overflow.
+- Migration `20261220_afwikkeling.sql` (`deals.buyer_is_consumer`, `milestones.detail`, `deal_events` with insert-only RLS, `agents.bedenktijd_auto_send` and `bedenktijd_templates`) is **not applied** live. Until it is: the tab reads, steps that need the new columns fail on save with a clear message, and the nightly demo seed must not run from this branch.
+- Assumptions:
+  - "Te koop" is the stage `bezichtiging`; there is no separate stage.
+  - A dissolved deal clears buyer, agreed price, koopakte and transfer date on the deal row; the old values are kept in the `deal_events` detail and the milestones.
+  - "Op nota van afrekening" is a manual step by the agent; nothing is read from the notary.
+  - Verkocht is derived (all conditions done and bedenktijd passed), not stored.
+  - Liberation Day counts as a non-working day for the Atw bedenktijd, as in `bedenktijd.ts`; `dates.ts` (used elsewhere) still treats it as a working day.
+  - The cron is not deployed with sending enabled; switching `BEDENKTIJD_SEND=on` is Tom's call.
+  - Vercel cron plan limits were not checked (four small daily jobs added to `vercel.json`).
+- Not covered: the agenda page still shows milestones as before (phase B), no push or mail to the agent for the question (it shows on Overzicht and in the deal), no Playwright test for the tab (screenshots only).
 
 ## Next
 
