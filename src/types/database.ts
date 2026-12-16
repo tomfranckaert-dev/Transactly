@@ -39,6 +39,12 @@ export interface Deal {
   notary_name: string | null;
   seller_id: string | null;
   buyer_id: string | null;
+  /** Date the purchase agreement was signed (starts the 3-working-day bedenktijd). */
+  koopakte_date?: string | null;
+  /** Deposit / bank guarantee due date; when empty the app derives it from koopakte_date. */
+  waarborgsom_deadline?: string | null;
+  waarborgsom_received?: boolean | null;
+  notary_date?: string | null;
 }
 
 export interface Contact {
@@ -57,4 +63,22 @@ export interface Contact {
 export interface DealWithContacts extends Deal {
   buyer: Pick<Contact, "name" | "email" | "phone" | "partner_name" | "partner_email" | "partner_phone"> | null;
   seller: Pick<Contact, "name" | "email" | "phone" | "partner_name" | "partner_email" | "partner_phone"> | null;
+}
+
+export type ConditionType = "financiering" | "bouwkundige_keuring" | "nhg" | "overig";
+export type ConditionStatus = "open" | "vervuld" | "verlopen" | "ingeroepen";
+
+export interface Condition {
+  id: string;
+  deal_id: string;
+  owner_id: string;
+  type: ConditionType;
+  deadline: string | null;
+  status: ConditionStatus;
+  extended_until: string | null;
+  note: string | null;
+  /** Legacy free-text title (older rows). */
+  label?: string | null;
+  created_at: string;
+  updated_at?: string;
 }

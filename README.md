@@ -7,6 +7,16 @@ Try it without an account: **https://transactly-demo.vercel.app** and click "Bek
 
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## What's new: reliable deadlines
+- **Conditions table** with deadline, extension (`extended_until`) and status (open, vervuld, verlopen, ingeroepen); defaults are created when a deal enters Koopakte and stay editable.
+- **Deadline guard** on every deal: conditions, 3-working-day bedenktijd, waarborgsom, notary date and transfer date, with reminders at 5, 2 and 1 working days in the dashboard and the daily digest.
+- **One metrics layer** (`src/lib/metrics.ts`) for Pipeline, Overzicht and Kantoor, so the numbers agree. Definitions: [docs/data-dictionary.md](docs/data-dictionary.md).
+- **"Vandaag doen"**: one alert per deal, max 5 shown, ranked by deadline, money, days idle.
+- **Drafts, never auto-sent**: stage updates to buyer and seller, document reminders, viewing feedback requests. The agent approves; in demo mode nothing is sent. A printable weekly seller report per deal.
+- Mocked integrations (WeFact, Realworks, match alerts) are labelled "demo-koppeling".
+
+Tests: `npm test` (dates, deadlines, metrics, alerts, drafts), `E2E_BASE_URL=... npm run test:e2e` (needs the seeded demo).
+
 ## Getting Started
 
 First, run the development server:

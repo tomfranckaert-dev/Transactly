@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { DealStage } from "@/types/database";
+import { COURTAGE_RATE } from "@/lib/metrics";
 
 const INZICHTEN_TABS = [
   { id: "statistieken", label: "Statistieken", href: "/dashboard/statistieken" },
@@ -54,7 +55,7 @@ const STAGES: { id: DealStage; label: string; color: string }[] = [
   { id: "gesloten",     label: "Gesloten",     color: "#0284c7" },
 ];
 
-const COURTAGE = 0.015;
+const COURTAGE = COURTAGE_RATE;
 
 interface Deal {
   id: string;
